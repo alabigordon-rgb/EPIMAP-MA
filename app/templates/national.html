@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EPIMAP·MA — Vue nationale</title>
+  <link rel="stylesheet" href="/static/css/app.css" />
+</head>
+<body>
+  <aside class="sidebar" aria-label="Navigation principale">
+    <div class="brand"><span class="brand-mark"></span><span>EPIMAP·<b>MA</b></span></div>
+    <p class="brand-sub">Aide à la décision épidémique<br>Royaume du Maroc · modèle SEIR national</p>
+
+    <div class="nav-section">PILOTAGE</div>
+    <a class="nav-item active" href="/">Vue nationale</a>
+    <span class="nav-item disabled" aria-disabled="true">Analyse régionale <span>à connecter</span></span>
+    <span class="nav-item disabled" aria-disabled="true">Optimisation PINN <span class="nav-chip">IA</span></span>
+    <span class="nav-item disabled" aria-disabled="true">Simulations</span>
+    <span class="nav-item disabled" aria-disabled="true">Alertes terrain</span>
+
+    <div class="nav-section">MODÈLE</div>
+    <div class="nav-info">SEIR structuré par âge <b>actif</b></div>
+    <div class="nav-info">Classes d'âge <b>16</b></div>
+    <div class="nav-info">Matrices <b>SFM + POLYMOD</b></div>
+    <div class="nav-info">API <b>FastAPI v0.2</b></div>
+
+    <div class="sidebar-foot">
+      <span class="sidebar-dot"></span>
+      <span id="sidebarApiStatus">Connexion API…</span>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="page-header">
+      <div>
+        <div class="eyebrow">PILOTAGE — NIVEAU 1</div>
+        <h1>Vue nationale</h1>
+        <p>Explorer un scénario SEIR national à partir des paramètres épidémiologiques et des matrices de contacts structurées par âge.</p>
+      </div>
+      <div class="header-meta">
+        <div><span>Mise à jour</span><b id="lastUpdated">—</b></div>
+        <div><span>Horizon de projection</span><b id="headerHorizon">180 jours</b></div>
+        <div class="status" id="apiStatus"><span class="status-dot"></span>API en attente</div>
+      </div>
+    </header>
+
+    <section class="guided-strip" aria-label="Guide rapide">
+      <div class="guide-step"><span>1</span><div><b>Choisir le scénario</b><small>Jeu de contacts, contexte et horizon.</small></div></div>
+      <div class="guide-arrow">→</div>
+      <div class="guide-step"><span>2</span><div><b>Ajuster les entrées</b><small>β, γE, γI et conditions initiales.</small></div></div>
+      <div class="guide-arrow">→</div>
+      <div class="guide-step"><span>3</span><div><b>Lire les sorties</b><small>KPI, courbes et risque par âge.</small></div></div>
+      <button id="toggleGuide" class="text-button" type="button">Masquer</button>
+    </section>
+
+    <details class="control-panel" open>
+      <summary>
+        <div><span class="summary-kicker">ENTRÉES DU MODÈLE</span><strong>Configurer la simulation nationale</strong></div>
+        <span class="summary-hint">menu déroulant · paramètres avancés disponibles</span>
+      </summary>
+
+      <form id="simulationForm" class="simulation-form">
+        <section class="control-section essential-section">
+          <div class="section-title">
+            <span>01</span>
+            <div><b>Scénario</b><small>Ces choix déterminent la matrice de contacts effectivement utilisée.</small></div>
+          </div>
+          <div class="field-grid scenario-grid">
+            <label>
+              <span>Jeu de matrices <button class="help-dot" type="button" data-help="contact-set" aria-label="Aide jeu de matrices">?</button></span>
+              <select id="contactSet" name="contact_set"></select>
+              <small>SFM normal / distances ou POLYMOD.</small>
+            </label>
+            <label>
+              <span>Contexte simulé <button class="help-dot" type="button" data-help="context" aria-label="Aide contexte">?</button></span>
+              <select id="simulationContext" name="context"></select>
+              <small>« Tous » reproduit le scénario statique complet.</small>
+            </label>
+            <label>
+              <span>Horizon</span>
+              <div class="input-with-unit"><input id="tEnd" type="number" min="1" max="3650" step="1" value="180"><span>jours</span></div>
+            </label>
+            <label>
+              <span>β — transmission/contact <button class="help-dot" type="button" data-help="beta" aria-label="Aide beta">?</button></span>
+              <input id="beta" type="number" min="0" max="1" step="0.0001" value="0.0962">
+              <small>Probabilité de transmission par contact.</small>
+            </label>
+          </div>
+        </section>
+
+        <section class="control-section">
+          <div class="section-title">
+            <span>02</span>
+            <div><b>Conditions initiales</b><small>S₀ est calculé automatiquement : Nᵢ − E₀ − I₀ − R₀.</small></div>
+          </div>
+          <div class="initial-head">
+            <div class="segmented" role="group" aria-label="Mode de saisie des conditions initiales">
+              <button type="button" class="segment active" id="uniformModeButton">Global</button>
+              <button type="button" class="segment" id="ageModeButton">16 classes</button>
+            </div>
+            <span class="validation-note" id="initialValidation">Valeurs identiques dans chaque classe d'âge.</span>
+          </div>
+          <div class="uniform-initials" id="uniformInitials">
+            <label>E₀ / classe<input id="initialE" type="number" min="0" step="1" value="0"></label>
+            <label>I₀ / classe<input id="initialI" type="number" min="0" step="1" value="1"></label>
+            <label>R₀ / classe<input id="initialR" type="number" min="0" step="1" value="0"></label>
+          </div>
+          <div id="ageInitialGrid" class="age-initial-grid hidden"></div>
+        </section>
+
+        <details class="advanced-panel">
+          <summary>Paramètres avancés du modèle <span>γE, γI, pas de sortie, solveur</span></summary>
+          <div class="field-grid advanced-grid">
+            <label>
+              <span>γE — passage E → I <button class="help-dot" type="button" data-help="gammaE" aria-label="Aide gamma E">?</button></span>
+              <input id="gammaE" type="number" min="0.000001" step="0.000001" value="0.0714285714">
+              <small>Valeur papier : 1/14 jour⁻¹.</small>
+            </label>
+            <label>
+              <span>γI — récupération <button class="help-dot" type="button" data-help="gammaI" aria-label="Aide gamma I">?</button></span>
+              <input id="gammaI" type="number" min="0" step="0.000001" value="0.000619">
+              <small>Taux de sortie de I vers R.</small>
+            </label>
+            <label>
+              <span>Pas de sortie</span>
+              <div class="input-with-unit"><input id="outputStep" type="number" min="0.1" max="30" step="0.1" value="1"><span>jour</span></div>
+              <small>Résolution temporelle renvoyée au tableau de bord.</small>
+            </label>
+            <label>
+              <span>Solveur numérique</span>
+              <select id="solver"></select>
+              <small>BDF est le choix par défaut, proche de l'usage de ode15s.</small>
+            </label>
+          </div>
+        </details>
+
+        <section class="io-map" aria-label="Correspondance entrées sorties">
+          <div class="io-block input-block"><span>ENTRÉES</span><b>Contacts + β/γ + E₀/I₀/R₀ + temps</b></div>
+          <div class="io-arrow">→</div>
+          <div class="io-block model-block"><span>MOTEUR</span><b>SEIR · 16 classes d'âge</b></div>
+          <div class="io-arrow">→</div>
+          <div class="io-block output-block"><span>SORTIES</span><b>S/E/I/R + incidence + risque + diagnostics</b></div>
+        </section>
+
+        <div class="control-actions">
+          <button type="submit" class="primary" id="runButton">Lancer la simulation</button>
+          <button type="button" class="secondary" id="resetButton">Réinitialiser aux valeurs papier</button>
+          <button type="button" class="ghost" id="copyParamsButton">Copier les paramètres</button>
+          <span class="form-message" id="formMessage" role="status"></span>
+        </div>
+      </form>
+    </details>
+
+    <section class="kpi-grid" aria-label="Indicateurs principaux">
+      <article class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">R EFFECTIF DÉRIVÉ</span><span class="kpi-state derived">dérivé</span></div>
+        <div class="kpi-value" id="rtKpi">—</div>
+        <div class="kpi-sparkline"><canvas id="rtSparkline" width="220" height="36"></canvas></div>
+        <div class="kpi-sub">Valeur au terme de l'horizon · diagnostic de plateforme.</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">INCIDENCE 7 JOURS</span><span class="kpi-state simulated">simulé</span></div>
+        <div class="kpi-value"><span id="incidence7d">—</span><small>/100 000</small></div>
+        <div class="kpi-sparkline"><canvas id="incidenceSparkline" width="220" height="36"></canvas></div>
+        <div class="kpi-sub">Nouveaux passages E → I sur les 7 derniers jours simulés.</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">PIC INFECTIEUX</span><span class="kpi-state simulated">simulé</span></div>
+        <div class="kpi-value" id="peakInfectious">—</div>
+        <div class="kpi-sparkline"><canvas id="infectiousSparkline" width="220" height="36"></canvas></div>
+        <div class="kpi-sub" id="peakDay">Jour —</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">RISQUE 65+</span><span class="kpi-state derived">dérivé</span></div>
+        <div class="kpi-value" id="risk65">—</div>
+        <div class="kpi-mini-rule"><span id="risk65Rule"></span></div>
+        <div class="kpi-sub">Taux d'attaque pondéré des classes 65–79 ans.</div>
+      </article>
+    </section>
+
+    <section class="dashboard-grid">
+      <article class="panel curves-panel">
+        <div class="panel-head">
+          <div><h2>Trajectoire nationale</h2><p>S, E, I et R agrégés sur les 16 classes d'âge.</p></div>
+          <div class="legend"><span class="s"></span>S <span class="e"></span>E <span class="i"></span>I <span class="r"></span>R</div>
+        </div>
+        <canvas id="seirChart" width="1100" height="420"></canvas>
+      </article>
+
+      <article class="panel reading-panel">
+        <div class="panel-head"><div><h2>Lecture guidée</h2><p>Ce qu'il faut regarder avant d'interpréter un scénario.</p></div></div>
+        <div class="scenario-chip" id="scenarioChip">Scénario non calculé</div>
+        <div class="reading-list" id="readingList">
+          <div><span>1</span><p>Lancez une simulation pour afficher les points de lecture.</p></div>
+        </div>
+        <div class="scope-card">
+          <b>Périmètre scientifique</b>
+          <p>Cette page affiche des <strong>projections du modèle</strong>. Elle ne remplace pas les données observées de surveillance.</p>
+        </div>
+      </article>
+
+      <article class="panel heatmap-panel">
+        <div class="panel-head heatmap-head">
+          <div><h2>Matrice de contacts par âge</h2><p>Contacts moyens par personne et par jour pour le jeu sélectionné.</p></div>
+          <label>Contexte affiché<select id="contextSelect"></select></label>
+        </div>
+        <div class="heatmap-note" id="heatmapNote">La heatmap suit le jeu de matrices de la simulation; son contexte peut être exploré indépendamment.</div>
+        <div class="heatmap-scroll"><div id="heatmap"></div></div>
+      </article>
+
+      <article class="panel age-risk-panel">
+        <div class="panel-head"><div><h2>Risque par âge</h2><p>Taux d'attaque à la fin de l'horizon simulé.</p></div></div>
+        <div id="ageRiskBars" class="age-bars"></div>
+      </article>
+    </section>
+
+    <section class="outputs-section">
+      <div class="section-heading">
+        <div><span class="summary-kicker">SORTIES DU MODÈLE</span><h2>Résultats complémentaires</h2></div>
+        <button type="button" class="secondary compact" id="exportButton" disabled>Exporter le résultat JSON</button>
+      </div>
+      <div class="outputs-grid">
+        <div class="output-card"><span>Taux d'attaque national</span><b id="attackRate">—</b><small>100 × (N − S(T)) / N</small></div>
+        <div class="output-card"><span>Incidence cumulée</span><b id="cumulativeIncidence">—</b><small>∫ γE E(t) dt</small></div>
+        <div class="output-card"><span>Infectieux à T</span><b id="infectiousFinal">—</b><small>I(T)</small></div>
+        <div class="output-card"><span>Retrait mortalité cumulé</span><b id="mortalityRemoval">—</b><small>∫ Σ αᵢ Iᵢ dt · pas de compartiment D</small></div>
+        <div class="output-card"><span>Erreur bilan de masse</span><b id="massBalance">—</b><small>Contrôle numérique du solveur</small></div>
+        <div class="output-card unavailable"><span>Pression hospitalière</span><b>Non disponible</b><small>Le modèle fourni ne contient pas de dynamique hospitalière.</small></div>
+      </div>
+    </section>
+
+    <section class="integration-grid">
+      <article class="panel integration-panel">
+        <div class="panel-head"><div><h2>Point d'intégration — Analyse régionale</h2><p>La page peut être connectée au module régional sans modifier le moteur national.</p></div></div>
+        <div class="integration-placeholder">
+          <div class="map-placeholder"><span>12</span><small>régions</small></div>
+          <div><b>Géométrie et données régionales non fournies dans le package national.</b><p>Le module d'un autre membre de l'équipe pourra être branché ici via un endpoint dédié.</p><code>GET /api/v1/regions</code></div>
+        </div>
+      </article>
+
+      <article class="panel diagnostics-panel">
+        <div class="panel-head"><div><h2>Diagnostics et limites</h2><p>À garder visibles pour éviter une surinterprétation.</p></div></div>
+        <div id="warnings" class="warnings"></div>
+        <div class="diag-grid">
+          <div><span>R effectif initial dérivé</span><b id="rtInitial">—</b></div>
+          <div><span>R effectif max dérivé</span><b id="rtPeak">—</b></div>
+          <div><span>Solveur</span><b id="solverUsed">—</b></div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <dialog id="helpDialog" class="help-dialog">
+    <button type="button" class="dialog-close" id="helpClose" aria-label="Fermer">×</button>
+    <span class="summary-kicker">AIDE AU PARAMÉTRAGE</span>
+    <h3 id="helpTitle">—</h3>
+    <p id="helpText">—</p>
+  </dialog>
+
+  <script src="/static/js/national.js"></script>
+</body>
+</html>

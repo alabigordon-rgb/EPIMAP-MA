@@ -1,0 +1,35 @@
+DATA PROVENANCE
+===============
+
+1. SFM_Morocco_16Age.mat
+------------------------
+C_normal contains the original context-specific Moroccan SFM contact
+matrices extracted from the supplied historical SEIR archive:
+matrix_house.mat, matrix_school.mat, matrix_work.mat, matrix_public.mat,
+and matrix_shop.mat.
+
+C_id_045m, C_pd_122m, and C_sd_200m were consolidated from the user-supplied
+Matrix_distanciation_sociale_lieux.zip archive. They correspond to homogeneous
+desired distances of 0.45 m, 1.22 m, and 2.00 m in five contexts:
+home, school, work, public space, and shopping centre.
+
+The national age distribution, alpha mortality-rate percentages, and
+context-specific age composition are taken from Tables 2 and 7 of Lamghari
+et al. (2024), DOI 10.3934/mbe.2024193, as represented in the supplied
+historical package. The data field is named alpha_percent. No IFR-based
+compartment split is used in this project.
+
+2. POLYMOD_Morocco_16Age.xlsx and .mat
+--------------------------------------
+Projected Morocco contact matrices associated with the workbook supplied in
+the historical archive and the projection methodology of Prem, Cook and Jit
+(2017), DOI 10.1371/journal.pcbi.1005697. The MAT file is used by MATLAB
+R2018a; the XLSX file is retained for inspection.
+
+3. Network assumption
+---------------------
+Table 7 reports age distributions within locations, not simultaneous absolute
+node populations. main.m row-normalises these values by age to construct an
+explicit conservative network allocation. This transparent operational
+assumption should be replaced when observed occupancy or mobility data become
+available.
