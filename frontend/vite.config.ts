@@ -24,7 +24,7 @@ const expliquerLesPannes: NonNullable<ProxyOptions['configure']> = (proxy) => {
   })
 }
 
-export default defineConfig(({ command, mode }) => {
+export default defineConfig(({ mode }) => {
   // Le préfixe restreint la lecture aux variables EPIMAP_ : le mot de passe de
   // la base, qui vit dans le même fichier, n'est jamais chargé.
   const env = loadEnv(mode, RACINE, 'EPIMAP_')
@@ -43,14 +43,13 @@ export default defineConfig(({ command, mode }) => {
       },
     },
     build: {
-      // Le build est servi par FastAPI sous /app/ (voir app/main.py).
+      // Le build est servi par FastAPI à la racine (voir app/main.py).
       outDir: 'dist',
       emptyOutDir: true,
     },
-    // En développement, l'application est seule sur son serveur : elle s'ouvre
-    // donc à la racine de http://localhost:5173. Au build, elle est servie par
-    // FastAPI sous /app/, « / » restant occupé par la page Jinja historique.
-    // `basename` du routeur et le motif de fond suivent via import.meta.env.BASE_URL.
-    base: command === 'build' ? '/app/' : '/',
+    // L'application est à la racine dans les deux modes : sur
+    // http://localhost:5173 en développement, sur « / » une fois servie par
+    // FastAPI. La page Jinja d'origine a été déplacée sur /jinja.
+    base: '/',
   }
 })

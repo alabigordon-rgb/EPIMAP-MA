@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -21,7 +21,7 @@ BASE_DIR = Path(__file__).resolve().parent
 app = FastAPI(
     title="EPIMAP-MA API",
     version="0.2.0",
-    description="API de la page Vue nationale, isolée du moteur scientifique.",
+    description="API du simulateur EPIMAP·MA, isolée du moteur scientifique.",
 )
 app.include_router(national_router)
 app.include_router(regional_router)
@@ -45,7 +45,10 @@ def health():
     return {"status": "ok"}
 
 
-@app.get("/", response_class=HTMLResponse)
+# La page Jinja d'origine garde une adresse à elle. Elle précède l'interface
+# React et n'a pas à disparaître pour autant ; elle cesse simplement d'occuper
+# la racine, qui revient à l'application.
+@app.get("/jinja", response_class=HTMLResponse)
 def national_page(request: Request):
     return templates.TemplateResponse(
         request=request,
@@ -54,29 +57,41 @@ def national_page(request: Request):
     )
 
 
-# ── Interface React, servie sous /app/ ───────────────────────────────────────
-# Ajout non intrusif : la page Jinja d'origine reste sur "/" tant que l'équipe
-# n'a pas décidé de basculer. Le bloc est ignoré si le frontend n'est pas
-# construit, pour que l'API démarre sans dépendre d'un build Node.
+# ── Interface React, servie à la racine ──────────────────────────────────────
 FRONTEND_DIST = BASE_DIR.parent / "frontend" / "dist"
+
+#: Chemins qui ne doivent jamais recevoir index.html en repli. Un client d'API
+#: qui reçoit 200 text/html au lieu d'un 404 JSON croit que l'endpoint existe,
+#: et l'erreur ressort beaucoup plus loin.
+RESERVED_PREFIXES = ("api/", "static/")
+RESERVED_PATHS = {"health", "jinja", "docs", "redoc", "openapi.json"}
+
+
+def _is_reserved(path: str) -> bool:
+    return path.startswith(RESERVED_PREFIXES) or path in RESERVED_PATHS
+
 
 if FRONTEND_DIST.is_dir():
     app.mount(
-        "/app/assets",
+        "/assets",
         StaticFiles(directory=FRONTEND_DIST / "assets"),
         name="spa-assets",
     )
 
-    @app.get("/app", include_in_schema=False)
-    @app.get("/app/{spa_path:path}", include_in_schema=False)
+    # Déclarée en dernier : Starlette essaie les routes dans l'ordre, donc
+    # celle-ci ne voit que ce qu'aucune autre n'a pris.
+    @app.get("/{spa_path:path}", include_in_schema=False)
     def spa(spa_path: str = ""):
         """Sert un fichier du build s'il existe, sinon index.html.
 
         Le repli sur index.html est ce qui permet au routeur React de gérer
-        /app/resultats et consorts. Mais il doit céder le pas aux fichiers
+        /resultats et consorts. Mais il doit céder le pas aux fichiers
         réellement présents à la racine du build (favicon, motif de fond),
         sans quoi ils reviennent en text/html.
         """
+        if _is_reserved(spa_path):
+            raise HTTPException(status_code=404, detail="Not Found")
+
         racine = FRONTEND_DIST.resolve()
         if spa_path:
             fichier = (racine / spa_path).resolve()
@@ -84,3 +99,21 @@ if FRONTEND_DIST.is_dir():
             if fichier.is_file() and racine in fichier.parents:
                 return FileResponse(fichier)
         return FileResponse(racine / "index.html")
+
+else:
+
+    @app.get("/", response_class=HTMLResponse, include_in_schema=False)
+    def interface_absente():
+        """Dire ce qui manque plutôt que de répondre 404 sur la racine."""
+        return HTMLResponse(
+            "<h1>Interface non construite</h1>"
+            "<p>L'API fonctionne, mais <code>frontend/dist</code> est absent.</p>"
+            "<ul>"
+            "<li>Développement : <code>cd frontend &amp;&amp; npm run dev</code>, "
+            "puis <a href='http://localhost:5173'>localhost:5173</a></li>"
+            "<li>Build complet : <code>cd frontend &amp;&amp; npm run build</code>, "
+            "puis relancer l'API</li>"
+            "<li>Page Jinja d'origine : <a href='/jinja'>/jinja</a></li>"
+            "</ul>",
+            status_code=503,
+        )

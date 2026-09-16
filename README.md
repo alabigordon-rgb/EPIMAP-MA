@@ -8,7 +8,7 @@ POC autonome de la page **Vue nationale** d'EPIMAP·MA. Le frontend reste volont
 Navigateur
    │
    ▼
-Vue nationale (Jinja2 + HTML/CSS/JS)
+Interface React (/)  ·  page Jinja d'origine (/jinja)
    │ JSON
    ▼
 FastAPI — /api/v1/...
@@ -35,7 +35,7 @@ python -c "import secrets; print('POSTGRES_PASSWORD=' + secrets.token_urlsafe(24
 docker compose up --build
 ```
 
-L'application est alors sur `http://localhost:8000/app/`, la documentation de
+L'application est alors sur `http://localhost:8000`, la documentation de
 l'API sur `http://localhost:8000/docs`.
 
 Les deux variables sont exigées, sans valeur par défaut : la pile refuse de
@@ -63,10 +63,8 @@ Pour travailler sur l'interface, un second terminal :
 cd frontend && npm install && npm run dev
 ```
 
-L'interface est alors sur `http://localhost:5173` — à la racine, puisqu'elle
-est seule sur ce serveur. Une fois construite, elle est servie par FastAPI
-sous `/app/`, `/` restant occupé par la page Jinja d'origine ; `base` de
-`vite.config.ts` et le `basename` du routeur suivent automatiquement.
+L'interface est alors sur `http://localhost:5173`, à la racine — la même
+adresse relative que là où FastAPI la sert une fois construite.
 
 Les appels `/api` sont relayés vers le backend, que celui-ci tourne en local
 ou dans le conteneur : le proxy lit `EPIMAP_PORT` du même `.env` que
@@ -78,10 +76,25 @@ EPIMAP_API=http://127.0.0.1:8090 npm run dev
 ```
 
 **Deux façons de voir l'interface, à ne pas confondre.** L'image Docker
-contient déjà le frontend construit, servi sur `http://localhost:8000/app/` :
-c'est ce que verra un utilisateur. `npm run dev` sert la version rechargée à
-chaud sur `http://localhost:5173`, en s'appuyant sur la même API. Lancer le
-serveur de développement n'est utile que pour travailler sur l'interface.
+contient déjà le frontend construit, servi sur `http://localhost:8000` : c'est
+ce que verra un utilisateur, et il ne bouge qu'après un
+`docker compose up --build`. `npm run dev` sert la version rechargée à chaud
+sur `http://localhost:5173`, en s'appuyant sur la même API. Lancer le serveur
+de développement n'est utile que pour travailler sur l'interface.
+
+### Qui répond à quoi
+
+| Adresse | Sert |
+| --- | --- |
+| `/` et toute route inconnue | l'interface React |
+| `/jinja` | la page Jinja d'origine, conservée |
+| `/api/v1/…`, `/health`, `/docs` | l'API |
+| `/assets/…` | les fichiers du build React |
+| `/static/…` | les fichiers de la page Jinja |
+
+La page Jinja n'occupe plus la racine mais n'a pas disparu. Son lien de
+titre pointe toujours vers `/`, qui mène désormais à l'interface React : c'est
+le sens de la transition, et son fichier n'a pas été modifié.
 
 ## Historique des simulations
 

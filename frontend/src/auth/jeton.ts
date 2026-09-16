@@ -4,8 +4,8 @@
  * Le jeton est gardé dans `localStorage`. Le choix se paie : un script injecté
  * dans la page pourrait le lire, ce qu'un cookie `HttpOnly` empêcherait. Il est
  * retenu ici parce qu'il se comporte de façon identique en développement
- * (Vite sur 5173, proxy vers 8000) et en production (build servi par FastAPI
- * sous /app/), sans domaine de cookie à accorder ni jeton anti-CSRF à gérer.
+ * (Vite sur 5173, proxy vers l'API) et en production (build servi par
+ * FastAPI), sans domaine de cookie à accorder ni jeton anti-CSRF à gérer.
  * Le jour où la plateforme manipulera des données nominatives, la bascule vers
  * un cookie `HttpOnly; Secure; SameSite=Lax` se fait dans ce seul fichier plus
  * la route de connexion côté API.

@@ -16,9 +16,9 @@ import { useSimulation } from './state/useSimulation'
 const geo = geoBrut as unknown as GeoRegions
 
 /**
- * Préfixe des routes, déduit de `base` de vite.config.ts : « / » en
- * développement, « /app/ » une fois servi par FastAPI. Le slash final est
- * retiré parce que `basename` attend un chemin, pas un dossier.
+ * Préfixe des routes, déduit de `base` de vite.config.ts. Il vaut « / » de part
+ * et d'autre aujourd'hui ; le déduire plutôt que de l'écrire garde les deux
+ * valeurs d'accord si l'application est un jour servie sous un sous-chemin.
  */
 const RACINE = import.meta.env.BASE_URL.replace(/\/$/, '') || '/'
 

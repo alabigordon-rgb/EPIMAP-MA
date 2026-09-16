@@ -188,7 +188,7 @@
  * Le motif est livré sur fond transparent, encre seule : le sable du thème
  * apparaît au travers, et le fichier ne pèse que 5,8 ko.
  *
- * Le chemin est écrit à la racine ; Vite le préfixe par `base` au build.
+ * Le chemin suit `base` de vite.config.ts, que Vite applique au build.
  */
 .fond-zellige {
   background-color: var(--color-fond);
