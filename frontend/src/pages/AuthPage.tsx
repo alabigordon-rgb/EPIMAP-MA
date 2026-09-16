@@ -42,7 +42,7 @@ export default function AuthPage() {
     'outline-none transition-colors focus:border-accent'
 
   return (
-    <div className="flex min-h-screen flex-col bg-fond text-encre">
+    <div className="fond-zellige flex min-h-screen flex-col text-encre">
       <div className="filet-maroc h-1 w-full" />
 
       <div className="flex flex-1 items-center justify-center px-5 py-10">

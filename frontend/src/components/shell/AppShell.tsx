@@ -90,7 +90,7 @@ export default function AppShell({
   }, [titre])
 
   return (
-    <div className="min-h-screen bg-fond text-encre">
+    <div className="fond-zellige min-h-screen text-encre">
       {/* Filet et barre solidaires, pour que le filet ne file pas au défilement. */}
       <div className="sticky top-0 z-40">
         <div className="filet-maroc h-1 w-full" />

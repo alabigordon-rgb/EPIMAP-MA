@@ -51,7 +51,7 @@ export default function LandingPage({ geo }: { geo: GeoRegions }) {
   const groupes = metadonnees?.input_groups ?? []
 
   return (
-    <div className="flex min-h-screen flex-col bg-fond text-encre">
+    <div className="fond-zellige flex min-h-screen flex-col text-encre">
       {/* Filet et barre solidaires : rendre seul l'en-tête collant ferait
           disparaître le filet au défilement. */}
       <div className="sticky top-0 z-40">

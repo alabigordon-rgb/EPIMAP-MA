@@ -171,6 +171,39 @@
   box-shadow: 0 4px 14px -6px rgba(28, 25, 23, 0.18);
 }
 
+/**
+ * Fond de zellige.
+ *
+ * Carreau dérivé de `design/zelig-source.png` (voir le README de ce
+ * dossier pour la dérivation complète). Les périodes du motif
+ * ont été mesurées par autocorrélation : 133 px en largeur (exacte), 67,48 px
+ * en hauteur (non entière). On en découpe une période en largeur et deux en
+ * hauteur, rééchantillonnées à 133 × 135 px.
+ *
+ * La source n'étant pas assez régulière pour un pavage par simple translation —
+ * le raccord vertical laissait un écart de 17/255, nettement visible — le
+ * carreau est mis en miroir sur les deux axes. Chaque bord devient alors son
+ * propre reflet et le raccord est exact par construction : écart mesuré 0,00.
+ *
+ * Le motif est livré sur fond transparent, encre seule : le sable du thème
+ * apparaît au travers, et le fichier ne pèse que 5,8 ko.
+ *
+ * Le chemin suit `base` de vite.config.ts ; le modifier impose de le corriger ici.
+ */
+.fond-zellige {
+  background-color: var(--color-fond);
+  background-image: url('/app/zellige.png');
+  background-size: 266px 270px;
+  background-position: center top;
+}
+
+/* Contraste renforcé ou impression : le motif devient du bruit, on le retire. */
+@media (prefers-contrast: more), print {
+  .fond-zellige {
+    background-image: none;
+  }
+}
+
 /* Filet décoratif vert/or, rappel discret du drapeau. */
 .filet-maroc {
   background-image: linear-gradient(

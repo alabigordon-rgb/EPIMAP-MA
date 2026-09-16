@@ -49,8 +49,20 @@ if FRONTEND_DIST.is_dir():
         name="spa-assets",
     )
 
-    @app.get("/app", response_class=HTMLResponse, include_in_schema=False)
-    @app.get("/app/{spa_path:path}", response_class=HTMLResponse, include_in_schema=False)
+    @app.get("/app", include_in_schema=False)
+    @app.get("/app/{spa_path:path}", include_in_schema=False)
     def spa(spa_path: str = ""):
-        """Renvoie index.html pour toute route du routeur React (/app/resultats…)."""
-        return FileResponse(FRONTEND_DIST / "index.html")
+        """Sert un fichier du build s'il existe, sinon index.html.
+
+        Le repli sur index.html est ce qui permet au routeur React de gérer
+        /app/resultats et consorts. Mais il doit céder le pas aux fichiers
+        réellement présents à la racine du build (favicon, motif de fond),
+        sans quoi ils reviennent en text/html.
+        """
+        racine = FRONTEND_DIST.resolve()
+        if spa_path:
+            fichier = (racine / spa_path).resolve()
+            # Le test sur les parents interdit de remonter hors du build.
+            if fichier.is_file() and racine in fichier.parents:
+                return FileResponse(fichier)
+        return FileResponse(racine / "index.html")
