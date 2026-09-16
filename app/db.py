@@ -6,7 +6,7 @@ from pathlib import Path
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
-from app.auth.config import DATABASE_URL
+from app.config import DATABASE_URL
 
 
 class Base(DeclarativeBase):
@@ -19,13 +19,20 @@ def _connect_args(url: str) -> dict:
     return {"check_same_thread": False} if url.startswith("sqlite") else {}
 
 
-engine = create_engine(DATABASE_URL, connect_args=_connect_args(DATABASE_URL), future=True)
+engine = create_engine(
+    DATABASE_URL,
+    connect_args=_connect_args(DATABASE_URL),
+    # PostgreSQL ferme les connexions inactives ; sans ce test, la première
+    # requête après une pause échoue au lieu de rouvrir.
+    pool_pre_ping=not DATABASE_URL.startswith("sqlite"),
+    future=True,
+)
 
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 
 def init_database() -> None:
-    """Create the SQLite file and the tables if they do not exist yet.
+    """Create the database file (SQLite) and the tables if they are missing.
 
     ``create_all`` is enough while the schema only grows. A migration tool
     (Alembic) becomes necessary the first time an existing column changes.
@@ -36,8 +43,9 @@ def init_database() -> None:
         if fichier and fichier != ":memory:":
             Path(fichier).parent.mkdir(parents=True, exist_ok=True)
 
-    # Importing the module registers the tables on ``Base.metadata``.
-    from app.auth import models  # noqa: F401  (enregistre les tables)
+    # Importing the modules registers their tables on ``Base.metadata``.
+    from app.auth import models as _auth_models  # noqa: F401
+    from app.simulations import models as _simulation_models  # noqa: F401
 
     Base.metadata.create_all(engine)
 

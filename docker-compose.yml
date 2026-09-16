@@ -1,0 +1,43 @@
+# Pile complète : base PostgreSQL + API servant aussi l'interface React.
+#
+#   cp .env.example .env    puis renseigner les deux clefs (voir le README)
+#   docker compose up --build
+#
+# L'application est alors sur http://localhost:8000/app/
+
+services:
+  base:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: epimap
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Renseignez POSTGRES_PASSWORD dans .env}
+      POSTGRES_DB: epimap
+    volumes:
+      - donnees:/var/lib/postgresql/data
+    # La base n'est pas publiée sur l'hôte : seule l'API la joint, par le
+    # réseau interne de la pile.
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U epimap -d epimap']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build: .
+    environment:
+      EPIMAP_DB_URL: postgresql+psycopg://epimap:${POSTGRES_PASSWORD}@base:5432/epimap
+      EPIMAP_SECRET_KEY: ${EPIMAP_SECRET_KEY:?Générez-la - voir .env.example}
+      EPIMAP_TOKEN_HOURS: ${EPIMAP_TOKEN_HOURS:-12}
+      EPIMAP_REQUIRE_AUTH: ${EPIMAP_REQUIRE_AUTH:-1}
+    ports:
+      - '${EPIMAP_PORT:-8000}:8000'
+    depends_on:
+      base:
+        # Attendre le démarrage du conteneur ne suffit pas : PostgreSQL accepte
+        # les connexions plusieurs secondes après. On attend qu'il soit sain.
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  donnees:

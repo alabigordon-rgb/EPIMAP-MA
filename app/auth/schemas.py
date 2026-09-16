@@ -4,7 +4,7 @@ import re
 
 from pydantic import BaseModel, Field, field_validator
 
-from app.auth.config import MIN_PASSWORD_LENGTH
+from app.config import MIN_PASSWORD_LENGTH
 
 
 # Voluntarily permissive: the address is an identifier here, nothing is ever

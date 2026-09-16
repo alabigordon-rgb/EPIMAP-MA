@@ -1,7 +1,7 @@
 """Test environment, set before ``app.main`` is imported anywhere.
 
 pytest loads conftest first, which is what lets these variables reach
-``app.auth.config`` -- it reads them at import time.
+``app.config`` -- it reads them at import time.
 """
 
 from __future__ import annotations

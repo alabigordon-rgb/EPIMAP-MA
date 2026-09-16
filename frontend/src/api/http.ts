@@ -64,5 +64,9 @@ export async function requete<T>(url: string, options: Options = {}): Promise<T>
     throw new ApiError(messageDErreur(detail, reponse.status), reponse.status)
   }
 
+  // Un 204 n'a pas de corps : appeler .json() dessus lèverait. C'est la
+  // réponse normale d'une suppression réussie.
+  if (reponse.status === 204) return undefined as T
+
   return (await reponse.json()) as T
 }

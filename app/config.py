@@ -1,3 +1,10 @@
+"""Configuration de l'application, lue une fois à l'import.
+
+Tout vient de l'environnement. Rien de sensible n'a de valeur par défaut
+dans les sources : une constante partagée dans le dépôt serait la même pour
+tout le monde, ce qui vide la signature des jetons de son sens.
+"""
+
 from __future__ import annotations
 
 import logging
@@ -6,9 +13,9 @@ import secrets
 from pathlib import Path
 
 
-logger = logging.getLogger("epimap.auth")
+logger = logging.getLogger("epimap")
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 #: JWT signature algorithm. HS256 is symmetric, which is what a single backend
 #: signing and verifying its own tokens needs.

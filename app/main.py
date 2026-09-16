@@ -10,9 +10,10 @@ from fastapi.templating import Jinja2Templates
 
 from app.api.routes_national import router as national_router
 from app.api.routes_regional import router as regional_router
-from app.auth.config import REQUIRE_AUTH
-from app.auth.database import init_database
+from app.config import REQUIRE_AUTH
+from app.db import init_database
 from app.auth.routes import router as auth_router
+from app.simulations.routes import router as simulations_router
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -25,6 +26,7 @@ app = FastAPI(
 app.include_router(national_router)
 app.include_router(regional_router)
 app.include_router(auth_router)
+app.include_router(simulations_router)
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
 

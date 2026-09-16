@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
-import { AlertTriangle, Download } from 'lucide-react'
+import { AlertTriangle, Download, Loader2 } from 'lucide-react'
 import { useSimulation } from '../state/useSimulation'
 import { chargerMatriceContacts } from '../api/client'
 import type { MatriceContacts } from '../api/types'
@@ -67,7 +67,7 @@ export default function ResultsPage({
 }: {
   onNouvelleSimulation: () => void
 }) {
-  const { courante } = useSimulation()
+  const { courante, statutHistorique } = useSimulation()
   const [matrice, setMatrice] = useState<MatriceContacts | null>(null)
 
   const contactSet = courante?.resultat.scenario.contact_set
@@ -142,7 +142,18 @@ export default function ResultsPage({
     }))
   }, [matriceCourante])
 
-  // Arrivée sur /resultats sans simulation en mémoire (rechargement direct).
+  // Un rechargement direct de /resultats arrive avant que l'historique du
+  // compte ait répondu : attendre plutôt que rediriger, sinon la page rebondit
+  // vers le tableau de bord à chaque F5.
+  if (statutHistorique === 'chargement') {
+    return (
+      <div className="fond-zellige flex min-h-screen items-center justify-center text-encre-3">
+        <Loader2 size={22} className="animate-spin" />
+      </div>
+    )
+  }
+
+  // L'historique a répondu et il n'y a rien à montrer.
   if (!courante || !resultat) return <Navigate to="/tableau-de-bord" replace />
 
   const { kpis, scenario, curves, risk_by_age, quality, warnings, inputs, regional } = resultat

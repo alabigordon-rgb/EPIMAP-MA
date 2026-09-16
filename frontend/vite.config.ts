@@ -7,7 +7,7 @@ import tailwindcss from '@tailwindcss/vite'
 // Le proxy évite toute configuration CORS côté backend.
 const BACKEND = 'http://127.0.0.1:8000'
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
@@ -24,5 +24,9 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
   },
-  base: '/app/',
-})
+  // En développement, l'application est seule sur son serveur : elle s'ouvre
+  // donc à la racine de http://localhost:5173. Au build, elle est servie par
+  // FastAPI sous /app/, « / » restant occupé par la page Jinja historique.
+  // `basename` du routeur et le motif de fond suivent via import.meta.env.BASE_URL.
+  base: command === 'build' ? '/app/' : '/',
+}))

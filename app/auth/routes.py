@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.auth.database import get_session
+from app.db import get_session
 from app.auth.dependencies import current_user
 from app.auth.models import User
 from app.auth.schemas import AccountResponse, LoginRequest, SignupRequest, TokenResponse

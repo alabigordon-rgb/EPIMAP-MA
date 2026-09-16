@@ -8,7 +8,7 @@ import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 
-from app.auth.config import ALGORITHM, SECRET_KEY, TOKEN_TTL_HOURS
+from app.config import ALGORITHM, SECRET_KEY, TOKEN_TTL_HOURS
 
 
 _hasher = PasswordHasher()

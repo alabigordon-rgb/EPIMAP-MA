@@ -4,8 +4,8 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from app.auth.config import REQUIRE_AUTH
-from app.auth.database import get_session
+from app.config import REQUIRE_AUTH
+from app.db import get_session
 from app.auth.models import User
 from app.auth.security import read_token
 

@@ -11,8 +11,8 @@ import jwt
 import pytest
 from fastapi.testclient import TestClient
 
-from app.auth.config import ALGORITHM, SECRET_KEY
-from app.auth.database import SessionLocal
+from app.config import ALGORITHM, SECRET_KEY
+from app.db import SessionLocal
 from app.auth.models import User
 
 

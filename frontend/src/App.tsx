@@ -15,6 +15,13 @@ import { useSimulation } from './state/useSimulation'
 
 const geo = geoBrut as unknown as GeoRegions
 
+/**
+ * Préfixe des routes, déduit de `base` de vite.config.ts : « / » en
+ * développement, « /app/ » une fois servi par FastAPI. Le slash final est
+ * retiré parce que `basename` attend un chemin, pas un dossier.
+ */
+const RACINE = import.meta.env.BASE_URL.replace(/\/$/, '') || '/'
+
 /** Garde d'accès : la session est connue dès le premier rendu. */
 function Protege({ children }: { children: ReactNode }) {
   const { compte } = useAuth()
@@ -73,8 +80,7 @@ function Session() {
   const { compte } = useAuth()
   return (
     <SimulationProvider key={compte?.email ?? 'visiteur'} email={compte?.email ?? null}>
-      {/* basename aligné sur `base` de vite.config.ts : servi sous /app/. */}
-      <BrowserRouter basename="/app">
+      <BrowserRouter basename={RACINE}>
         <Contenu />
       </BrowserRouter>
     </SimulationProvider>

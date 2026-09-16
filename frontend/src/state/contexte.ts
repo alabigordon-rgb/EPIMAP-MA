@@ -11,16 +11,39 @@ import type {
 export type EtatCalcul = 'inactif' | 'calcul' | 'pret' | 'erreur'
 export type StatutApi = 'verification' | 'connecte' | 'injoignable'
 
+/**
+ * État du chargement de l'historique.
+ *
+ * Trois états, pas deux : un historique qui n'a pas répondu et un historique
+ * vide mènent à des écrans opposés, et afficher « bienvenue, lancez votre
+ * première simulation » à quelqu'un qui en a douze lui ferait croire qu'il
+ * les a perdues.
+ */
+export type StatutHistorique = 'chargement' | 'pret' | 'echec'
+
 /** Ce qu'on envoie au serveur, selon l'échelle demandée. */
 export type RequeteSimulation =
   | { portee: 'national'; payload: SimulationRequest }
   | { portee: 'regional'; payload: RegionalSimulationRequest }
 
-/** Une exécution conservée pour le compte courant. */
-export interface Execution {
-  id: string
+/**
+ * Une ligne d'historique.
+ *
+ * Volontairement dépourvue de courbes : le serveur ne les envoie qu'au détail,
+ * pour qu'afficher une liste de six lignes ne coûte pas six résultats complets.
+ */
+export interface ResumeExecution {
+  id: number
   date: Date
   portee: Portee
+  contactSetLabel: string
+  contexteLabel: string
+  horizonJours: number
+  picInfectieux: number
+}
+
+/** Une exécution complète, telle qu'elle a été lancée et telle qu'elle a été vue. */
+export interface Execution extends ResumeExecution {
   requete: SimulationRequest | RegionalSimulationRequest
   resultat: SimulationResult
 }
@@ -35,43 +58,14 @@ export interface ContexteSimulation {
   erreur: string | null
   /** Exécution actuellement affichée par la page de résultats. */
   courante: Execution | null
-  historique: Execution[]
+  historique: ResumeExecution[]
+  statutHistorique: StatutHistorique
   lancer: (requete: RequeteSimulation) => Promise<SimulationResult | null>
   /** Relance le chargement des référentiels après une panne de l'API. */
   reessayer: () => void
-  selectionner: (id: string) => void
+  selectionner: (id: number) => void
+  supprimer: (id: number) => Promise<void>
   reinitialiser: () => void
 }
 
 export const Contexte = createContext<ContexteSimulation | null>(null)
-
-/** L'historique est propre à chaque compte. */
-export const cleHistorique = (email: string) => `epimap.historique.${email}`
-
-/** Quelques exécutions suffisent : un résultat pèse ~22 ko en JSON, ~60 ko
- *  pour une exécution régionale qui porte en plus une courbe par région. */
-export const MAX_HISTORIQUE = 6
-
-export function lireHistorique(email: string | null): Execution[] {
-  if (!email) return []
-  try {
-    const brut = localStorage.getItem(cleHistorique(email))
-    if (!brut) return []
-    const liste = JSON.parse(brut) as Array<
-      Omit<Execution, 'date' | 'portee'> & { date: string; portee?: Portee }
-    >
-    // `portee` est arrivée après les premiers historiques enregistrés : une
-    // exécution sans ce champ est forcément nationale.
-    return liste.map((e) => ({ ...e, portee: e.portee ?? 'national', date: new Date(e.date) }))
-  } catch {
-    return []
-  }
-}
-
-export function ecrireHistorique(email: string, historique: Execution[]) {
-  try {
-    localStorage.setItem(cleHistorique(email), JSON.stringify(historique))
-  } catch {
-    /* quota dépassé ou navigation privée : l'historique reste en mémoire */
-  }
-}

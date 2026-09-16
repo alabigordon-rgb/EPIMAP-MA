@@ -19,11 +19,10 @@ interface AppShellProps {
  * Rien ne s'affiche quand tout va bien : un voyant vert permanent occupe de la
  * place pour ne rien dire.
  *
- * Ce que voit l'utilisateur tient en trois points : ce qui ne marche pas, ce
- * qui marche encore, et le seul geste qui lui appartienne — réessayer. Le code
- * HTTP et la commande de démarrage sont des informations d'exploitation :
- * elles ne veulent rien dire pour qui consulte des résultats, et n'apparaissent
- * qu'en développement.
+ * Le message tient en trois points : ce qui ne marche pas, ce qui marche
+ * encore, et le seul geste qui appartienne à l'utilisateur — réessayer. Le
+ * code HTTP et la commande de démarrage sont des informations d'exploitation ;
+ * elles se lisent dans la console du serveur, pas dans une bannière.
  */
 function AlerteApi() {
   const { statutApi, erreurMetadonnees, reessayer } = useSimulation()
@@ -47,13 +46,6 @@ function AlerteApi() {
           <RefreshCw size={12} className={enCours ? 'animate-spin' : undefined} />
           {enCours ? 'Connexion…' : 'Réessayer'}
         </button>
-
-        {/* Détail d'exploitation, réservé au développement. */}
-        {import.meta.env.DEV && erreurMetadonnees && (
-          <p className="w-full font-mono text-[12px] text-encre-3">
-            dev · {erreurMetadonnees} — API attendue sur 127.0.0.1:8000
-          </p>
-        )}
       </div>
     </div>
   )

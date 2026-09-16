@@ -22,22 +22,76 @@ model/seir16_morocco.py
 
 Cette séparation est intentionnelle : les autres membres de l'équipe peuvent ajouter **Analyse régionale**, **Simulations**, **PINN** ou **Alertes terrain** sans modifier le moteur de la Vue nationale.
 
-## Démarrage sous Windows / PowerShell
+## Démarrage avec Docker
 
-Depuis le dossier qui contient `requirements.txt` :
+Tout la pile — base PostgreSQL, API et interface React construite — en une
+commande. Docker Desktop n'est pas nécessaire : Docker Engine et le plugin
+Compose suffisent.
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+```bash
+cp .env.example .env
+python -c "import secrets; print('EPIMAP_SECRET_KEY=' + secrets.token_urlsafe(48))" >> .env
+python -c "import secrets; print('POSTGRES_PASSWORD=' + secrets.token_urlsafe(24))" >> .env
+docker compose up --build
 ```
 
-Puis ouvrir :
+L'application est alors sur `http://localhost:8000/app/`, la documentation de
+l'API sur `http://localhost:8000/docs`.
 
-- application : `http://127.0.0.1:8000`
-- documentation API : `http://127.0.0.1:8000/docs`
+Les deux variables sont exigées, sans valeur par défaut : la pile refuse de
+démarrer plutôt que de tourner sur une clef que tout le monde connaît. Les
+comptes et les simulations vivent dans le volume `donnees` et survivent à
+`docker compose down` ; `down -v` les efface.
 
-L'activation PowerShell du venv n'est pas obligatoire : utiliser directement `.\.venv\Scripts\python.exe` évite les problèmes de politique d'exécution Windows.
+## Démarrage sans Docker
+
+```bash
+python -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+export EPIMAP_SECRET_KEY=$(python -c "import secrets; print(secrets.token_urlsafe(48))")
+.venv/bin/python -m uvicorn app.main:app --reload
+```
+
+Sans `EPIMAP_DB_URL`, les données vont dans `data/epimap.db` (SQLite) : rien
+à installer. Sur Windows / PowerShell, utiliser `.\.venv\Scripts\python.exe`
+plutôt que d'activer l'environnement, ce qui évite les problèmes de politique
+d'exécution.
+
+Pour travailler sur l'interface, un second terminal :
+
+```bash
+cd frontend && npm install && npm run dev
+```
+
+L'interface est alors sur `http://localhost:5173` — à la racine, puisqu'elle
+est seule sur ce serveur. Les appels `/api` sont relayés vers le FastAPI du
+port 8000. Une fois construite, elle est servie par FastAPI sous `/app/`, `/`
+restant occupé par la page Jinja d'origine ; `base` de `vite.config.ts` et le
+`basename` du routeur suivent automatiquement.
+
+## Historique des simulations
+
+Chaque exécution réussie est conservée côté serveur, rattachée au compte qui
+l'a lancée.
+
+```http
+GET    /api/v1/simulations?limit=20    → la liste, sans les payloads
+GET    /api/v1/simulations/{id}        → une exécution complète
+DELETE /api/v1/simulations/{id}        → la retire définitivement
+```
+
+La liste et le détail sont deux appels distincts : un résultat pèse une
+soixantaine de kilo-octets, et dessiner six lignes d'historique n'a pas à en
+coûter six.
+
+Le résultat est stocké tel qu'il a été calculé, et non recalculé à la demande.
+Le modèle, ses données et ses valeurs par défaut évolueront ; une exécution
+rouverte doit rester celle qui a été vue, sans quoi l'historique se réécrirait
+tout seul.
+
+Un identifiant inconnu et celui d'un autre compte donnent la même réponse —
+404, jamais 403 : distinguer les deux reviendrait à dire quelles simulations
+existent.
 
 ## Ce que fait la version 0.2
 
@@ -297,9 +351,9 @@ Le layout latéral peut ensuite devenir un composant commun aux différentes pag
 
 ## Tests
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m pytest -q
+```bash
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m pytest -q
 ```
 
 ## Référence scientifique

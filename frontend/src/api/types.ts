@@ -116,6 +116,8 @@ export interface SimulationResult {
   warnings: string[]
   /** Présent seulement pour une exécution régionale. */
   regional?: DetailRegional
+  /** Identifiant sous lequel le serveur a conservé l'exécution. */
+  simulation_id?: number
 }
 
 /* ── Échelle régionale ──────────────────────────────────────────────────── */
@@ -211,6 +213,28 @@ export interface ReferenceRegions {
     initial_distribution: RepartitionInitiale
     seed_region: string
   }
+}
+
+/* ── Historique conservé par le serveur ─────────────────────────────────── */
+
+/** Ce que porte la liste : de quoi dessiner l'historique, sans les payloads. */
+export interface ResumeSimulationApi {
+  id: number
+  created_at: string
+  scope: Portee
+  contact_set_label: string
+  context_label: string
+  horizon_days: number
+  solver: Solver
+  peak_infectious: number
+  peak_day: number
+  attack_rate_percent: number
+}
+
+/** Une exécution complète, telle qu'elle a été lancée et telle qu'elle a été vue. */
+export interface DetailSimulationApi extends ResumeSimulationApi {
+  request: SimulationRequest | RegionalSimulationRequest
+  result: SimulationResult
 }
 
 export interface MatriceContacts {

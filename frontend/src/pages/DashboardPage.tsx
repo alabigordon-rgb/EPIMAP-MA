@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, Clock, MapPin } from 'lucide-react'
+import { ArrowRight, Clock, Loader2, MapPin, Trash2 } from 'lucide-react'
 import AppShell from '../components/shell/AppShell'
 import Etoile from '../components/Etoile'
 import { useAuth } from '../auth/useAuth'
@@ -57,9 +57,15 @@ export default function DashboardPage({
   onNouvelleSimulation: () => void
 }) {
   const { compte } = useAuth()
-  const { historique, courante, selectionner, metadonnees } = useSimulation()
-  const premiereVisite = historique.length === 0
-  const derniere = courante ?? historique[0] ?? null
+  const { historique, courante, statutHistorique, selectionner, supprimer, metadonnees } =
+    useSimulation()
+
+  const chargement = statutHistorique === 'chargement'
+  // L'écran de bienvenue ne s'affiche que sur un historique réellement vide :
+  // le montrer parce que le réseau n'a pas répondu ferait croire à quelqu'un
+  // qu'il a perdu ses simulations.
+  const premiereVisite = statutHistorique === 'pret' && historique.length === 0
+  const derniere = courante
 
   return (
     <AppShell
@@ -70,6 +76,14 @@ export default function DashboardPage({
       onNouvelleSimulation={onNouvelleSimulation}
     >
       <div className="mx-auto max-w-[1600px] px-4 py-8 sm:px-6">
+        {/* ── Historique en route ── */}
+        {chargement && (
+          <div className="flex flex-col items-center gap-3 py-24 text-encre-3">
+            <Loader2 size={22} className="animate-spin" />
+            <p className="text-[14.5px]">Chargement de vos simulations…</p>
+          </div>
+        )}
+
         {/* ── Compte sans historique : on met le bouton au centre ── */}
         {premiereVisite && (
           <section className="flex flex-col items-center py-12 text-center">
@@ -186,34 +200,41 @@ export default function DashboardPage({
                 </h3>
                 <ul className="mt-3 divide-y divide-trait overflow-hidden rounded-lg border border-trait bg-surface">
                   {historique.slice(1).map((e) => (
-                    <li key={e.id}>
+                    <li key={e.id} className="flex items-center transition-colors hover:bg-fond">
                       <Link
                         to="/resultats"
                         onClick={() => selectionner(e.id)}
-                        className="flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-fond"
+                        className="flex min-w-0 flex-1 items-center justify-between gap-4 py-3 pl-4"
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <span className="truncate text-[15px] font-medium">
-                              {e.resultat.scenario.contact_set_label} ·{' '}
-                              {e.resultat.scenario.context_label}
+                              {e.contactSetLabel} · {e.contexteLabel}
                             </span>
                             <EtiquettePortee portee={e.portee} />
                           </div>
                           <div className="font-mono text-[12px] text-encre-3">
-                            {horodatage.format(e.date)} · {e.resultat.scenario.horizon_days} jours
+                            {horodatage.format(e.date)} · {e.horizonJours} jours
                           </div>
                         </div>
                         <div className="flex shrink-0 items-center gap-4">
                           <div className="text-right">
                             <div className="font-mono text-[11px] text-encre-3 uppercase">Pic</div>
                             <div className="text-[14.5px] font-semibold">
-                              {compact(e.resultat.kpis.peak_infectious)}
+                              {compact(e.picInfectieux)}
                             </div>
                           </div>
                           <ArrowRight size={15} className="text-encre-3" />
                         </div>
                       </Link>
+                      <button
+                        onClick={() => supprimer(e.id)}
+                        aria-label={`Supprimer la simulation du ${horodatage.format(e.date)}`}
+                        title="Supprimer"
+                        className="mr-2 ml-1 rounded-md p-2 text-encre-3 transition-colors hover:bg-rouge-pale hover:text-rouge"
+                      >
+                        <Trash2 size={15} />
+                      </button>
                     </li>
                   ))}
                 </ul>
@@ -222,9 +243,13 @@ export default function DashboardPage({
           </>
         )}
 
-        {/* Repli : historique présent mais rien de sélectionné */}
-        {!premiereVisite && !derniere && (
-          <div className="flex flex-col items-center py-16">
+        {/* L'historique n'a pas pu être lu : on ne prétend pas qu'il est vide. */}
+        {statutHistorique === 'echec' && (
+          <div className="flex flex-col items-center gap-4 py-16 text-center">
+            <p className="max-w-md text-[14.5px] text-encre-2">
+              Vos simulations enregistrées n'ont pas pu être chargées. Elles ne sont pas perdues —
+              réessayez depuis la bannière ci-dessus une fois le service rétabli.
+            </p>
             <BoutonSimuler onClick={onNouvelleSimulation} libelle="Lancer une simulation" />
           </div>
         )}
