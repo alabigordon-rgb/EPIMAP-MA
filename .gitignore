@@ -15,3 +15,4 @@ frontend/dist/
 
 # Base des comptes (SQLite)
 data/
+.ruff_cache/

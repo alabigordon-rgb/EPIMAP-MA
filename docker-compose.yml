@@ -61,12 +61,27 @@ services:
   # non une commodité — RQ ne met dans Redis qu'une référence de fonction, que
   # le worker doit pouvoir importer. Il lui faut donc exactement le même code.
   #
-  # Pour en lancer plusieurs :  docker compose up -d --scale worker=3
-  # Chacun prend une tâche à la fois ; leur nombre est ce qui plafonne le CPU
-  # que les simulations peuvent consommer.
+  # `worker-pool -n N` lance N processus, chacun prenant une tâche à la fois.
+  # Ce nombre est FIXE et c'est voulu : la file sert à plafonner le CPU que les
+  # simulations peuvent prendre. Un pool qui grossirait avec la demande
+  # défferait précisément ce qu'on est venu chercher — dix tâches en attente
+  # donneraient dix calculs simultanés, et la contention qu'on voulait éviter.
+  #
+  # Le bon nombre se règle sur les cœurs, pas sur la longueur de la file. Une
+  # simulation utilise exactement un cœur ; il en faut donc quelques-uns de
+  # libres pour l'API, PostgreSQL et Redis.
   worker:
     build: .
-    command: ['rq', 'worker', '--url', 'redis://file:6379/0', 'simulations']
+    command:
+      [
+        'rq',
+        'worker-pool',
+        '--url',
+        'redis://file:6379/0',
+        '-n',
+        '${EPIMAP_WORKERS:-2}',
+        'simulations',
+      ]
     environment: *environnement
     depends_on:
       base:

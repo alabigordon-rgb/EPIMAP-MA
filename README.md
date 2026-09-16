@@ -211,17 +211,43 @@ Un identifiant de tâche est un UUID, donc difficile à deviner — mais « diff
 métadonnées au dépôt et vérifié au suivi ; une tâche qui n'est pas la vôtre
 répond 404, jamais 403.
 
+### Combien de workers
+
+`EPIMAP_WORKERS` dans `.env`, deux par défaut. C'est **le seul réglage qui
+décide combien de CPU les simulations peuvent prendre**.
+
+Ce nombre est **fixe, et c'est voulu**. RQ ne sait pas s'adapter tout seul, et
+c'est heureux : un pool qui grossirait avec la demande déferait précisément ce
+qu'on est venu chercher — dix tâches en attente donneraient dix calculs
+simultanés, et la contention que la file devait empêcher. La mise à l'échelle
+automatique a du sens quand on peut ajouter des *machines*, pas quand on se
+partage la seule qu'on ait.
+
+Le bon nombre se règle sur les cœurs, pas sur la longueur de la file : une
+simulation utilise exactement un cœur — SuperLU est mono-thread — et il en faut
+quelques-uns de libres pour l'API, PostgreSQL et Redis.
+
+Mesuré sur huit cœurs, six simulations régionales de ~2,3 s, de bout en bout
+(sondage compris, donc ce qu'un utilisateur ressent) :
+
+| workers | durée | accélération |
+| --- | --- | --- |
+| 1 | 37,1 s | 1,0× |
+| 2 | 19,2 s | 1,9× |
+| 4 | 13,6 s | 2,7× |
+| 6 | 9,9 s | 3,7× |
+
+Le rendement décroît : passé quatre, les workers se disputent les cœurs avec le
+reste de la pile. Sur huit cœurs, quatre est un bon compromis.
+
 ### Exploitation
 
 ```bash
-docker compose up -d --scale worker=3    # trois calculs simultanés au plus
-docker compose logs -f worker            # ce que le worker exécute
+docker compose logs -f worker    # ce que le worker exécute
 ```
 
-Le nombre de workers est le seul réglage qui compte : c'est lui qui décide
-combien de simulations tournent en même temps. `/health` rapporte l'état de la
-file — une API qui accepte des simulations sans pouvoir les mettre en file
-mentirait à ses utilisateurs.
+`/health` rapporte l'état de la file — une API qui accepte des simulations sans
+pouvoir les mettre en file mentirait à ses utilisateurs.
 
 Une tâche est tuée au bout de `EPIMAP_JOB_TIMEOUT_SECONDS` (cinq minutes par
 défaut) : sans ce plafond, un calcul parti en vrille immobiliserait un worker
