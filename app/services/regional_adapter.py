@@ -6,7 +6,14 @@ import numpy as np
 from scipy.integrate import trapezoid
 
 from app.schemas import RegionalSimulationRequest
-from app.services.indicators import build_kpis, incidence_last_days, shared_warnings
+from app.services.indicators import (
+    ALERTE,
+    NOTE,
+    build_kpis,
+    incidence_last_days,
+    remarque,
+    shared_notices,
+)
 from app.services.model_adapter import (
     CONTACT_LABELS,
     _contact_matrix,
@@ -114,38 +121,59 @@ def _validate(request: RegionalSimulationRequest) -> None:
             raise ValueError(f"Unknown seed region: {request.seed_region}")
 
 
-def _regional_warnings(
+def _regional_notices(
     request: RegionalSimulationRequest, breakdown: list[dict[str, Any]]
-) -> list[str]:
-    messages: list[str] = []
+) -> list[dict[str, str]]:
+    """Remarques propres à l'échelle régionale.
 
-    messages.append(
-        "Chaque région reçoit la pyramide des âges nationale : le paquet scientifique ne fournit "
-        "pas de pyramide régionale. Une région plus jeune que la moyenne verrait un retrait "
-        "mortalité plus faible que celui affiché."
-    )
-
-    if request.mobility_rate == 0:
-        messages.append(
-            "La mobilité est nulle : les 12 régions évoluent côte à côte sans aucun échange. "
-            "Une région non amorcée reste indemne quoi qu'il arrive ailleurs."
+    Les deux premières sont des limites du modèle, vraies à chaque exécution :
+    les afficher comme des alertes reviendrait à crier en permanence. Ce qui
+    dépend du scénario — une mobilité nulle choisie par l'utilisateur — reste
+    une alerte.
+    """
+    remarques: list[dict[str, str]] = [
+        remarque(
+            "pyramide-nationale",
+            NOTE,
+            "Chaque région reçoit la pyramide des âges nationale : le paquet scientifique ne "
+            "fournit pas de pyramide régionale. Une région plus jeune que la moyenne verrait un "
+            "retrait mortalité plus faible que celui affiché.",
         )
+    ]
 
     if not any(o.beta is not None for o in request.regions):
-        messages.append(
-            "Aucun β régional n'a été renseigné : la transmission est celle du modèle national "
-            "dans les 12 régions. Les écarts observés ne viennent donc que de la mobilité et du "
-            "foyer initial, pas de différences locales de transmission."
+        remarques.append(
+            remarque(
+                "beta-national-partout",
+                NOTE,
+                "Aucun β régional n'a été renseigné : la transmission est celle du modèle "
+                "national dans les 12 régions. Les écarts observés ne viennent donc que de la "
+                "mobilité et du foyer initial, pas de différences locales de transmission.",
+            )
+        )
+
+    if request.mobility_rate == 0:
+        remarques.append(
+            remarque(
+                "mobilite-nulle",
+                ALERTE,
+                "La mobilité est nulle : les 12 régions évoluent côte à côte sans aucun échange. "
+                "Une région non amorcée reste indemne quoi qu'il arrive ailleurs.",
+            )
         )
 
     jamais = [r["nom"] for r in breakdown if r["arrival_day"] is None]
     if jamais:
-        messages.append(
-            f"Épidémie jamais établie dans : {', '.join(jamais)} (moins d'un cas infectieux sur "
-            "tout l'horizon)."
+        remarques.append(
+            remarque(
+                "regions-jamais-atteintes",
+                NOTE,
+                f"Épidémie jamais établie dans : {', '.join(jamais)} (moins d'un cas infectieux "
+                "sur tout l'horizon).",
+            )
         )
 
-    return messages
+    return remarques
 
 
 def regions_reference() -> dict[str, Any]:
@@ -190,8 +218,8 @@ def run_regional_simulation(request: RegionalSimulationRequest) -> dict[str, Any
     kpis = build_kpis(dashboard, metrics, cfg.gammaE, float(data.population_total), data.Nage)
 
     breakdown = _region_breakdown(result, request, cfg.gammaE)
-    warnings = shared_warnings(request.context, kpis, dashboard.get("R_effective_derived", []))
-    warnings.extend(_regional_warnings(request, breakdown))
+    warnings = shared_notices(request.context, kpis, dashboard.get("R_effective_derived", []))
+    warnings.extend(_regional_notices(request, breakdown))
 
     t = np.asarray(result["t"], dtype=float)
     by_region = result["by_context"]

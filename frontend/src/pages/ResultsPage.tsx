@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
-import { AlertTriangle, Download, Loader2 } from 'lucide-react'
+import { Download, Loader2 } from 'lucide-react'
 import { useSimulation } from '../state/useSimulation'
 import { chargerMatriceContacts } from '../api/client'
 import type { MatriceContacts } from '../api/types'
 import { compact, nombre, pourcent } from '../utils/format'
+import { normaliserRemarques } from '../utils/remarques'
 import AppShell from '../components/shell/AppShell'
 import StatTile from '../components/results/StatTile'
 import {
@@ -14,6 +15,7 @@ import {
   HeatmapContacts,
   PanneauGraphique,
 } from '../components/results/Graphiques'
+import BandeauRemarques from '../components/results/BandeauRemarques'
 import { CarteRegions, TableauRegions } from '../components/results/Regions'
 import { SERIE } from '../viz/palette'
 
@@ -157,6 +159,7 @@ export default function ResultsPage({
   if (!courante || !resultat) return <Navigate to="/tableau-de-bord" replace />
 
   const { kpis, scenario, curves, risk_by_age, quality, warnings, inputs, regional } = resultat
+  const remarques = normaliserRemarques(warnings)
 
   const exporter = () => {
     const blob = new Blob([JSON.stringify(resultat, null, 2)], { type: 'application/json' })
@@ -208,20 +211,9 @@ export default function ResultsPage({
           <p className="mt-1 font-mono text-[12.5px] text-encre-3">{sousTitre}</p>
         </div>
 
-        {/* Avertissements émis par le modèle */}
-        {warnings.length > 0 && (
-          <div className="mb-6 space-y-2">
-            {warnings.map((w) => (
-              <p
-                key={w}
-                className="flex items-start gap-2.5 rounded-lg border border-or/40 bg-or-pale px-3.5 py-2.5 text-[14px] leading-snug text-encre-2"
-              >
-                <AlertTriangle size={15} className="mt-0.5 shrink-0 text-or" />
-                {w}
-              </p>
-            ))}
-          </div>
-        )}
+        {/* Remarques du modèle, repliées : à quatre bandeaux empilés, les
+            indicateurs passaient sous la ligne de flottaison. */}
+        <BandeauRemarques remarques={remarques} />
 
         {/* ── 4 indicateurs principaux ── */}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

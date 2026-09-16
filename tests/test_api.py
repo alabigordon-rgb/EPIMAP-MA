@@ -57,7 +57,8 @@ def test_context_is_a_real_simulation_input(client: TestClient, auth_headers: di
     all_i = all_response.json()["curves"]["I"]
     school_i = school_response.json()["curves"]["I"]
     assert all_i != school_i
-    assert any("contexte" in warning.lower() for warning in school_response.json()["warnings"])
+    remarques = school_response.json()["warnings"]
+    assert any(r["id"] == "contexte-isole" and r["level"] == "alerte" for r in remarques)
 
 
 def test_polymod_rejects_sfm_only_context(client: TestClient, auth_headers: dict):
@@ -96,3 +97,44 @@ def test_initial_state_cannot_exceed_age_population(client: TestClient, auth_hea
     )
     assert response.status_code == 422
     assert "exceeds the population" in response.json()["detail"]
+
+
+def test_notices_carry_an_identifier_and_a_level(client: TestClient, auth_headers: dict):
+    """L'interface doit pouvoir les trier sans comparer des phrases.
+
+    Une remarque qui apparaît à chaque exécution n'est pas une alerte mais une
+    limite du modèle. Confondre les deux apprend à ne plus lire les alertes.
+    """
+    reponse = client.post(
+        "/api/v1/national/simulate",
+        json={"t_end": 5, "solver": "RK45"},
+        headers=auth_headers,
+    )
+    remarques = reponse.json()["warnings"]
+    assert remarques, "ce scénario doit au moins signaler son taux d'attaque"
+    for r in remarques:
+        assert r.keys() == {"id", "level", "text"}
+        assert r["level"] in {"alerte", "note"}
+        assert r["id"] and r["text"]
+
+
+def test_a_permanent_limit_is_a_note_not_an_alert(client: TestClient, auth_headers: dict):
+    reponse = client.post(
+        "/api/v1/regional/simulate",
+        json={"t_end": 5, "solver": "RK45"},
+        headers=auth_headers,
+    )
+    par_id = {r["id"]: r for r in reponse.json()["warnings"]}
+    # Vraie à chaque exécution régionale : c'est une limite, pas une alerte.
+    assert par_id["pyramide-nationale"]["level"] == "note"
+
+
+def test_a_deliberate_choice_is_an_alert(client: TestClient, auth_headers: dict):
+    reponse = client.post(
+        "/api/v1/regional/simulate",
+        json={"t_end": 5, "solver": "RK45", "mobility_rate": 0},
+        headers=auth_headers,
+    )
+    par_id = {r["id"]: r for r in reponse.json()["warnings"]}
+    # Dépend de ce scénario-ci, et change radicalement sa lecture.
+    assert par_id["mobilite-nulle"]["level"] == "alerte"

@@ -75,23 +75,61 @@ def build_kpis(
     }
 
 
-def shared_warnings(context: str, kpis: Mapping[str, Any], rt_series: list[float]) -> list[str]:
-    """Cautions that apply whatever the scale of the run."""
-    messages: list[str] = []
+#: Niveau d'une remarque.
+#:
+#: La distinction n'est pas cosmétique. Une remarque qui apparaît à chaque
+#: exécution n'est pas une alerte, c'est de la documentation : l'afficher comme
+#: une alerte apprend à ne plus lire les alertes. ``alerte`` est réservé à ce
+#: qui dépend de ce scénario-ci — un choix de l'utilisateur ou un résultat
+#: inhabituel ; ``note`` porte les limites du modèle, vraies quoi qu'on lance.
+ALERTE = "alerte"
+NOTE = "note"
+
+
+def remarque(identifiant: str, niveau: str, texte: str) -> dict[str, str]:
+    """Une remarque adressée à l'utilisateur.
+
+    L'identifiant permet à l'interface de la reconnaître sans comparer des
+    phrases, et de la retrouver d'une version à l'autre quand le texte change.
+    """
+    return {"id": identifiant, "level": niveau, "text": texte}
+
+
+def shared_notices(
+    context: str, kpis: Mapping[str, Any], rt_series: list[float]
+) -> list[dict[str, str]]:
+    """Remarques valables quelle que soit l'échelle de la simulation."""
+    remarques: list[dict[str, str]] = []
+
     if context != "all":
-        messages.append(
-            "Un seul contexte de contacts est actif dans cette simulation. Il s'agit d'un scénario "
-            "exploratoire isolant ce contexte, pas d'une situation sociale complète."
+        remarques.append(
+            remarque(
+                "contexte-isole",
+                ALERTE,
+                "Un seul contexte de contacts est actif dans cette simulation. Il s'agit d'un "
+                "scénario exploratoire isolant ce contexte, pas d'une situation sociale complète.",
+            )
         )
+
     if rt_series and max(rt_series) > 50:
-        messages.append(
-            "Le diagnostic R effectif dérivé atteint des valeurs très élevées avec les paramètres "
-            "du package; il ne doit pas être interprété comme une mesure de surveillance observée "
-            "sans validation scientifique supplémentaire."
+        remarques.append(
+            remarque(
+                "r-effectif-aberrant",
+                ALERTE,
+                "Le diagnostic R effectif dérivé atteint des valeurs très élevées avec les "
+                "paramètres du package; il ne doit pas être interprété comme une mesure de "
+                "surveillance observée sans validation scientifique supplémentaire.",
+            )
         )
+
     if kpis["attack_rate_percent"] > 95:
-        messages.append(
-            "Le scénario simulé conduit à un taux d'attaque supérieur à 95 %. Vérifier que les "
-            "paramètres correspondent bien au scénario étudié."
+        remarques.append(
+            remarque(
+                "taux-attaque-extreme",
+                ALERTE,
+                "Le scénario simulé conduit à un taux d'attaque supérieur à 95 %. Vérifier que "
+                "les paramètres correspondent bien au scénario étudié.",
+            )
         )
-    return messages
+
+    return remarques

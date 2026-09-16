@@ -52,6 +52,22 @@ export interface SimulationRequest {
   solver: Solver
 }
 
+/** Niveau d'une remarque — voir `app/services/indicators.py`. */
+export type NiveauRemarque = 'alerte' | 'note'
+
+/**
+ * Une remarque adressée à l'utilisateur.
+ *
+ * `alerte` dépend du scénario : un choix de l'utilisateur ou un résultat
+ * inhabituel. `note` porte une limite du modèle, vraie quoi qu'on lance —
+ * l'afficher comme une alerte apprendrait à ne plus lire les alertes.
+ */
+export interface Remarque {
+  id: string
+  level: NiveauRemarque
+  text: string
+}
+
 export interface Kpis {
   peak_infectious: number
   peak_day: number
@@ -113,7 +129,11 @@ export interface SimulationResult {
     mass_balance_relative_error: number
     minimum_state: number
   }
-  warnings: string[]
+  /**
+   * Remarques du modèle. Les exécutions enregistrées avant la typisation ne
+   * portent que du texte : `normaliserRemarques` ramène les deux formes à une.
+   */
+  warnings: (string | Remarque)[]
   /** Présent seulement pour une exécution régionale. */
   regional?: DetailRegional
   /** Identifiant sous lequel le serveur a conservé l'exécution. */

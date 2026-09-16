@@ -7,7 +7,7 @@ from typing import Any
 import numpy as np
 
 from app.schemas import NationalSimulationRequest
-from app.services.indicators import build_kpis, shared_warnings
+from app.services.indicators import build_kpis, shared_notices
 from model.seir16_morocco import (
     Config,
     ProjectData,
@@ -212,7 +212,7 @@ def run_national_simulation(request: NationalSimulationRequest) -> dict[str, Any
     metrics = result["metrics"]
     dashboard = result["dashboard"]
     kpis = build_kpis(dashboard, metrics, cfg.gammaE, float(data.population_total), data.Nage)
-    warnings = shared_warnings(request.context, kpis, dashboard.get("R_effective_derived", []))
+    warnings = shared_notices(request.context, kpis, dashboard.get("R_effective_derived", []))
 
     context_labels = _contexts_for_set(request.contact_set)
     return {
