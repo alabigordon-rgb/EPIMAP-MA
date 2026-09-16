@@ -63,6 +63,29 @@ def _read_token_ttl_hours() -> float:
     return hours if hours > 0 else 12.0
 
 
+def _read_int(nom: str, defaut: int) -> int:
+    brut = os.environ.get(nom, "")
+    try:
+        valeur = int(brut)
+    except ValueError:
+        if brut:
+            logger.warning("%s=%r is not an integer, falling back to %d.", nom, brut, defaut)
+        return defaut
+    return valeur if valeur > 0 else defaut
+
+
+#: Plafonds des tentatives d'authentification. Les deux axes sont nécessaires :
+#: par adresse contre celui qui essaie beaucoup de comptes depuis un poste, par
+#: compte contre celui qui vise un compte depuis beaucoup d'adresses.
+LOGIN_ATTEMPTS_PER_IP = _read_int("EPIMAP_LOGIN_ATTEMPTS_PER_IP", 20)
+LOGIN_ATTEMPTS_PER_ACCOUNT = _read_int("EPIMAP_LOGIN_ATTEMPTS_PER_ACCOUNT", 8)
+LOGIN_WINDOW_SECONDS = _read_int("EPIMAP_LOGIN_WINDOW_SECONDS", 300)
+ACCOUNT_WINDOW_SECONDS = _read_int("EPIMAP_ACCOUNT_WINDOW_SECONDS", 900)
+
+#: Créations de compte par adresse et par heure.
+SIGNUPS_PER_IP = _read_int("EPIMAP_SIGNUPS_PER_IP", 5)
+SIGNUP_WINDOW_SECONDS = _read_int("EPIMAP_SIGNUP_WINDOW_SECONDS", 3600)
+
 SECRET_KEY = _read_secret_key()
 TOKEN_TTL_HOURS = _read_token_ttl_hours()
 

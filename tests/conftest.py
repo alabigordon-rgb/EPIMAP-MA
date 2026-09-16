@@ -20,6 +20,7 @@ os.environ["EPIMAP_SECRET_KEY"] = "clef-de-test-non-secrete-mais-assez-longue"
 import pytest
 from fastapi.testclient import TestClient
 
+from app.auth.routes import reinitialiser_les_plafonds
 from app.db import run_migrations
 from app.main import app
 
@@ -27,6 +28,19 @@ from app.main import app
 # vérifie ainsi à chaque exécution que les migrations produisent bien la base
 # sur laquelle l'application est écrite.
 run_migrations()
+
+
+@pytest.fixture(autouse=True)
+def plafonds_remis_a_zero():
+    """Chaque test repart d'un compteur vierge.
+
+    La suite crée beaucoup de comptes depuis la même adresse, ce qui
+    déclencherait le plafond d'inscription et ferait échouer des tests qui ne
+    parlent pas de lui. Le plafond lui-même est éprouvé par ses propres tests,
+    qui le sollicitent délibérément.
+    """
+    reinitialiser_les_plafonds()
+    yield
 
 
 @pytest.fixture(scope="session")

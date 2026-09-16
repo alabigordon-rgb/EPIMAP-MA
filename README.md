@@ -285,6 +285,36 @@ n'apparaît pas dans les journaux. `POST /api/v1/auth/login` renvoie le même
 message qu'une adresse soit inconnue ou le mot de passe faux, et prend le même
 temps dans les deux cas : autrement, l'endpoint dirait qui est inscrit.
 
+### Plafond des tentatives
+
+Argon2id rend chaque essai coûteux, ce qui ralentit une attaque par force brute
+sans la borner : avec assez de temps, un attaquant essaie autant de mots de
+passe qu'il veut. Deux compteurs posent la borne, sur une fenêtre glissante —
+un compteur remis à zéro périodiquement laisserait passer deux fois le plafond
+à cheval sur la remise à zéro.
+
+| Compteur | Défaut | Contre |
+| --- | --- | --- |
+| Connexions par adresse | 20 / 5 min | beaucoup de comptes depuis un poste |
+| Connexions par compte | 8 / 15 min | un compte depuis beaucoup d'adresses |
+| Créations de compte par adresse | 5 / heure | l'inscription en masse |
+
+Au-delà, l'API répond `429` avec un en-tête `Retry-After`. Une connexion
+réussie efface le compteur du compte : retrouver son mot de passe au quatrième
+essai ne pénalise pas. Les seuils se règlent par variables d'environnement
+(voir `.env.example`).
+
+Le comptage est en mémoire du processus, ce qui suffit à un déploiement à un
+conteneur. Avec plusieurs répliques, chacune compterait de son côté et le
+plafond réel serait multiplié par leur nombre ; il faudrait alors un compteur
+partagé.
+
+Derrière un reverse proxy, lancer uvicorn avec `--proxy-headers` et
+`--forwarded-allow-ips` : sans cela toutes les requêtes portent l'adresse du
+proxy et se partagent un seul compteur. L'en-tête `X-Forwarded-For` n'est pas
+interprété par l'application — n'importe qui peut le poser, et le faire varier
+contournerait le plafond.
+
 ### Endpoints
 
 ```http
