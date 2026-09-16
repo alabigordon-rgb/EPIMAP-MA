@@ -1,0 +1,113 @@
+name: CI
+
+on:
+  push:
+    branches: [main, frontend-react]
+  pull_request:
+
+# Une nouvelle poussée annule la vérification en cours sur la même branche :
+# inutile de payer deux fois pour un état dépassé.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend — ruff, pytest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - run: pip install -r requirements-dev.txt
+
+      - name: Analyse statique
+        run: ruff check .
+
+      - name: Mise en forme
+        run: ruff format --check .
+
+      - name: Tests
+        run: pytest -q
+
+  frontend:
+    name: Frontend — types, lint, format, build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+
+      - name: Types
+        run: npm run typecheck
+
+      - name: Analyse statique
+        run: npx oxlint --deny-warnings
+
+      - name: Mise en forme
+        run: npm run format:check
+
+      - name: Build
+        run: npm run build
+
+  image:
+    name: Image Docker
+    runs-on: ubuntu-latest
+    # Construire l'image ne sert que si le code qu'elle embarque est sain.
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Construire
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: epimap-ma:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Démarrer et interroger le service
+        run: |
+          docker run -d --name epimap \
+            -e EPIMAP_SECRET_KEY=clef-de-ci-non-secrete-mais-assez-longue \
+            -p 8000:8000 epimap-ma:ci
+
+          # Attendre que le service réponde plutôt que de dormir un temps arbitraire.
+          for _ in $(seq 1 60); do
+            curl -sf http://127.0.0.1:8000/health && break
+            sleep 1
+          done
+
+          echo
+          echo "L'interface est servie à la racine :"
+          curl -sf http://127.0.0.1:8000/ | grep -q '<div id="root">'
+
+          echo "Les données de référence sont publiques :"
+          curl -sf http://127.0.0.1:8000/api/v1/regional/regions > /dev/null
+
+          echo "Une simulation sans compte est refusée :"
+          test "$(curl -s -o /dev/null -w '%{http_code}' \
+            -X POST http://127.0.0.1:8000/api/v1/national/simulate \
+            -H 'Content-Type: application/json' -d '{"t_end":2}')" = "401"
+
+      - name: Journaux en cas d'échec
+        if: failure()
+        run: docker logs epimap

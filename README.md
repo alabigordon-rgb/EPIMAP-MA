@@ -1,5 +1,7 @@
 # EPIMAP·MA — simulateur épidémique (v0.2)
 
+[![CI](https://github.com/alabigordon-rgb/EPIMAP-MA/actions/workflows/ci.yml/badge.svg)](https://github.com/alabigordon-rgb/EPIMAP-MA/actions/workflows/ci.yml)
+
 Simulateur SEIR structuré par âge pour le Maroc, aux échelles nationale et
 régionale. L'interface est une application React ; le calcul scientifique reste
 isolé derrière une API FastAPI, et n'est jamais importé par l'interface.
@@ -410,12 +412,30 @@ Proposition :
 
 Le layout latéral peut ensuite devenir un composant commun aux différentes pages.
 
-## Tests
+## Vérifications
+
+Tout ce qui suit tourne automatiquement sur chaque poussée et chaque pull
+request (`.github/workflows/ci.yml`), en trois travaux : backend, frontend,
+puis construction de l'image — cette dernière n'étant lancée que si les deux
+premiers passent.
+
+En local :
 
 ```bash
 .venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m ruff check . && .venv/bin/python -m ruff format --check .
 .venv/bin/python -m pytest -q
 ```
+
+```bash
+cd frontend
+npm run typecheck && npx oxlint --deny-warnings && npm run format:check && npm run build
+```
+
+Le travail sur l'image ne se contente pas de la construire : il démarre le
+conteneur et l'interroge. L'interface doit être servie à la racine, les données
+de référence rester publiques, et une simulation sans compte être refusée. Une
+image qui se construit mais ne sert rien passerait sans cela pour un succès.
 
 ## Référence scientifique
 
