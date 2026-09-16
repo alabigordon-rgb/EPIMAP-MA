@@ -5,9 +5,9 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from scipy.integrate import trapezoid
 
 from app.schemas import NationalSimulationRequest
+from app.services.indicators import build_kpis, shared_warnings
 from model.seir16_morocco import (
     Config,
     ProjectData,
@@ -179,14 +179,6 @@ def contact_matrix_payload(contact_set: str, context: str) -> dict[str, Any]:
     }
 
 
-def _incidence_last_days(t: np.ndarray, E: np.ndarray, gammaE: float, days: float) -> float:
-    lower = max(float(t[0]), float(t[-1]) - days)
-    mask = t >= lower - 1e-12
-    if int(mask.sum()) < 2:
-        return 0.0
-    return float(trapezoid(gammaE * E[mask], t[mask]))
-
-
 def _expanded_initial(value: float | list[float], n: int) -> np.ndarray:
     if isinstance(value, list):
         return np.asarray(value, dtype=float)
@@ -221,38 +213,10 @@ def run_national_simulation(request: NationalSimulationRequest) -> dict[str, Any
 
     metrics = result["metrics"]
     dashboard = result["dashboard"]
-    t = np.asarray(dashboard["time_days"], dtype=float)
-    S = np.asarray(dashboard["S"], dtype=float)
-    E = np.asarray(dashboard["E"], dtype=float)
-    I = np.asarray(dashboard["I"], dtype=float)
-    R = np.asarray(dashboard["R"], dtype=float)
-    population = float(data.population_total)
-    incidence_7d = _incidence_last_days(t, E, cfg.gammaE, 7.0)
-
-    attack_age = np.asarray(dashboard["risk_by_age"]["attack_rate_percent"], dtype=float)
-    age_pop = np.asarray(data.Nage, dtype=float)
-    older = np.arange(len(data.age_labels)) >= 13  # 65-69, 70-74, 75-79
-    attack_65 = float(np.average(attack_age[older], weights=age_pop[older]))
-
-    rt_series = dashboard.get("R_effective_derived", [])
-    rt_initial = float(rt_series[0]) if rt_series else None
-    rt_final = float(rt_series[-1]) if rt_series else None
-    rt_peak = float(max(rt_series)) if rt_series else None
-
-    warnings: list[str] = []
-    if request.context != "all":
-        warnings.append(
-            "Un seul contexte de contacts est actif dans cette simulation. Il s'agit d'un scénario exploratoire isolant ce contexte, pas d'une situation sociale complète."
-        )
-    if rt_series and max(rt_series) > 50:
-        warnings.append(
-            "Le diagnostic R effectif dérivé atteint des valeurs très élevées avec les paramètres du package; "
-            "il ne doit pas être interprété comme une mesure de surveillance observée sans validation scientifique supplémentaire."
-        )
-    if metrics["attack_rate_percent"] > 95:
-        warnings.append(
-            "Le scénario simulé conduit à un taux d'attaque supérieur à 95 %. Vérifier que les paramètres correspondent bien au scénario étudié."
-        )
+    kpis = build_kpis(dashboard, metrics, cfg.gammaE, float(data.population_total), data.Nage)
+    warnings = shared_warnings(
+        request.context, kpis, dashboard.get("R_effective_derived", [])
+    )
 
     context_labels = _contexts_for_set(request.contact_set)
     return {
@@ -263,6 +227,7 @@ def run_national_simulation(request: NationalSimulationRequest) -> dict[str, Any
             "context_label": context_labels[request.context],
             "horizon_days": request.t_end,
             "solver": request.solver,
+            "scope": "national",
         },
         "inputs": {
             "beta": request.beta,
@@ -272,30 +237,14 @@ def run_national_simulation(request: NationalSimulationRequest) -> dict[str, Any
             "initial_infectious_per_age": request.initial_infectious_per_age,
             "initial_recovered_per_age": request.initial_recovered_per_age,
         },
-        "kpis": {
-            "peak_infectious": metrics["peak_infectious"],
-            "peak_day": metrics["peak_day"],
-            "cumulative_incidence": metrics["cumulative_incidence"],
-            "incidence_7d": incidence_7d,
-            "incidence_7d_per_100k": 100000.0 * incidence_7d / population,
-            "attack_rate_percent": metrics["attack_rate_percent"],
-            "attack_rate_65plus_percent": attack_65,
-            "cumulative_mortality_removal": metrics["cumulative_mortality_removal"],
-            "r_effective_initial_derived": rt_initial,
-            "r_effective_final_derived": rt_final,
-            "r_effective_peak_derived": rt_peak,
-            "infectious_final": float(I[-1]),
-            "susceptible_final": float(S[-1]),
-            "exposed_final": float(E[-1]),
-            "recovered_final": float(R[-1]),
-        },
+        "kpis": kpis,
         "curves": {
             "time_days": dashboard["time_days"],
             "S": dashboard["S"],
             "E": dashboard["E"],
             "I": dashboard["I"],
             "R": dashboard["R"],
-            "R_effective_derived": rt_series,
+            "R_effective_derived": dashboard.get("R_effective_derived", []),
         },
         "risk_by_age": dashboard["risk_by_age"],
         "quality": {

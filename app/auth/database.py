@@ -37,7 +37,7 @@ def init_database() -> None:
             Path(fichier).parent.mkdir(parents=True, exist_ok=True)
 
     # Importing the module registers the tables on ``Base.metadata``.
-    from app.auth import models  # noqa: F401
+    from app.auth import models  # noqa: F401  (enregistre les tables)
 
     Base.metadata.create_all(engine)
 

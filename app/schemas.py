@@ -58,3 +58,53 @@ class NationalSimulationRequest(BaseModel):
         if value not in allowed:
             raise ValueError(f"Unknown contact context: {value}")
         return value
+
+
+class RegionOverride(BaseModel):
+    """What a user may correct for one region before launching.
+
+    The scientific package carries no regional transmission estimate, and the
+    interface's ``r0Local`` values are placeholders. Rather than pick a number
+    on the user's behalf, the model runs on the national beta everywhere and
+    lets whoever has better information say so, region by region.
+    """
+
+    region: str
+    #: Local transmission rate. ``None`` keeps the national ``beta``.
+    beta: float | None = Field(None, ge=0, le=1)
+    #: Multiplier in [0, 1] on this region's exchanges. 0 isolates it entirely,
+    #: which is how a regional travel restriction is expressed.
+    mobility: float | None = Field(None, ge=0, le=1)
+
+
+class RegionalSimulationRequest(NationalSimulationRequest):
+    """Inputs of the metapopulation endpoint.
+
+    Inherits every national field: the epidemiology is the same model, so it
+    keeps one definition. What is added describes only the coupling between
+    regions and where the epidemic starts.
+    """
+
+    #: Daily share of the national population changing region. 0 runs the 12
+    #: regions side by side without any contact between them.
+    mobility_rate: float = Field(0.005, ge=0, le=0.5)
+    #: Gravity exponents. 1 and 2 are the classic form: attraction grows with
+    #: the product of populations, and falls with the square of distance.
+    gravity_attraction: float = Field(1.0, ge=0, le=3)
+    gravity_decay: float = Field(2.0, ge=0, le=4)
+
+    #: ``focus`` puts the whole national initial state in ``seed_region``;
+    #: ``proportional`` spreads it by population share.
+    initial_distribution: Literal["proportional", "focus"] = "focus"
+    seed_region: str | None = "casablanca-settat"
+
+    regions: list[RegionOverride] = Field(default_factory=list)
+
+    @field_validator("regions")
+    @classmethod
+    def validate_unique_regions(cls, value: list[RegionOverride]) -> list[RegionOverride]:
+        seen = [r.region for r in value]
+        duplicates = {r for r in seen if seen.count(r) > 1}
+        if duplicates:
+            raise ValueError(f"A region appears more than once: {sorted(duplicates)}")
+        return value

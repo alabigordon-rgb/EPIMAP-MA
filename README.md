@@ -195,6 +195,90 @@ de la transition vers l'interface React, `EPIMAP_REQUIRE_AUTH=0` lui rend son
 fonctionnement. L'application enforce par défaut et journalise un avertissement
 quand la protection est désactivée.
 
+## Échelle régionale
+
+Le paquet scientifique est national. L'échelle régionale reprend **les mêmes
+équations** — Eq. (2.1), 16 classes d'âge, aucun compartiment ajouté — répliquées
+sur les 12 régions administratives et couplées par les déplacements de personnes :
+
+```text
+dS_ri/dt = -lambda_ri S_ri            + transport
+lambda_ri = beta_r * somme_j C_ij I_rj / N_rj
+```
+
+L'opérateur de transport est celui que `simulate_network` applique déjà aux cinq
+contextes sociaux ; les régions y prennent simplement la place des contextes.
+C'est aussi ce qui permet de réutiliser `package_result` tel quel, et donc de
+garantir qu'une simulation régionale rapporte **exactement les mêmes indicateurs**
+qu'une simulation nationale.
+
+### Mobilité
+
+Les échanges suivent un modèle de gravité sur les distances réelles entre
+centroïdes de régions :
+
+```text
+T[r,s] = k * (N_r * N_s)^attraction / d(r,s)^decay
+M[r,s] = T[r,s] / N_r
+```
+
+`T` étant symétrique, `N_r M[r,s] = N_s M[s,r]` : autant de personnes vont de r
+vers s que l'inverse. Cet équilibre détaillé n'est pas un raffinement — sans lui,
+un modèle de gravité vide lentement les petites régions dans les grandes, et au
+bout de six mois la carte des populations a changé. `k` est calé pour que
+`mobility_rate` de la population nationale change de région chaque jour.
+
+### Ce qui reste une hypothèse, et qui est dit
+
+- **Pyramide des âges** : chaque région reçoit la pyramide nationale, faute de
+  pyramide régionale dans le paquet. Un avertissement le rappelle à chaque run.
+- **β régional** : aucune estimation régionale n'existe. Le modèle tourne sur le
+  β national partout, et laisse renseigner une valeur région par région à qui
+  dispose de l'information (`regions[].beta`).
+- **Distances** : entre centroïdes de régions, pas entre chefs-lieux.
+
+### Vérifications
+
+Les invariants du moteur sont testés, pas supposés (`tests/test_regional.py`) :
+équilibre détaillé exact, populations régionales stationnaires sans épidémie,
+conservation de la masse avec mobilité, propagation impossible à mobilité nulle,
+et un β régional qui ne touche que sa région.
+
+À mobilité nulle et amorçage proportionnel, le régional redonne le national à
+moins d'un dixième de pour cent. L'écart n'est pas du bruit : le mode national
+fige N au dénominateur de la force d'infection, alors qu'un modèle où les gens se
+déplacent doit suivre la population présente. À convention égale, l'accord est de
+3·10⁻⁸.
+
+### Endpoints
+
+```http
+GET  /api/v1/regional/regions                      → les 12 régions et leurs sources (public)
+POST /api/v1/regional/simulate                     → Authorization: Bearer <jeton>
+Content-Type: application/json
+```
+
+Le corps reprend tous les champs nationaux, et y ajoute :
+
+```json
+{
+  "mobility_rate": 0.005,
+  "gravity_attraction": 1.0,
+  "gravity_decay": 2.0,
+  "initial_distribution": "focus",
+  "seed_region": "casablanca-settat",
+  "regions": [{ "region": "oriental", "beta": 0.12, "mobility": 0.0 }]
+}
+```
+
+`mobility: 0` sur une région l'isole complètement : c'est ainsi qu'une
+restriction de déplacement s'exprime.
+
+La réponse est celle d'une simulation nationale — mêmes `kpis`, `curves`,
+`risk_by_age`, `quality` — plus un bloc `regional` portant le détail par région
+(pic, jour du pic, taux d'attaque, jour d'arrivée de l'épidémie) et une courbe de
+prévalence par région.
+
 ## Convention d'intégration recommandée pour l'équipe
 
 Ne pas faire importer `model/seir16_morocco.py` directement par les autres pages. Les pages doivent dépendre de contrats API.
