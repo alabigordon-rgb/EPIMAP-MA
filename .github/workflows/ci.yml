@@ -61,6 +61,9 @@ jobs:
       - name: Mise en forme
         run: npm run format:check
 
+      - name: Tests
+        run: npm test
+
       - name: Build
         run: npm run build
 

@@ -8,6 +8,7 @@ import AuthPage from './pages/AuthPage'
 import DashboardPage from './pages/DashboardPage'
 import ResultsPage from './pages/ResultsPage'
 import SimulationModal from './components/SimulationModal'
+import GardeErreur from './components/GardeErreur'
 import { AuthProvider } from './auth/AuthProvider'
 import { useAuth } from './auth/useAuth'
 import { SimulationProvider } from './state/SimulationProvider'
@@ -89,8 +90,12 @@ function Session() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <Session />
-    </AuthProvider>
+    // Au-dessus de tout le reste : une exception dans un fournisseur doit être
+    // rattrapée elle aussi, pas seulement celles des pages.
+    <GardeErreur>
+      <AuthProvider>
+        <Session />
+      </AuthProvider>
+    </GardeErreur>
   )
 }

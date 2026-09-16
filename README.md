@@ -459,8 +459,16 @@ En local :
 
 ```bash
 cd frontend
-npm run typecheck && npx oxlint --deny-warnings && npm run format:check && npm run build
+npm run typecheck && npx oxlint --deny-warnings && npm run format:check
+npm test && npm run build
 ```
+
+Les tests frontend (Vitest) portent sur la logique, pas sur des captures
+d'écran : la mise en forme des chiffres affichés, la conservation du jeton — y
+compris quand `localStorage` lève, ce qui arrive en navigation privée —, la
+correspondance entre une valeur et sa teinte sur la carte régionale, et la
+promesse du garde-fou de rendu. Un test de composant par capture coûte cher et
+casse au moindre changement de style sans rien prouver.
 
 Le travail sur l'image ne se contente pas de la construire : il démarre le
 conteneur et l'interroge. L'interface doit être servie à la racine, les données

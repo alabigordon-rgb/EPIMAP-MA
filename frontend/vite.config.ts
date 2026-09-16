@@ -1,4 +1,5 @@
 import { fileURLToPath, URL } from 'node:url'
+/// <reference types="vitest/config" />
 import { defineConfig, loadEnv } from 'vite'
 import type { ProxyOptions } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -49,7 +50,15 @@ export default defineConfig(({ mode }) => {
     },
     // L'application est à la racine dans les deux modes : sur
     // http://localhost:5173 en développement, sur « / » une fois servie par
-    // FastAPI. La page Jinja d'origine a été déplacée sur /jinja.
+    // FastAPI.
     base: '/',
+    test: {
+      environment: 'jsdom',
+      globals: true,
+      setupFiles: ['./src/tests/setup.ts'],
+      // Les tests vivent à côté de ce qu'ils décrivent : un fichier déplacé
+      // emmène son test avec lui.
+      include: ['src/**/*.test.{ts,tsx}'],
+    },
   }
 })
