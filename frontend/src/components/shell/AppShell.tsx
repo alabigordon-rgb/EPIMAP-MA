@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { AlertTriangle, LogOut, Play } from 'lucide-react'
+import { AlertTriangle, LogOut, Play, RefreshCw } from 'lucide-react'
 import { useAuth } from '../../auth/useAuth'
 import { useSimulation } from '../../state/useSimulation'
 
@@ -14,28 +14,46 @@ interface AppShellProps {
 }
 
 /**
- * Alerte de disponibilité du backend.
+ * Alerte de disponibilité du service de calcul.
  *
  * Rien ne s'affiche quand tout va bien : un voyant vert permanent occupe de la
- * place pour ne rien dire. On ne prévient que lorsqu'il y a un problème, et on
- * dit alors quoi faire.
+ * place pour ne rien dire.
+ *
+ * Ce que voit l'utilisateur tient en trois points : ce qui ne marche pas, ce
+ * qui marche encore, et le seul geste qui lui appartienne — réessayer. Le code
+ * HTTP et la commande de démarrage sont des informations d'exploitation :
+ * elles ne veulent rien dire pour qui consulte des résultats, et n'apparaissent
+ * qu'en développement.
  */
 function AlerteApi() {
-  const { statutApi, erreurMetadonnees } = useSimulation()
-  if (statutApi !== 'injoignable') return null
+  const { statutApi, erreurMetadonnees, reessayer } = useSimulation()
+  const enCours = statutApi === 'verification'
+  if (statutApi !== 'injoignable' && !(enCours && erreurMetadonnees)) return null
 
   return (
     <div role="alert" className="border-b border-rouge/30 bg-rouge-pale">
-      <div className="mx-auto flex max-w-[1600px] items-start gap-2.5 px-4 py-2.5 sm:px-6">
-        <AlertTriangle size={16} className="mt-0.5 shrink-0 text-rouge" />
-        <div className="text-[13.5px] leading-snug text-encre-2">
-          <strong className="text-rouge">Serveur de calcul injoignable.</strong> Aucune simulation
-          ne peut être lancée.
-          {erreurMetadonnees && <> {erreurMetadonnees}</>}{' '}
-          <span className="text-encre-3">
-            Démarrez l'API : <code className="font-mono">uvicorn app.main:app --reload</code>
-          </span>
-        </div>
+      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2.5 sm:px-6">
+        <AlertTriangle size={16} className="shrink-0 text-rouge" />
+        <p className="flex-1 text-[13.5px] leading-snug text-encre-2">
+          <strong className="text-rouge">Service de calcul momentanément indisponible.</strong>{' '}
+          Aucune nouvelle simulation ne peut être lancée pour l'instant. Vos résultats déjà
+          enregistrés restent consultables.
+        </p>
+        <button
+          onClick={reessayer}
+          disabled={enCours}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-rouge/40 bg-surface px-2.5 py-1 text-[13.5px] font-medium text-rouge transition-colors hover:bg-rouge hover:text-white disabled:opacity-60"
+        >
+          <RefreshCw size={12} className={enCours ? 'animate-spin' : undefined} />
+          {enCours ? 'Connexion…' : 'Réessayer'}
+        </button>
+
+        {/* Détail d'exploitation, réservé au développement. */}
+        {import.meta.env.DEV && erreurMetadonnees && (
+          <p className="w-full font-mono text-[12px] text-encre-3">
+            dev · {erreurMetadonnees} — API attendue sur 127.0.0.1:8000
+          </p>
+        )}
       </div>
     </div>
   )

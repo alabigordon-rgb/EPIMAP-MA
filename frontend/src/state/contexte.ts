@@ -37,6 +37,8 @@ export interface ContexteSimulation {
   courante: Execution | null
   historique: Execution[]
   lancer: (requete: RequeteSimulation) => Promise<SimulationResult | null>
+  /** Relance le chargement des référentiels après une panne de l'API. */
+  reessayer: () => void
   selectionner: (id: string) => void
   reinitialiser: () => void
 }

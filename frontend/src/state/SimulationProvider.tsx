@@ -36,6 +36,7 @@ export function SimulationProvider({ email, children }: SimulationProviderProps)
   const [regions, setRegions] = useState<ReferenceRegions | null>(null)
   const [erreurMetadonnees, setErreurMetadonnees] = useState<string | null>(null)
   const [statutApi, setStatutApi] = useState<StatutApi>('verification')
+  const [tentative, setTentative] = useState(0)
   const [etat, setEtat] = useState<EtatCalcul>('inactif')
   const [erreur, setErreur] = useState<string | null>(null)
   const [historique, setHistorique] = useState<Execution[]>(() => lireHistorique(email))
@@ -56,6 +57,7 @@ export function SimulationProvider({ email, children }: SimulationProviderProps)
         if (annule) return
         setMetadonnees(m)
         setRegions(r)
+        setErreurMetadonnees(null)
         setStatutApi('connecte')
       })
       .catch((e: unknown) => {
@@ -66,6 +68,13 @@ export function SimulationProvider({ email, children }: SimulationProviderProps)
     return () => {
       annule = true
     }
+  }, [tentative])
+
+  // Le passage en « vérification » appartient au geste, pas à l'effet :
+  // le poser dans l'effet relancerait un rendu pour rien.
+  const reessayer = useCallback(() => {
+    setStatutApi('verification')
+    setTentative((n) => n + 1)
   }, [])
 
   const lancer = useCallback(
@@ -124,6 +133,7 @@ export function SimulationProvider({ email, children }: SimulationProviderProps)
       courante,
       historique,
       lancer,
+      reessayer,
       selectionner,
       reinitialiser,
     }),
@@ -137,6 +147,7 @@ export function SimulationProvider({ email, children }: SimulationProviderProps)
       courante,
       historique,
       lancer,
+      reessayer,
       selectionner,
       reinitialiser,
     ],
