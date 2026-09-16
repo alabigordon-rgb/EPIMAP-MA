@@ -8,7 +8,6 @@ from sqlalchemy.orm import Session
 from app.auth.models import User
 from app.simulations.models import Simulation
 
-
 #: Ce que la liste renvoie par défaut. Assez pour le tableau de bord, assez peu
 #: pour que la requête reste légère quand l'historique s'allonge.
 DEFAULT_LIMIT = 20

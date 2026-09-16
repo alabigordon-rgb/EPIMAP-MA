@@ -1,0 +1,62 @@
+# Outillage Python. Le paquet lui-même n'est pas distribué : ce fichier ne sert
+# qu'à configurer les outils, comme le fait package.json côté frontend.
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+
+[tool.ruff.format]
+# Le code scientifique converti depuis MATLAB garde sa mise en forme d'origine :
+# la reformater casserait la correspondance ligne à ligne avec le projet fourni,
+# et la relecture croisée avec l'article. Il reste analysé, seulement pas reformaté.
+exclude = ["model/seir16_morocco.py"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle
+    "F",    # pyflakes
+    "I",    # isort : ordre des imports
+    "UP",   # pyupgrade : tournures dépassées
+    "B",    # bugbear : pièges courants
+    "SIM",  # simplifications
+    "C4",   # compréhensions
+    "RUF",  # règles propres à ruff
+]
+ignore = [
+    # Les majuscules S, E, I, R sont les compartiments du modèle. Les renommer
+    # pour satisfaire une convention rendrait le code illisible face à Eq. (2.1).
+    "E741",
+]
+
+# Lettres grecques des paramètres du modèle : β, γ, α et λ sont les notations de
+# l'article, pas des latines mal saisies.
+allowed-confusables = ["β", "γ", "α", "λ", "Δ", "·"]
+
+[tool.ruff.lint.flake8-bugbear]
+# `Depends()`, `Query()` et consorts en valeur par défaut ne sont pas le piège
+# que B008 cherche : c'est la façon dont FastAPI déclare ses dépendances.
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.Query",
+    "fastapi.Path",
+    "fastapi.Body",
+    "fastapi.Header",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Les tests posent des variables d'environnement avant d'importer l'application :
+# l'import ne peut pas remonter en tête de fichier.
+"tests/conftest.py" = ["E402"]
+
+# Même raison que l'exclusion du formateur : ces règles ne portent que sur la
+# mise en forme, et celle du fichier converti depuis MATLAB est délibérée. Les
+# vrais défauts y sont corrigés, eux.
+"model/seir16_morocco.py" = ["E501", "E702", "RUF005"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = [
+    # Starlette annonce httpx2 ; la migration viendra avec la version qui l'exige.
+    "ignore::DeprecationWarning:starlette.*",
+]

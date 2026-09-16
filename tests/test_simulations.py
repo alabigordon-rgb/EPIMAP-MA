@@ -5,7 +5,6 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-
 COURT = {"t_end": 4, "output_step_days": 1, "solver": "RK45"}
 
 
@@ -54,9 +53,7 @@ def test_a_run_is_stored_and_listed(client: TestClient, compte_neuf: dict):
 def test_the_detail_returns_the_run_as_it_was_shown(client: TestClient, compte_neuf: dict):
     lance = client.post("/api/v1/regional/simulate", json=COURT, headers=compte_neuf).json()
 
-    detail = client.get(
-        f"/api/v1/simulations/{lance['simulation_id']}", headers=compte_neuf
-    ).json()
+    detail = client.get(f"/api/v1/simulations/{lance['simulation_id']}", headers=compte_neuf).json()
     assert detail["scope"] == "regional"
     assert detail["request"]["t_end"] == COURT["t_end"]
     assert detail["result"]["curves"]["I"] == lance["curves"]["I"]
@@ -82,7 +79,11 @@ def test_one_account_never_sees_another_s_runs(client: TestClient, compte_neuf: 
 
     autre = client.post(
         "/api/v1/auth/signup",
-        json={"name": "Autre", "email": "autre-historique@epimap.test", "password": "mot-de-passe-long"},
+        json={
+            "name": "Autre",
+            "email": "autre-historique@epimap.test",
+            "password": "mot-de-passe-long",
+        },
     ).json()
     entetes_autre = {"Authorization": f"Bearer {autre['access_token']}"}
 
@@ -90,21 +91,28 @@ def test_one_account_never_sees_another_s_runs(client: TestClient, compte_neuf: 
     # Introuvable, et non « interdit » : un 403 confirmerait que l'identifiant existe.
     lecture = client.get(f"/api/v1/simulations/{mienne['simulation_id']}", headers=entetes_autre)
     assert lecture.status_code == 404
-    assert client.delete(
-        f"/api/v1/simulations/{mienne['simulation_id']}", headers=entetes_autre
-    ).status_code == 404
+    assert (
+        client.delete(
+            f"/api/v1/simulations/{mienne['simulation_id']}", headers=entetes_autre
+        ).status_code
+        == 404
+    )
     # La simulation visée est toujours là, malgré la tentative.
-    assert client.get(
-        f"/api/v1/simulations/{mienne['simulation_id']}", headers=compte_neuf
-    ).status_code == 200
+    assert (
+        client.get(
+            f"/api/v1/simulations/{mienne['simulation_id']}", headers=compte_neuf
+        ).status_code
+        == 200
+    )
 
 
 def test_a_run_can_be_deleted_by_its_owner(client: TestClient, compte_neuf: dict):
-    identifiant = client.post(
-        "/api/v1/national/simulate", json=COURT, headers=compte_neuf
-    ).json()["simulation_id"]
+    identifiant = client.post("/api/v1/national/simulate", json=COURT, headers=compte_neuf).json()[
+        "simulation_id"
+    ]
 
-    assert client.delete(f"/api/v1/simulations/{identifiant}", headers=compte_neuf).status_code == 204
+    suppression = client.delete(f"/api/v1/simulations/{identifiant}", headers=compte_neuf)
+    assert suppression.status_code == 204
     assert client.get(f"/api/v1/simulations/{identifiant}", headers=compte_neuf).status_code == 404
     assert client.get("/api/v1/simulations", headers=compte_neuf).json() == []
 

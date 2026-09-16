@@ -8,10 +8,9 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api.routes_national import router as national_router
 from app.api.routes_regional import router as regional_router
-from app.db import init_database
 from app.auth.routes import router as auth_router
+from app.db import init_database
 from app.simulations.routes import router as simulations_router
-
 
 BASE_DIR = Path(__file__).resolve().parent
 

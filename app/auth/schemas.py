@@ -6,7 +6,6 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.config import MIN_PASSWORD_LENGTH
 
-
 # Voluntarily permissive: the address is an identifier here, nothing is ever
 # sent to it. The point is to reject an obvious typo, not to decide what RFC
 # 5322 allows.

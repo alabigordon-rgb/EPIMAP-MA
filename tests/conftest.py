@@ -17,10 +17,10 @@ os.environ["EPIMAP_DB_URL"] = f"sqlite:///{_DB}"
 # 32 bytes minimum, as HMAC-SHA256 expects -- a short key makes PyJWT warn.
 os.environ["EPIMAP_SECRET_KEY"] = "clef-de-test-non-secrete-mais-assez-longue"
 
-import pytest  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
+import pytest
+from fastapi.testclient import TestClient
 
-from app.main import app  # noqa: E402
+from app.main import app
 
 
 @pytest.fixture(scope="session")

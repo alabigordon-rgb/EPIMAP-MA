@@ -12,7 +12,6 @@ import os
 import secrets
 from pathlib import Path
 
-
 logger = logging.getLogger("epimap")
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -43,7 +42,7 @@ def _read_secret_key() -> str:
             logger.warning(
                 "EPIMAP_SECRET_KEY is shorter than 32 bytes, which weakens the "
                 "signature. Generate one with: python -c "
-                "\"import secrets; print(secrets.token_urlsafe(48))\""
+                '"import secrets; print(secrets.token_urlsafe(48))"'
             )
         return key
     logger.warning(

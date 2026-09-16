@@ -13,7 +13,6 @@ from fastapi.testclient import TestClient
 
 from app.main import FRONTEND_DIST
 
-
 interface_construite = pytest.mark.skipif(
     not FRONTEND_DIST.is_dir(), reason="frontend/dist absent : lancer npm run build"
 )

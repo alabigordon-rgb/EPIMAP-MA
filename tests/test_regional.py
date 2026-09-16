@@ -21,8 +21,7 @@ from model.seir_regional import (
     simulate_regions,
 )
 
-
-COMMUN = dict(t_end=60.0, output_step_days=1.0, solver="RK45")
+COMMUN = {"t_end": 60.0, "output_step_days": 1.0, "solver": "RK45"}
 
 
 @pytest.fixture(scope="module")
@@ -75,9 +74,15 @@ def test_population_of_each_region_is_stationary_without_epidemic(data, contacts
 
 def test_mass_is_conserved_with_mobility(data, contacts):
     result = simulate_regions(
-        RegionalConfig(**COMMUN, mobility_rate=0.02, initial_distribution="focus",
-                       seed_region="casablanca-settat"),
-        data, contacts, get_regions(),
+        RegionalConfig(
+            **COMMUN,
+            mobility_rate=0.02,
+            initial_distribution="focus",
+            seed_region="casablanca-settat",
+        ),
+        data,
+        contacts,
+        get_regions(),
     )
     assert result["mass_balance_relative_error"] < 1e-4
 
@@ -94,7 +99,9 @@ def test_zero_mobility_reproduces_the_national_run(data, contacts):
     national = simulate_single_population(Config(**COMMUN), data, contacts, "national")
     regional = simulate_regions(
         RegionalConfig(**COMMUN, mobility_rate=0.0, initial_distribution="proportional"),
-        data, contacts, get_regions(),
+        data,
+        contacts,
+        get_regions(),
     )
     for cle in ("S", "E", "I", "R"):
         a = np.array(national["dashboard"][cle])
@@ -104,14 +111,26 @@ def test_zero_mobility_reproduces_the_national_run(data, contacts):
 
 def test_epidemic_spreads_from_the_focus_only_through_mobility(data, contacts):
     isole = simulate_regions(
-        RegionalConfig(**COMMUN, mobility_rate=0.0, initial_distribution="focus",
-                       seed_region="casablanca-settat"),
-        data, contacts, get_regions(),
+        RegionalConfig(
+            **COMMUN,
+            mobility_rate=0.0,
+            initial_distribution="focus",
+            seed_region="casablanca-settat",
+        ),
+        data,
+        contacts,
+        get_regions(),
     )
     couple = simulate_regions(
-        RegionalConfig(**COMMUN, mobility_rate=0.01, initial_distribution="focus",
-                       seed_region="casablanca-settat"),
-        data, contacts, get_regions(),
+        RegionalConfig(
+            **COMMUN,
+            mobility_rate=0.01,
+            initial_distribution="focus",
+            seed_region="casablanca-settat",
+        ),
+        data,
+        contacts,
+        get_regions(),
     )
     ids = [r.id for r in get_regions()]
     ailleurs = [k for k, i in enumerate(ids) if i != "casablanca-settat"]
@@ -119,19 +138,27 @@ def test_epidemic_spreads_from_the_focus_only_through_mobility(data, contacts):
     I_isole = isole["by_context"][:, 2, :]
     I_couple = couple["by_context"][:, 2, :]
 
-    assert np.max(I_isole[:, ailleurs]) < 1e-6      # aucune transmission sans mobilité
+    assert np.max(I_isole[:, ailleurs]) < 1e-6  # aucune transmission sans mobilité
     assert np.min(I_couple[:, ailleurs].max(axis=0)) > 1.0  # toutes atteintes avec
 
 
 def test_regional_beta_changes_only_that_region(data, contacts):
     reference = simulate_regions(
         RegionalConfig(**COMMUN, mobility_rate=0.0, initial_distribution="proportional"),
-        data, contacts, get_regions(),
+        data,
+        contacts,
+        get_regions(),
     )
     modifie = simulate_regions(
-        RegionalConfig(**COMMUN, mobility_rate=0.0, initial_distribution="proportional",
-                       beta_by_region={"oriental": 0.0}),
-        data, contacts, get_regions(),
+        RegionalConfig(
+            **COMMUN,
+            mobility_rate=0.0,
+            initial_distribution="proportional",
+            beta_by_region={"oriental": 0.0},
+        ),
+        data,
+        contacts,
+        get_regions(),
     )
     ids = [r.id for r in get_regions()]
     k = ids.index("oriental")
@@ -140,16 +167,22 @@ def test_regional_beta_changes_only_that_region(data, contacts):
     I_ref = reference["by_context"][:, 2, :]
     I_mod = modifie["by_context"][:, 2, :]
 
-    assert I_mod[:, k].max() < I_ref[:, k].max()             # la région s'éteint
-    assert np.allclose(I_mod[:, autres], I_ref[:, autres])   # les autres ne bougent pas
+    assert I_mod[:, k].max() < I_ref[:, k].max()  # la région s'éteint
+    assert np.allclose(I_mod[:, autres], I_ref[:, autres])  # les autres ne bougent pas
 
 
 def test_isolating_a_region_stops_its_epidemic(data, contacts):
     result = simulate_regions(
-        RegionalConfig(**COMMUN, mobility_rate=0.02, initial_distribution="focus",
-                       seed_region="casablanca-settat",
-                       mobility_by_region={"dakhla-oued-ed-dahab": 0.0}),
-        data, contacts, get_regions(),
+        RegionalConfig(
+            **COMMUN,
+            mobility_rate=0.02,
+            initial_distribution="focus",
+            seed_region="casablanca-settat",
+            mobility_by_region={"dakhla-oued-ed-dahab": 0.0},
+        ),
+        data,
+        contacts,
+        get_regions(),
     )
     ids = [r.id for r in get_regions()]
     isolee = ids.index("dakhla-oued-ed-dahab")
@@ -160,7 +193,9 @@ def test_unknown_region_is_rejected(data, contacts):
     with pytest.raises(ValueError, match="Unknown region"):
         simulate_regions(
             RegionalConfig(**COMMUN, beta_by_region={"atlantide": 0.5}),
-            data, contacts, get_regions(),
+            data,
+            contacts,
+            get_regions(),
         )
 
 

@@ -7,9 +7,8 @@ from app.auth.dependencies import current_user
 from app.auth.models import User
 from app.db import get_session
 from app.schemas import RegionalSimulationRequest
-from app.simulations import service as historique
 from app.services.regional_adapter import regions_reference, run_regional_simulation
-
+from app.simulations import service as historique
 
 router = APIRouter(prefix="/api/v1/regional", tags=["regional"])
 

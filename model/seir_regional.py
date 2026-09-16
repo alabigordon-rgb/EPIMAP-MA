@@ -36,8 +36,9 @@ would show a lower mortality removal than this model produces.
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, field, fields
-from typing import Any, Dict, Mapping, Optional, Sequence
+from typing import Any
 
 import numpy as np
 
@@ -50,7 +51,6 @@ from model.seir16_morocco import (
     build_alpha,
     package_result,
 )
-
 
 N_AGE = 16
 
@@ -83,7 +83,7 @@ class RegionalConfig(Config):
     #: ``proportional`` splits the national initial state by population share;
     #: ``focus`` puts all of it in ``seed_region``.
     initial_distribution: str = "proportional"
-    seed_region: Optional[str] = None
+    seed_region: str | None = None
     #: Region id -> beta. Absent regions keep the national ``beta``.
     beta_by_region: Mapping[str, float] = field(default_factory=dict)
     #: Region id -> multiplier in [0, 1] applied to its outgoing and incoming
@@ -92,6 +92,7 @@ class RegionalConfig(Config):
 
 
 EARTH_RADIUS_KM = 6371.0
+
 
 def _ode_config(cfg: RegionalConfig) -> Config:
     """The plain national configuration, for the solver alone.
@@ -104,8 +105,6 @@ def _ode_config(cfg: RegionalConfig) -> Config:
     """
     base = {f.name for f in fields(Config)}
     return Config(**{k: v for k, v in asdict(cfg).items() if k in base})
-
-
 
 
 def great_circle_km(a: Sequence[float], b: Sequence[float]) -> float:
@@ -135,7 +134,7 @@ def build_exchange_matrix(
     mobility_rate: float,
     attraction: float = 1.0,
     decay: float = 2.0,
-    weights: Optional[np.ndarray] = None,
+    weights: np.ndarray | None = None,
 ) -> np.ndarray:
     """Daily exchange rates ``M[r, s]``: share of region *r* moving to *s* per day.
 
@@ -222,9 +221,7 @@ def build_regional_initial_state(
     R = R0[:, None] * split[None, :]
     S = N - E - I - R
     if np.any(S < 0):
-        raise ValueError(
-            "Initial E/I/R states exceed the population of an age group in a region."
-        )
+        raise ValueError("Initial E/I/R states exceed the population of an age group in a region.")
     return np.stack([S, E, I, R], axis=1)
 
 
@@ -245,7 +242,7 @@ def simulate_regions(
     C: np.ndarray,
     regions: Sequence[Region],
     label: str = "regional",
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Run the metapopulation and package it like a national run.
 
     The state is laid out as (age, compartment, region), the same shape

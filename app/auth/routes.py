@@ -5,7 +5,6 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.db import get_session
 from app.auth.dependencies import current_user
 from app.auth.models import User
 from app.auth.schemas import AccountResponse, LoginRequest, SignupRequest, TokenResponse
@@ -16,7 +15,7 @@ from app.auth.security import (
     verify_password,
     waste_time_like_a_verification,
 )
-
+from app.db import get_session
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 

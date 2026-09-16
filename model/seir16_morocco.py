@@ -17,14 +17,15 @@ derived diagnostic, matching the supplied MATLAB project.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, asdict
-from pathlib import Path
-from typing import Any, Dict, Iterable, Mapping, Optional
 import json
 import warnings
+from collections.abc import Iterable, Mapping
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any
 
 import numpy as np
-from scipy.integrate import solve_ivp, cumulative_trapezoid, trapezoid
+from scipy.integrate import cumulative_trapezoid, solve_ivp, trapezoid
 from scipy.io import loadmat
 
 PAPER_DOI = "10.3934/mbe.2024193"
@@ -85,7 +86,7 @@ class Config:
     run_network_scenarios: bool = False
 
     @classmethod
-    def from_mapping(cls, values: Optional[Mapping[str, Any]]) -> "Config":
+    def from_mapping(cls, values: Mapping[str, Any] | None) -> Config:
         cfg = cls()
         if not values:
             return cfg
@@ -251,7 +252,9 @@ def _run_ode(cfg: Config, rhs, y0: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     )
     if not sol.success:
         if cfg.solver == "BDF":
-            warnings.warn(f"BDF failed ({sol.message}); retrying with RK45.")
+            warnings.warn(
+                f"BDF failed ({sol.message}); retrying with RK45.", stacklevel=2
+            )
             fallback = Config.from_mapping({**asdict(cfg), "solver": "RK45"})
             return _run_ode(fallback, rhs, y0)
         raise RuntimeError(sol.message)
@@ -279,7 +282,7 @@ def calculate_rt_by_age(S: np.ndarray, N: np.ndarray, C: np.ndarray,
 
 def package_result(t: np.ndarray, X: np.ndarray, cfg: Config, data: ProjectData,
                    alpha: np.ndarray, label: str, initial_total: float,
-                   C_for_rt: Optional[np.ndarray] = None) -> Dict[str, Any]:
+                   C_for_rt: np.ndarray | None = None) -> dict[str, Any]:
     # X: time x age x compartment x context
     aggregate = X.sum(axis=(1, 3))                       # time x 4
     by_age = X.sum(axis=3)                              # time x age x 4
@@ -348,7 +351,7 @@ def package_result(t: np.ndarray, X: np.ndarray, cfg: Config, data: ProjectData,
     }
 
 
-def simulate_single_population(cfg: Config, data: ProjectData, C: np.ndarray, label: str) -> Dict[str, Any]:
+def simulate_single_population(cfg: Config, data: ProjectData, C: np.ndarray, label: str) -> dict[str, Any]:
     alpha = build_alpha(cfg, data)
     X0 = build_single_initial_state(cfg, data)
     Nfixed = data.Nage.copy()
@@ -461,7 +464,7 @@ def build_network_initial_state(cfg: Config, data: ProjectData, NcontextAge: np.
 
 
 def _transport_contribution(values: np.ndarray, F: np.ndarray) -> np.ndarray:
-    n_age, n_ctx = values.shape
+    n_age = values.shape[0]
     contribution = np.zeros_like(values)
     for a in range(n_age):
         Fa = F[a]
@@ -473,7 +476,7 @@ def _transport_contribution(values: np.ndarray, F: np.ndarray) -> np.ndarray:
 
 
 def simulate_network(cfg: Config, data: ProjectData, Ccube: np.ndarray, F: np.ndarray,
-                     NcontextAge: np.ndarray, label: str) -> Dict[str, Any]:
+                     NcontextAge: np.ndarray, label: str) -> dict[str, Any]:
     alpha = build_alpha(cfg, data)
     X0 = build_network_initial_state(cfg, data, NcontextAge)
 
@@ -505,7 +508,7 @@ def _reduction(reference: float, scenario: float) -> float:
     return float("nan") if reference <= 0 else 100.0 * (1.0 - scenario / reference)
 
 
-def _summary(results: Mapping[str, Dict[str, Any]], baseline_name: str) -> list[Dict[str, float | str]]:
+def _summary(results: Mapping[str, dict[str, Any]], baseline_name: str) -> list[dict[str, float | str]]:
     base = results[baseline_name]["metrics"]
     rows = []
     for name, r in results.items():
@@ -520,8 +523,8 @@ def _summary(results: Mapping[str, Dict[str, Any]], baseline_name: str) -> list[
     return rows
 
 
-def run_simulation(user_config: Optional[Mapping[str, Any]] = None,
-                   data_dir: Optional[str | Path] = None) -> Dict[str, Any]:
+def run_simulation(user_config: Mapping[str, Any] | None = None,
+                   data_dir: str | Path | None = None) -> dict[str, Any]:
     """Main platform-facing function.
 
     Parameters are supplied as a dictionary. The return object contains numpy arrays for
@@ -533,7 +536,7 @@ def run_simulation(user_config: Optional[Mapping[str, Any]] = None,
     data = load_project_data(data_dir)
     alpha = build_alpha(cfg, data)
 
-    out: Dict[str, Any] = {
+    out: dict[str, Any] = {
         "metadata": {
             "project": "SEIR16 Morocco - Python conversion",
             "paper_doi": PAPER_DOI,
@@ -612,7 +615,7 @@ def result_to_jsonable(result: Any) -> Any:
 
 def export_dashboard_json(out: Mapping[str, Any], file_path: str | Path) -> None:
     """Save a compact JSON intended for the web dashboard (not full X tensors)."""
-    payload: Dict[str, Any] = {
+    payload: dict[str, Any] = {
         "metadata": out["metadata"], "config": out["config"],
         "age_labels": out["age_labels"], "context_names": out["context_names"],
         "parameters": out["parameters"],

@@ -9,7 +9,6 @@ from app.db import get_session
 from app.simulations import service
 from app.simulations.schemas import SimulationDetail, SimulationSummary
 
-
 router = APIRouter(prefix="/api/v1/simulations", tags=["simulations"])
 
 

@@ -9,7 +9,6 @@ import numpy as np
 
 from model.seir_regional import Region, build_distance_matrix
 
-
 REGIONS_FILE = Path(__file__).resolve().parents[2] / "model" / "data" / "regions_morocco.json"
 
 
@@ -76,8 +75,11 @@ def regions_payload() -> dict[str, Any]:
         ],
         "distances_km": np.round(distances, 1).tolist(),
         "notes": [
-            "Les populations sont les parts du RGPH 2014 (HCP) appliquées au total du paquet scientifique, pour que les échelles nationale et régionale portent sur la même population.",
-            "Chaque région reçoit la pyramide des âges nationale : le paquet scientifique ne fournit pas de pyramide régionale.",
+            "Les populations sont les parts du RGPH 2014 (HCP) appliquées au total du paquet "
+            "scientifique, pour que les échelles nationale et régionale portent sur la même "
+            "population.",
+            "Chaque région reçoit la pyramide des âges nationale : le paquet scientifique ne "
+            "fournit pas de pyramide régionale.",
             "Les distances sont calculées entre centroïdes de régions, pas entre chefs-lieux.",
         ],
     }

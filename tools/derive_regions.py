@@ -97,7 +97,9 @@ def centroide(geometrie: dict) -> tuple[float, float]:
         aire2 = 0.0
         cx = 0.0
         cy = 0.0
-        for (x0, y0), (x1, y1) in zip(points, points[1:] + points[:1]):
+        # Les deux suites ont la même longueur par construction : chaque point est
+        # apparié au suivant, le dernier au premier.
+        for (x0, y0), (x1, y1) in zip(points, points[1:] + points[:1], strict=True):
             croix = x0 * y1 - x1 * y0
             aire2 += croix
             cx += (x0 + x1) * croix
@@ -158,7 +160,9 @@ def main() -> int:
         plus_peuplee["population"] += ecart
 
     charge = {
-        "source_populations": "RGPH 2014 (HCP), parts remises à l'échelle du total du paquet scientifique",
+        "source_populations": (
+            "RGPH 2014 (HCP), parts remises à l'échelle du total du paquet scientifique"
+        ),
         "population_totale": total_modele,
         "population_rgph_2014": total_rgph,
         "source_geometrie": "frontend/src/data/regions.json (centroïdes pondérés par les aires)",

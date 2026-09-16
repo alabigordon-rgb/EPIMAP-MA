@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 
 import jwt
@@ -9,7 +9,6 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 
 from app.config import ALGORITHM, SECRET_KEY, TOKEN_TTL_HOURS
-
 
 _hasher = PasswordHasher()
 
@@ -56,7 +55,7 @@ def waste_time_like_a_verification() -> None:
 
 def create_token(user_id: int) -> tuple[str, int]:
     """Return a signed token and its lifetime in seconds."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     ttl = timedelta(hours=TOKEN_TTL_HOURS)
     payload = {
         "sub": str(user_id),

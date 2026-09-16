@@ -4,10 +4,9 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from app.db import get_session
 from app.auth.models import User
 from app.auth.security import read_token
-
+from app.db import get_session
 
 # ``auto_error=False`` so a missing header reaches us as ``None``: the endpoint
 # then answers with its own message rather than Starlette's.

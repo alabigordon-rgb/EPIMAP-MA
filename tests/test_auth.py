@@ -11,10 +11,9 @@ import jwt
 import pytest
 from fastapi.testclient import TestClient
 
+from app.auth.models import User
 from app.config import ALGORITHM, SECRET_KEY
 from app.db import SessionLocal
-from app.auth.models import User
-
 
 NEW_ACCOUNT = {
     "name": "Amina Benali",
@@ -118,7 +117,9 @@ def test_me_refuses_a_missing_token(client: TestClient):
 
 
 def test_me_refuses_a_token_signed_with_another_key(client: TestClient, compte: dict):
-    contrefacon = jwt.encode({"sub": str(compte["account"]["id"])}, "autre-clef", algorithm=ALGORITHM)
+    contrefacon = jwt.encode(
+        {"sub": str(compte["account"]["id"])}, "autre-clef", algorithm=ALGORITHM
+    )
     response = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {contrefacon}"})
     assert response.status_code == 401
 

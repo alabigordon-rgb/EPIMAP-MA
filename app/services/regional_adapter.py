@@ -16,7 +16,6 @@ from app.services.model_adapter import (
 from app.services.regional_data import get_regions
 from model.seir_regional import RegionalConfig, simulate_regions
 
-
 #: Below this many infectious, a region is not considered reached. One person is
 #: the smallest unit that means anything; the compartments are continuous and
 #: would otherwise report an "arrival" at a fraction of a person on day one.
@@ -60,7 +59,9 @@ def _region_breakdown(
                 "population": float(region.population),
                 "peak_infectious": float(I[peak_index]),
                 "peak_day": float(t[peak_index]),
-                "peak_prevalence_percent": 100.0 * float(I[peak_index]) / max(initial_population, 1.0),
+                "peak_prevalence_percent": (
+                    100.0 * float(I[peak_index]) / max(initial_population, 1.0)
+                ),
                 "attack_rate_percent": attack,
                 "cumulative_incidence": float(trapezoid(gammaE * E, t)),
                 "incidence_7d": incidence_7d,
@@ -77,9 +78,16 @@ def _region_breakdown(
 
 def _build_config(request: RegionalSimulationRequest) -> RegionalConfig:
     model_config = request.model_dump(
-        exclude={"contact_set", "context", "regions", "mobility_rate",
-                 "gravity_attraction", "gravity_decay",
-                 "initial_distribution", "seed_region"}
+        exclude={
+            "contact_set",
+            "context",
+            "regions",
+            "mobility_rate",
+            "gravity_attraction",
+            "gravity_decay",
+            "initial_distribution",
+            "seed_region",
+        }
     )
     cfg = RegionalConfig(**model_config)
     cfg.mobility_rate = request.mobility_rate
@@ -87,9 +95,7 @@ def _build_config(request: RegionalSimulationRequest) -> RegionalConfig:
     cfg.gravity_decay = request.gravity_decay
     cfg.initial_distribution = request.initial_distribution
     cfg.seed_region = request.seed_region
-    cfg.beta_by_region = {
-        o.region: o.beta for o in request.regions if o.beta is not None
-    }
+    cfg.beta_by_region = {o.region: o.beta for o in request.regions if o.beta is not None}
     cfg.mobility_by_region = {
         o.region: o.mobility for o in request.regions if o.mobility is not None
     }
@@ -181,14 +187,10 @@ def run_regional_simulation(request: RegionalSimulationRequest) -> dict[str, Any
 
     dashboard = result["dashboard"]
     metrics = result["metrics"]
-    kpis = build_kpis(
-        dashboard, metrics, cfg.gammaE, float(data.population_total), data.Nage
-    )
+    kpis = build_kpis(dashboard, metrics, cfg.gammaE, float(data.population_total), data.Nage)
 
     breakdown = _region_breakdown(result, request, cfg.gammaE)
-    warnings = shared_warnings(
-        request.context, kpis, dashboard.get("R_effective_derived", [])
-    )
+    warnings = shared_warnings(request.context, kpis, dashboard.get("R_effective_derived", []))
     warnings.extend(_regional_warnings(request, breakdown))
 
     t = np.asarray(result["t"], dtype=float)
@@ -235,8 +237,9 @@ def run_regional_simulation(request: RegionalSimulationRequest) -> dict[str, Any
             "gravity_decay": request.gravity_decay,
             "initial_distribution": request.initial_distribution,
             "seed_region": request.seed_region if request.initial_distribution == "focus" else None,
-            "daily_movers": float((exchanges.sum(axis=1) * np.array(
-                [r.population for r in regions])).sum()),
+            "daily_movers": float(
+                (exchanges.sum(axis=1) * np.array([r.population for r in regions])).sum()
+            ),
             "regions": breakdown,
             # Une seule courbe par région : la prévalence est ce qu'on cartographie,
             # et les quatre compartiments quadrupleraient le poids de l'historique.

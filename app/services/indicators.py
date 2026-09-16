@@ -7,11 +7,11 @@ agreeing to stay in step -- there is one function, and both call it.
 
 from __future__ import annotations
 
-from typing import Any, Mapping
+from collections.abc import Mapping
+from typing import Any
 
 import numpy as np
 from scipy.integrate import trapezoid
-
 
 #: Age classes counted as "65 and over" in the 16-class split: 65-69, 70-74, 75-79.
 FIRST_OLDER_AGE_INDEX = 13

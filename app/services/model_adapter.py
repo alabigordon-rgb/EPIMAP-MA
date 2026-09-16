@@ -15,7 +15,6 @@ from model.seir16_morocco import (
     simulate_single_population,
 )
 
-
 MODEL_DATA_DIR = Path(__file__).resolve().parents[2] / "model" / "data"
 
 CONTACT_LABELS = {
@@ -67,9 +66,8 @@ def _contact_matrix(data: ProjectData, contact_set: str, context: str) -> np.nda
     """
     labels = _contexts_for_set(contact_set)
     if context not in labels:
-        raise ValueError(
-            f"Context '{context}' is unavailable for {CONTACT_LABELS.get(contact_set, contact_set)}."
-        )
+        jeu = CONTACT_LABELS.get(contact_set, contact_set)
+        raise ValueError(f"Context '{context}' is unavailable for {jeu}.")
 
     if contact_set == "polymod":
         choices = {
@@ -100,9 +98,7 @@ def model_metadata() -> dict[str, Any]:
         "population_total": data.population_total,
         "population_by_age": data.Nage.tolist(),
         "age_labels": data.age_labels,
-        "contact_sets": [
-            {"value": key, "label": label} for key, label in CONTACT_LABELS.items()
-        ],
+        "contact_sets": [{"value": key, "label": label} for key, label in CONTACT_LABELS.items()],
         "contexts_by_contact_set": {
             "sfm": [{"value": k, "label": v} for k, v in SFM_CONTEXTS.items()],
             "polymod": [{"value": k, "label": v} for k, v in POLYMOD_CONTEXTS.items()],
@@ -135,9 +131,11 @@ def model_metadata() -> dict[str, Any]:
             "Le modèle fourni est national et ne contient pas de géométrie/données régionales.",
             "La pression hospitalière n'est pas une sortie du modèle SEIR fourni.",
             "Les courbes sont des résultats de simulation, pas des cas confirmés observés.",
-            "R effectif est un diagnostic dérivé de plateforme, non une sortie explicitement définie dans l'article.",
+            "R effectif est un diagnostic dérivé de plateforme, non une sortie explicitement "
+            "définie dans l'article.",
             "Une valeur initiale scalaire est appliquée à chacune des 16 classes d'âge.",
-            "Le contexte 'Tous' reproduit le scénario statique du package; un contexte unique l'isole comme scénario exploratoire.",
+            "Le contexte 'Tous' reproduit le scénario statique du package; un contexte unique "
+            "l'isole comme scénario exploratoire.",
         ],
         "input_groups": [
             {
@@ -214,9 +212,7 @@ def run_national_simulation(request: NationalSimulationRequest) -> dict[str, Any
     metrics = result["metrics"]
     dashboard = result["dashboard"]
     kpis = build_kpis(dashboard, metrics, cfg.gammaE, float(data.population_total), data.Nage)
-    warnings = shared_warnings(
-        request.context, kpis, dashboard.get("R_effective_derived", [])
-    )
+    warnings = shared_warnings(request.context, kpis, dashboard.get("R_effective_derived", []))
 
     context_labels = _contexts_for_set(request.contact_set)
     return {

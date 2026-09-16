@@ -4,7 +4,6 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-
 InitialState = float | list[float]
 ContactSet = Literal["normal", "id_045m", "pd_122m", "sd_200m", "polymod"]
 Solver = Literal["BDF", "RK45", "Radau", "LSODA"]
