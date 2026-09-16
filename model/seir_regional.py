@@ -41,6 +41,7 @@ from dataclasses import asdict, dataclass, field, fields
 from typing import Any
 
 import numpy as np
+from scipy import sparse
 
 from model.seir16_morocco import (
     Config,
@@ -92,6 +93,58 @@ class RegionalConfig(Config):
 
 
 EARTH_RADIUS_KM = 6371.0
+
+
+#: Solveurs implicites, qui construisent une jacobienne et profitent donc du
+#: motif creux. Les explicites n'en ont pas besoin et refusent l'argument.
+SOLVEURS_IMPLICITES = frozenset({"BDF", "Radau"})
+
+
+def build_jacobian_sparsity(n_reg: int) -> sparse.csr_matrix:
+    """Motif des coefficients non nuls de la jacobienne.
+
+    Sans lui, SciPy estime la jacobienne par différences finies en perturbant
+    chaque variable tour à tour : 768 évaluations du second membre par
+    jacobienne pour douze régions, là où le modèle national n'en demande que
+    64. C'est ce qui fait passer une exécution Radau de moins d'une seconde à
+    près d'une minute.
+
+    Or ce système est creux à 90 %. Deux familles de couplages seulement :
+
+      - à l'intérieur d'une région, tout dépend de tout, puisque la force
+        d'infection somme les infectieux de toutes les classes d'âge ;
+      - d'une région à l'autre, uniquement par le transport, qui déplace des
+        personnes à âge et compartiment identiques.
+
+    Le motif doit contenir tous les coefficients réellement non nuls — en
+    oublier un donnerait une solution fausse, pas seulement lente. Il peut en
+    revanche en contenir de trop, ce qui ne coûte que du temps.
+    """
+    n = N_AGE * 4 * n_reg
+
+    def indice(a: int, q: int, r: int) -> int:
+        return (a * 4 + q) * n_reg + r
+
+    lignes: list[int] = []
+    colonnes: list[int] = []
+
+    # Bloc dense par région : la force d'infection couple toutes les classes.
+    for r in range(n_reg):
+        bloc = [indice(a, q, r) for a in range(N_AGE) for q in range(4)]
+        for i in bloc:
+            lignes.extend([i] * len(bloc))
+            colonnes.extend(bloc)
+
+    # Transport : même âge, même compartiment, d'une région à l'autre.
+    for a in range(N_AGE):
+        for q in range(4):
+            ligne = [indice(a, q, r) for r in range(n_reg)]
+            for i in ligne:
+                lignes.extend([i] * len(ligne))
+                colonnes.extend(ligne)
+
+    donnees = np.ones(len(lignes), dtype=np.int8)
+    return sparse.coo_matrix((donnees, (lignes, colonnes)), shape=(n, n)).tocsr()
 
 
 def _ode_config(cfg: RegionalConfig) -> Config:
@@ -236,6 +289,50 @@ def build_beta_vector(cfg: RegionalConfig, region_ids: Sequence[str]) -> np.ndar
     return beta
 
 
+def build_rhs(
+    cfg: RegionalConfig,
+    C: np.ndarray,
+    alpha: np.ndarray,
+    beta: np.ndarray,
+    M: np.ndarray,
+    n_reg: int,
+):
+    """Second membre du système, sur un état de forme (âge, compartiment, région).
+
+    Isolé de ``simulate_regions`` pour qu'un test puisse l'interroger
+    directement — notamment pour vérifier que le motif creux de la jacobienne
+    couvre bien toutes ses dépendances.
+    """
+    alpha_col = alpha[:, None]
+    departures = M.sum(axis=1)
+
+    def rhs(_t: float, y: np.ndarray) -> np.ndarray:
+        X = y.reshape(N_AGE, 4, n_reg)
+        S, E, I, R = X[:, 0, :], X[:, 1, :], X[:, 2, :], X[:, 3, :]
+
+        # Le dénominateur est la population présente dans la région à cet
+        # instant, comme dans simulate_network : qui s'est déplacé se mélange
+        # là où il se trouve.
+        local = S + E + I + R
+        lam = beta[None, :] * (C @ _safe_divide(I, local))
+        new_exposure = lam * S
+
+        dX = np.empty_like(X)
+        dX[:, 0, :] = -new_exposure
+        dX[:, 1, :] = new_exposure - cfg.gammaE * E
+        dX[:, 2, :] = cfg.gammaE * E - cfg.gammaI * I - alpha_col * I
+        dX[:, 3, :] = cfg.gammaI * I
+
+        # Transport, identique pour les quatre compartiments : arrivées moins
+        # départs. La masse est conservée exactement, quel que soit M.
+        for q in range(4):
+            dX[:, q, :] += X[:, q, :] @ M - X[:, q, :] * departures[None, :]
+
+        return dX.reshape(-1)
+
+    return rhs
+
+
 def simulate_regions(
     cfg: RegionalConfig,
     data: ProjectData,
@@ -274,35 +371,17 @@ def simulate_regions(
         cfg.gravity_decay,
         weights=weights,
     )
-    departures = M.sum(axis=1)
-
-    alpha_col = alpha[:, None]
     n_reg = len(regions)
+    rhs = build_rhs(cfg, C, alpha, beta, M, n_reg=n_reg)
 
-    def rhs(_t: float, y: np.ndarray) -> np.ndarray:
-        X = y.reshape(N_AGE, 4, n_reg)
-        S, E, I, R = X[:, 0, :], X[:, 1, :], X[:, 2, :], X[:, 3, :]
-
-        # The denominator is the population present in the region right now, as
-        # in simulate_network: people who moved mix where they are.
-        local = S + E + I + R
-        lam = beta[None, :] * (C @ _safe_divide(I, local))
-        new_exposure = lam * S
-
-        dX = np.empty_like(X)
-        dX[:, 0, :] = -new_exposure
-        dX[:, 1, :] = new_exposure - cfg.gammaE * E
-        dX[:, 2, :] = cfg.gammaE * E - cfg.gammaI * I - alpha_col * I
-        dX[:, 3, :] = cfg.gammaI * I
-
-        # Transport, identical for the four compartments: arrivals minus
-        # departures. Mass is conserved exactly, whatever M contains.
-        for q in range(4):
-            dX[:, q, :] += X[:, q, :] @ M - X[:, q, :] * departures[None, :]
-
-        return dX.reshape(-1)
-
-    t, y = _run_ode(_ode_config(cfg), rhs, X0.reshape(-1))
+    # Le motif n'est fourni qu'aux solveurs qui construisent une jacobienne :
+    # les explicites rejettent l'argument.
+    options = (
+        {"jac_sparsity": build_jacobian_sparsity(n_reg)}
+        if cfg.solver in SOLVEURS_IMPLICITES
+        else {}
+    )
+    t, y = _run_ode(_ode_config(cfg), rhs, X0.reshape(-1), **options)
     X = y.reshape(len(t), N_AGE, 4, n_reg)
 
     result = package_result(t, X, cfg, data, alpha, label, X0.sum(), C_for_rt=C)

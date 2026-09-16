@@ -244,11 +244,12 @@ def _output_times(cfg: Config) -> np.ndarray:
     return t
 
 
-def _run_ode(cfg: Config, rhs, y0: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def _run_ode(cfg: Config, rhs, y0: np.ndarray, **options) -> tuple[np.ndarray, np.ndarray]:
+    """Integrate `rhs`. `options` is forwarded to solve_ivp (e.g. jac_sparsity)."""
     sol = solve_ivp(
         rhs, (cfg.t_start, cfg.t_end), y0, method=cfg.solver,
         t_eval=_output_times(cfg), rtol=cfg.relative_tolerance,
-        atol=cfg.absolute_tolerance, max_step=cfg.max_step_days,
+        atol=cfg.absolute_tolerance, max_step=cfg.max_step_days, **options,
     )
     if not sol.success:
         if cfg.solver == "BDF":
@@ -256,6 +257,7 @@ def _run_ode(cfg: Config, rhs, y0: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
                 f"BDF failed ({sol.message}); retrying with RK45.", stacklevel=2
             )
             fallback = Config.from_mapping({**asdict(cfg), "solver": "RK45"})
+            # RK45 is explicit: a Jacobian pattern would be rejected.
             return _run_ode(fallback, rhs, y0)
         raise RuntimeError(sol.message)
     return sol.t, sol.y.T

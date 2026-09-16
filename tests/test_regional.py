@@ -14,10 +14,16 @@ from fastapi.testclient import TestClient
 
 from app.services.model_adapter import get_project_data
 from app.services.regional_data import get_distances, get_regions
-from model.seir16_morocco import Config, simulate_single_population
+from model.seir16_morocco import Config, build_alpha, simulate_single_population
 from model.seir_regional import (
     RegionalConfig,
+    build_beta_vector,
+    build_distance_matrix,
     build_exchange_matrix,
+    build_jacobian_sparsity,
+    build_regional_initial_state,
+    build_regional_populations,
+    build_rhs,
     simulate_regions,
 )
 
@@ -277,3 +283,74 @@ def test_derived_region_file_matches_its_generator():
     assert charge["genere_par"] == "tools/derive_regions.py"
     assert sum(r["population"] for r in charge["regions"]) == charge["population_totale"]
     assert all(len(r["centroide"]) == 2 for r in charge["regions"])
+
+
+# ── Motif creux de la jacobienne ────────────────────────────────────────────
+
+
+def test_the_sparsity_pattern_covers_every_real_dependency(data, contacts):
+    """Le motif doit être un sur-ensemble des coefficients réellement non nuls.
+
+    En oublier un ne rendrait pas la simulation lente mais fausse : le solveur
+    croirait qu'une variable n'influence pas une autre. On le vérifie contre
+    une jacobienne calculée par différences finies, sans aucune hypothèse.
+    """
+    regions = get_regions()[:4]  # quatre régions suffisent et gardent le test rapide
+    n_reg = len(regions)
+    motif = build_jacobian_sparsity(n_reg).toarray().astype(bool)
+
+    cfg = RegionalConfig(**COMMUN, mobility_rate=0.02)
+    populations = np.array([r.population for r in regions])
+    N0 = build_regional_populations(data, populations)
+    X0 = build_regional_initial_state(cfg, data, [r.id for r in regions], N0)
+    M = build_exchange_matrix(populations, build_distance_matrix(regions), cfg.mobility_rate)
+    rhs = build_rhs(
+        cfg,
+        contacts,
+        build_alpha(cfg, data),
+        build_beta_vector(cfg, [r.id for r in regions]),
+        M,
+        n_reg=n_reg,
+    )
+    y0 = X0.reshape(-1)
+
+    # Jacobienne numérique, colonne par colonne.
+    base = rhs(0.0, y0)
+    reelle = np.zeros((y0.size, y0.size), dtype=bool)
+    for j in range(y0.size):
+        perturbe = y0.copy()
+        pas = max(abs(y0[j]) * 1e-6, 1e-3)
+        perturbe[j] += pas
+        colonne = (rhs(0.0, perturbe) - base) / pas
+        reelle[:, j] = np.abs(colonne) > 1e-9
+
+    oubliees = reelle & ~motif
+    assert not oubliees.any(), (
+        f"{int(oubliees.sum())} dépendances réelles absentes du motif — "
+        "le solveur produirait une solution fausse."
+    )
+
+
+def test_the_sparsity_pattern_is_worth_declaring(data, contacts):
+    """S'il était dense, le déclarer ne servirait à rien."""
+    motif = build_jacobian_sparsity(12)
+    densite = motif.nnz / (motif.shape[0] * motif.shape[1])
+    assert densite < 0.15
+
+
+def test_the_pattern_does_not_change_the_solution(data, contacts):
+    """Le motif accélère le solveur ; il ne doit rien changer au résultat."""
+    strict = {
+        **COMMUN,
+        "relative_tolerance": 1e-9,
+        "absolute_tolerance": 1e-6,
+    }
+    implicite = simulate_regions(
+        RegionalConfig(**{**strict, "solver": "BDF"}), data, contacts, get_regions()
+    )
+    explicite = simulate_regions(
+        RegionalConfig(**{**strict, "solver": "RK45"}), data, contacts, get_regions()
+    )
+    a = np.array(explicite["dashboard"]["I"])
+    b = np.array(implicite["dashboard"]["I"])
+    assert np.max(np.abs(a - b)) / np.max(a) < 1e-4
