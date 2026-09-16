@@ -266,25 +266,51 @@ export default function LandingPage({ geo }: { geo: GeoRegions }) {
         </section>
       </main>
 
-      {/* ── PIED ───────────────────────────────────────────── */}
+      {/* ── PIED ─────────────────────────────────────────────
+          Une seule bande, sans séparateur interne ni second appel à l'action :
+          la page en porte déjà deux. Ne subsiste que ce qui engage — la
+          référence, la provenance des données, et la nature des résultats. */}
       <footer className="border-t border-trait bg-surface">
-        <div className="mx-auto max-w-[1400px] px-5 py-8 sm:px-8">
-          <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-            <p className="text-[13px] text-encre-3">
-              Démographie : RGPH, Haut-Commissariat au Plan · Découpage administratif en 12 régions
-              (2015)
-            </p>
-            <Link
-              to="/connexion"
-              className="btn-primaire inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-[14px] font-medium"
-            >
-              <Play size={13} /> Simuler
-            </Link>
+        <div className="mx-auto max-w-[1400px] px-5 py-9 sm:px-8">
+          <div className="flex flex-col gap-7 md:flex-row md:justify-between md:gap-12">
+            <div className="max-w-sm">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-7 w-7 items-center justify-center rounded-md bg-rouge text-[14px] font-bold text-white">
+                  E
+                </span>
+                <span className="text-[15px] font-semibold tracking-tight">
+                  EPIMAP<span className="text-accent">·</span>MA
+                </span>
+              </div>
+              <p className="mt-3 text-[13.5px] leading-relaxed text-encre-2">
+                Déploiement des travaux de modélisation épidémique appliqués à la population
+                marocaine.
+              </p>
+            </div>
+
+            <div className="md:max-w-md">
+              <div className="font-mono text-[11.5px] tracking-[0.12em] text-encre-3 uppercase">
+                Références
+              </div>
+              <p className="mt-3 text-[13.5px] leading-relaxed text-encre-2">
+                Lamghari A., Kanté D.S.I., Jebrane A., Hakim A.,{' '}
+                <a
+                  href={ARTICLE_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-accent underline underline-offset-2 hover:text-accent-vif"
+                >
+                  Math. Biosci. Eng. 21(3), 2024
+                </a>
+                . Démographie : RGPH, Haut-Commissariat au Plan. Découpage administratif en 12
+                régions (2015).
+              </p>
+              <p className="mt-3 text-[13px] leading-relaxed text-encre-3">
+                Les courbes et indicateurs sont des sorties de modèle : ni données de surveillance
+                observées, ni prévision.
+              </p>
+            </div>
           </div>
-          <p className="mt-4 border-t border-trait pt-4 text-[12.5px] leading-relaxed text-encre-3">
-            Les courbes et indicateurs affichés sont des sorties de modèle. Ils ne constituent ni
-            des données de surveillance observées, ni une prévision.
-          </p>
         </div>
       </footer>
     </div>
