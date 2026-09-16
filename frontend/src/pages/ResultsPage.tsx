@@ -1,0 +1,380 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Navigate } from 'react-router-dom'
+import { AlertTriangle, Download } from 'lucide-react'
+import { useSimulation } from '../state/useSimulation'
+import { chargerMatriceContacts } from '../api/client'
+import type { MatriceContacts } from '../api/types'
+import { compact, nombre, pourcent } from '../utils/format'
+import AppShell from '../components/shell/AppShell'
+import StatTile from '../components/results/StatTile'
+import {
+  BarresRisqueParAge,
+  CourbeR,
+  CourbeSEIR,
+  HeatmapContacts,
+  PanneauGraphique,
+} from '../components/results/Graphiques'
+import { SERIE } from '../viz/palette'
+
+/* ─── briques secondaires ───────────────────────────────────────────────── */
+
+function CarteSortie({
+  label,
+  valeur,
+  formule,
+  indisponible = false,
+}: {
+  label: string
+  valeur: string
+  formule?: string
+  indisponible?: boolean
+}) {
+  return (
+    <div
+      className={`rounded-xl border p-4 ${
+        indisponible
+          ? 'border-dashed border-trait bg-fond'
+          : 'carte-interactive border-trait bg-surface'
+      }`}
+    >
+      <div className="text-[13px] text-encre-2">{label}</div>
+      <div
+        className={`mt-1.5 text-[19px] font-semibold ${indisponible ? 'text-encre-3' : 'text-encre'}`}
+      >
+        {valeur}
+      </div>
+      {formule && <div className="mt-1 font-mono text-[11.5px] text-encre-3">{formule}</div>}
+    </div>
+  )
+}
+
+function Section({ titre, children }: { titre: string; children: React.ReactNode }) {
+  return (
+    <section className="mt-8">
+      <h2 className="mb-3 font-mono text-[12.5px] tracking-[0.12em] text-encre-3 uppercase">
+        {titre}
+      </h2>
+      {children}
+    </section>
+  )
+}
+
+/* ─── la page ───────────────────────────────────────────────────────────── */
+
+export default function ResultsPage({
+  onNouvelleSimulation,
+}: {
+  onNouvelleSimulation: () => void
+}) {
+  const { courante } = useSimulation()
+  const [matrice, setMatrice] = useState<MatriceContacts | null>(null)
+
+  const contactSet = courante?.resultat.scenario.contact_set
+  const contexte = courante?.resultat.scenario.context
+
+  // La heatmap montre la matrice réellement utilisée par la simulation ; elle
+  // n'est pas explorable indépendamment, pour ne jamais contredire les courbes.
+  useEffect(() => {
+    if (!contactSet || !contexte) return
+    let annule = false
+    chargerMatriceContacts(contactSet, contexte)
+      .then((m) => {
+        if (!annule) setMatrice(m)
+      })
+      .catch(() => {
+        if (!annule) setMatrice(null)
+      })
+    return () => {
+      annule = true
+    }
+  }, [contactSet, contexte])
+
+  // La matrice chargée peut dater du scénario précédent : on la confronte au
+  // scénario courant pendant le rendu, plutôt que de la vider dans l'effet.
+  const matriceCourante =
+    matrice && matrice.contact_set === contactSet && matrice.context === contexte ? matrice : null
+
+  const resultat = courante?.resultat
+
+  // Incidence journalière : γE · E(t), le flux de passage E → I.
+  const incidence = useMemo(() => {
+    if (!resultat) return []
+    return resultat.curves.E.map((e) => e * resultat.inputs.gammaE)
+  }, [resultat])
+
+  const lignesSEIR = useMemo(() => {
+    if (!resultat) return []
+    const { curves } = resultat
+    return curves.time_days.map((j, i) => ({
+      jour: j,
+      S: curves.S[i],
+      E: curves.E[i],
+      I: curves.I[i],
+      R: curves.R[i],
+    }))
+  }, [resultat])
+
+  const lignesR = useMemo(() => {
+    if (!resultat?.curves.R_effective_derived?.length) return []
+    return resultat.curves.time_days.map((j, i) => ({
+      jour: j,
+      r: resultat.curves.R_effective_derived[i],
+    }))
+  }, [resultat])
+
+  const lignesAge = useMemo(() => {
+    if (!resultat) return []
+    const r = resultat.risk_by_age
+    return r.age_labels.map((age, i) => ({
+      classe: age,
+      taux: r.attack_rate_percent[i],
+      pic: r.peak_infectious[i],
+      jourPic: r.peak_day[i],
+    }))
+  }, [resultat])
+
+  const lignesContacts = useMemo(() => {
+    if (!matriceCourante) return []
+    return matriceCourante.age_labels.map((age, i) => ({
+      classe: age,
+      total: matriceCourante.matrix[i].reduce((a, b) => a + b, 0),
+    }))
+  }, [matriceCourante])
+
+  // Arrivée sur /resultats sans simulation en mémoire (rechargement direct).
+  if (!courante || !resultat) return <Navigate to="/tableau-de-bord" replace />
+
+  const { kpis, scenario, curves, risk_by_age, quality, warnings, inputs } = resultat
+
+  const exporter = () => {
+    const blob = new Blob([JSON.stringify(resultat, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `epimap-${scenario.contact_set}-${scenario.context}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const sousTitre = [
+    scenario.contact_set_label,
+    scenario.context_label,
+    `${scenario.horizon_days} jours`,
+    `solveur ${scenario.solver}`,
+    `β = ${inputs.beta}`,
+  ].join(' · ')
+
+  return (
+    <AppShell
+      titre="Résultats"
+      onNouvelleSimulation={onNouvelleSimulation}
+      actions={
+        <button
+          onClick={exporter}
+          className="btn-secondaire inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[14.5px]"
+        >
+          <Download size={13} /> Exporter
+        </button>
+      }
+    >
+      <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8">
+        <div className="mb-6">
+          <h2 className="text-[24px] font-semibold tracking-tight">Résultats — vue nationale</h2>
+          <p className="mt-1 font-mono text-[12.5px] text-encre-3">{sousTitre}</p>
+        </div>
+
+        {/* Avertissements émis par le modèle */}
+        {warnings.length > 0 && (
+          <div className="mb-6 space-y-2">
+            {warnings.map((w) => (
+              <p
+                key={w}
+                className="flex items-start gap-2.5 rounded-lg border border-or/40 bg-or-pale px-3.5 py-2.5 text-[14px] leading-snug text-encre-2"
+              >
+                <AlertTriangle size={15} className="mt-0.5 shrink-0 text-or" />
+                {w}
+              </p>
+            ))}
+          </div>
+        )}
+
+        {/* ── 4 indicateurs principaux ── */}
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatTile
+            label="R effectif dérivé"
+            nature="dérivé"
+            accent={SERIE.S}
+            valeur={
+              kpis.r_effective_final_derived != null ? nombre(kpis.r_effective_final_derived) : '—'
+            }
+            serie={curves.R_effective_derived}
+            sous="Valeur au terme de l'horizon · diagnostic de plateforme."
+          />
+          <StatTile
+            label="Incidence 7 jours"
+            nature="simulé"
+            accent={SERIE.E}
+            valeur={nombre(kpis.incidence_7d_per_100k)}
+            unite="/100 000"
+            serie={incidence}
+            sous="Nouveaux passages E → I sur les 7 derniers jours simulés."
+          />
+          <StatTile
+            label="Pic infectieux"
+            nature="simulé"
+            accent={SERIE.I}
+            valeur={compact(kpis.peak_infectious)}
+            serie={curves.I}
+            sous={`Atteint au jour ${Math.round(kpis.peak_day)}.`}
+          />
+          <StatTile
+            label="Risque 65+"
+            nature="dérivé"
+            accent={SERIE.I}
+            valeur={pourcent(kpis.attack_rate_65plus_percent / 100, 1)}
+            jauge={kpis.attack_rate_65plus_percent / 100}
+            sous="Taux d'attaque pondéré des classes 65–79 ans."
+          />
+        </div>
+
+        {/* ── Courbes ── */}
+        <div className="mt-5 grid gap-5 xl:grid-cols-3">
+          <div className="xl:col-span-2">
+            <PanneauGraphique
+              titre="Trajectoire nationale"
+              sous="S, E, I et R agrégés sur les 16 classes d'âge."
+              lignes={lignesSEIR}
+              colonnes={[
+                { cle: 'jour', entete: 'Jour', format: (v) => String(Math.round(v)) },
+                { cle: 'S', entete: 'Susceptibles', format: nombre },
+                { cle: 'E', entete: 'Exposés', format: nombre },
+                { cle: 'I', entete: 'Infectieux', format: nombre },
+                { cle: 'R', entete: 'Rétablis', format: nombre },
+              ]}
+            >
+              <CourbeSEIR courbes={curves} />
+            </PanneauGraphique>
+          </div>
+
+          <PanneauGraphique
+            titre="R effectif dérivé"
+            sous="Rayon spectral de la matrice de nouvelle génération."
+            lignes={lignesR}
+            colonnes={[
+              { cle: 'jour', entete: 'Jour', format: (v) => String(Math.round(v)) },
+              { cle: 'r', entete: 'R effectif', format: (v) => v.toFixed(2) },
+            ]}
+          >
+            <CourbeR courbes={curves} />
+          </PanneauGraphique>
+        </div>
+
+        <div className="mt-5 grid gap-5 xl:grid-cols-2">
+          <PanneauGraphique
+            titre="Matrice de contacts par âge"
+            sous={
+              matrice ? `${matrice.contact_set_label} · ${matrice.context_label}` : 'Chargement…'
+            }
+            lignes={lignesContacts}
+            colonnes={[
+              { cle: 'classe', entete: "Classe d'âge" },
+              { cle: 'total', entete: 'Contacts / jour', format: (v) => v.toFixed(2) },
+            ]}
+          >
+            {matriceCourante ? (
+              <HeatmapContacts matrice={matriceCourante} />
+            ) : (
+              <div className="h-[300px] animate-pulse rounded-lg bg-fond" />
+            )}
+          </PanneauGraphique>
+
+          <PanneauGraphique
+            titre="Risque par âge"
+            sous="Taux d'attaque à la fin de l'horizon simulé."
+            lignes={lignesAge}
+            colonnes={[
+              { cle: 'classe', entete: 'Classe' },
+              { cle: 'taux', entete: "Taux d'attaque", format: (v) => `${v.toFixed(1)} %` },
+              { cle: 'pic', entete: 'Pic infectieux', format: compact },
+              { cle: 'jourPic', entete: 'Jour du pic', format: (v) => String(Math.round(v)) },
+            ]}
+          >
+            <BarresRisqueParAge risque={risk_by_age} />
+          </PanneauGraphique>
+        </div>
+
+        {/* ── Sorties complémentaires ── */}
+        <Section titre="Sorties du modèle">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <CarteSortie
+              label="Taux d'attaque national"
+              valeur={pourcent(kpis.attack_rate_percent / 100, 1)}
+              formule="100 × (N − S(T)) / N"
+            />
+            <CarteSortie
+              label="Incidence cumulée"
+              valeur={compact(kpis.cumulative_incidence)}
+              formule="∫ γE E(t) dt"
+            />
+            <CarteSortie
+              label="Infectieux à T"
+              valeur={compact(kpis.infectious_final)}
+              formule="I(T)"
+            />
+            <CarteSortie
+              label="Retrait mortalité cumulé"
+              valeur={compact(kpis.cumulative_mortality_removal)}
+              formule="∫ Σ αᵢ Iᵢ dt · pas de compartiment D"
+            />
+            <CarteSortie
+              label="Erreur bilan de masse"
+              valeur={quality.mass_balance_relative_error.toExponential(1)}
+              formule="Contrôle numérique du solveur"
+            />
+            <CarteSortie
+              label="Pression hospitalière"
+              valeur="Non disponible"
+              indisponible
+              formule="Absente du modèle fourni."
+            />
+          </div>
+        </Section>
+
+        {/* ── Diagnostics ── */}
+        <Section titre="Diagnostics et limites">
+          <div className="rounded-xl border border-trait bg-surface p-5">
+            <div className="grid gap-5 sm:grid-cols-3">
+              {[
+                [
+                  'R effectif initial dérivé',
+                  kpis.r_effective_initial_derived != null
+                    ? nombre(kpis.r_effective_initial_derived)
+                    : '—',
+                ],
+                [
+                  'R effectif max dérivé',
+                  kpis.r_effective_peak_derived != null
+                    ? nombre(kpis.r_effective_peak_derived)
+                    : '—',
+                ],
+                ['Solveur', scenario.solver],
+              ].map(([cle, val]) => (
+                <div key={cle}>
+                  <div className="font-mono text-[11.5px] tracking-[0.12em] text-encre-3 uppercase">
+                    {cle}
+                  </div>
+                  <div className="mt-1.5 text-[21px] font-semibold">{val}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Section>
+
+        <p className="mt-8 max-w-[80ch] font-mono text-[12px] leading-relaxed text-encre-3">
+          Ces courbes sont des projections du modèle, pas des cas observés. Modèle : Lamghari et al.
+          (2024), Math. Biosci. Eng. 21(3) — DOI 10.3934/mbe.2024193.
+        </p>
+      </div>
+    </AppShell>
+  )
+}

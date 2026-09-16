@@ -1,0 +1,208 @@
+import { Link } from 'react-router-dom'
+import { ArrowRight, Clock } from 'lucide-react'
+import AppShell from '../components/shell/AppShell'
+import Etoile from '../components/Etoile'
+import { useAuth } from '../auth/useAuth'
+import { useSimulation } from '../state/useSimulation'
+import { compact, nombre, pourcent } from '../utils/format'
+import StatTile from '../components/results/StatTile'
+import { SERIE } from '../viz/palette'
+
+const horodatage = new Intl.DateTimeFormat('fr-FR', {
+  day: '2-digit',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
+/** Gros bouton en relief, aux couleurs du drapeau. */
+function BoutonSimuler({ onClick, libelle }: { onClick: () => void; libelle: string }) {
+  return (
+    <button
+      onClick={onClick}
+      className="bouton-relief group inline-flex items-center gap-3 rounded-2xl px-9 py-5 text-[19px] font-semibold text-white"
+    >
+      <Etoile className="h-6 w-6 text-white/90 transition-transform duration-300 group-hover:rotate-[72deg]" />
+      {libelle}
+      <ArrowRight size={19} className="transition-transform group-hover:translate-x-0.5" />
+    </button>
+  )
+}
+
+export default function DashboardPage({
+  onNouvelleSimulation,
+}: {
+  onNouvelleSimulation: () => void
+}) {
+  const { compte } = useAuth()
+  const { historique, courante, selectionner, metadonnees } = useSimulation()
+  const premiereVisite = historique.length === 0
+  const derniere = courante ?? historique[0] ?? null
+
+  return (
+    <AppShell
+      titre="Tableau de bord"
+      // Sur un compte vierge, le gros bouton central suffit : pas besoin d'un
+      // second appel à l'action dans la barre.
+      masquerNouvelleSimulation={premiereVisite}
+      onNouvelleSimulation={onNouvelleSimulation}
+    >
+      <div className="mx-auto max-w-[1600px] px-4 py-8 sm:px-6">
+        {/* ── Compte sans historique : on met le bouton au centre ── */}
+        {premiereVisite && (
+          <section className="flex flex-col items-center py-12 text-center">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-trait bg-surface px-3 py-1 font-mono text-[12px] tracking-wide text-encre-2 uppercase">
+              <Etoile className="h-3 w-3 text-accent" /> Bienvenue{compte ? `, ${compte.nom}` : ''}
+            </span>
+
+            <h2 className="mt-5 max-w-lg text-[30px] leading-tight font-semibold tracking-tight sm:text-[34px]">
+              Aucune simulation pour l'instant
+            </h2>
+            <p className="mt-3 max-w-md text-[15.5px] leading-relaxed text-encre-2">
+              Choisissez la portée, réglez les paramètres et lancez le modèle. Vos résultats seront
+              conservés ici.
+            </p>
+
+            <div className="mt-9">
+              <BoutonSimuler onClick={onNouvelleSimulation} libelle="Lancer une simulation" />
+            </div>
+
+            {metadonnees && (
+              <p className="mt-9 font-mono text-[12.5px] text-encre-3">
+                SEIR structuré par âge · {metadonnees.age_labels.length} classes ·{' '}
+                {compact(metadonnees.population_total)} habitants
+              </p>
+            )}
+          </section>
+        )}
+
+        {/* ── Compte avec historique : la dernière simulation, directement ── */}
+        {!premiereVisite && derniere && (
+          <>
+            <section>
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <p className="font-mono text-[12px] tracking-[0.12em] text-encre-3 uppercase">
+                    Dernière simulation
+                  </p>
+                  <h2 className="mt-1 text-[24px] font-semibold tracking-tight">
+                    {derniere.resultat.scenario.contact_set_label} ·{' '}
+                    {derniere.resultat.scenario.context_label}
+                  </h2>
+                  <p className="mt-1 flex items-center gap-1.5 font-mono text-[12.5px] text-encre-3">
+                    <Clock size={11} />
+                    {horodatage.format(derniere.date)} · {derniere.resultat.scenario.horizon_days}{' '}
+                    jours · solveur {derniere.resultat.scenario.solver}
+                  </p>
+                </div>
+
+                <Link
+                  to="/resultats"
+                  onClick={() => selectionner(derniere.id)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-accent bg-accent-pale px-3.5 py-2 text-[14.5px] font-medium text-accent transition-colors hover:bg-accent hover:text-white"
+                >
+                  Voir les résultats détaillés <ArrowRight size={14} />
+                </Link>
+              </div>
+
+              <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <StatTile
+                  label="R effectif dérivé"
+                  nature="dérivé"
+                  accent={SERIE.S}
+                  valeur={
+                    derniere.resultat.kpis.r_effective_final_derived != null
+                      ? nombre(derniere.resultat.kpis.r_effective_final_derived)
+                      : '—'
+                  }
+                  serie={derniere.resultat.curves.R_effective_derived}
+                />
+                <StatTile
+                  label="Incidence 7 jours"
+                  nature="simulé"
+                  accent={SERIE.E}
+                  valeur={nombre(derniere.resultat.kpis.incidence_7d_per_100k)}
+                  unite="/100 000"
+                  serie={derniere.resultat.curves.E.map((e) => e * derniere.resultat.inputs.gammaE)}
+                />
+                <StatTile
+                  label="Pic infectieux"
+                  nature="simulé"
+                  accent={SERIE.I}
+                  valeur={compact(derniere.resultat.kpis.peak_infectious)}
+                  serie={derniere.resultat.curves.I}
+                  sous={`Atteint au jour ${Math.round(derniere.resultat.kpis.peak_day)}.`}
+                />
+                <StatTile
+                  label="Risque 65+"
+                  nature="dérivé"
+                  accent={SERIE.I}
+                  valeur={pourcent(derniere.resultat.kpis.attack_rate_65plus_percent / 100, 1)}
+                  jauge={derniere.resultat.kpis.attack_rate_65plus_percent / 100}
+                />
+              </div>
+            </section>
+
+            {/* Relance bien visible, sans occuper tout l'écran */}
+            <section className="mt-8 flex flex-col items-center gap-4 rounded-2xl border border-trait bg-surface px-6 py-9 text-center">
+              <h3 className="text-[19px] font-semibold tracking-tight">
+                Comparer avec d'autres paramètres
+              </h3>
+              <p className="max-w-md text-[14.5px] text-encre-2">
+                La valeur d'un simulateur tient dans l'écart entre deux scénarios, pas dans une
+                courbe isolée.
+              </p>
+              <BoutonSimuler onClick={onNouvelleSimulation} libelle="Nouvelle simulation" />
+            </section>
+
+            {/* Historique */}
+            {historique.length > 1 && (
+              <section className="mt-9">
+                <h3 className="font-mono text-[12px] tracking-[0.12em] text-encre-3 uppercase">
+                  Simulations précédentes
+                </h3>
+                <ul className="mt-3 divide-y divide-trait overflow-hidden rounded-lg border border-trait bg-surface">
+                  {historique.slice(1).map((e) => (
+                    <li key={e.id}>
+                      <Link
+                        to="/resultats"
+                        onClick={() => selectionner(e.id)}
+                        className="flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-fond"
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate text-[15px] font-medium">
+                            {e.resultat.scenario.contact_set_label} ·{' '}
+                            {e.resultat.scenario.context_label}
+                          </div>
+                          <div className="font-mono text-[12px] text-encre-3">
+                            {horodatage.format(e.date)} · {e.resultat.scenario.horizon_days} jours
+                          </div>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-4">
+                          <div className="text-right">
+                            <div className="font-mono text-[11px] text-encre-3 uppercase">Pic</div>
+                            <div className="text-[14.5px] font-semibold">
+                              {compact(e.resultat.kpis.peak_infectious)}
+                            </div>
+                          </div>
+                          <ArrowRight size={15} className="text-encre-3" />
+                        </div>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </>
+        )}
+
+        {/* Repli : historique présent mais rien de sélectionné */}
+        {!premiereVisite && !derniere && (
+          <div className="flex flex-col items-center py-16">
+            <BoutonSimuler onClick={onNouvelleSimulation} libelle="Lancer une simulation" />
+          </div>
+        )}
+      </div>
+    </AppShell>
+  )
+}

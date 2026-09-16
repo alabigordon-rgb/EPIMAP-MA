@@ -1,0 +1,199 @@
+@import 'tailwindcss';
+
+/**
+ * EPIMAP·MA — identité marocaine.
+ *
+ * Les deux couleurs du drapeau structurent l'application :
+ *   rouge  #C1272D  → l'action (boutons principaux, appels à l'action)
+ *   vert   #006233  → la navigation, les liens, les états actifs
+ *
+ * Les surfaces restent claires et chaudes — un sable très pâle plutôt qu'un
+ * gris bleuté — pour que les deux couleurs vives ressortent sans saturer
+ * l'écran. Aucun aplat rouge ou vert en grande surface : ce sont des accents.
+ */
+
+@theme {
+  /* — surfaces chaudes — */
+  --color-fond: #f7f5f1;
+  --color-fond-creux: #efebe4;
+  --color-surface: #ffffff;
+
+  /* — encres chaudes — */
+  --color-encre: #1c1917;
+  --color-encre-2: #57534e;
+  --color-encre-3: #8b847d;
+
+  --color-trait: #e8e2d9;
+  --color-trait-fort: #cfc6b8;
+
+  /* — vert du drapeau : navigation, liens, états actifs — */
+  --color-accent: #006233;
+  --color-accent-vif: #07793f;
+  --color-accent-pale: #e6f0ea;
+
+  /* — rouge du drapeau : action — */
+  --color-rouge: #c1272d;
+  --color-rouge-vif: #d8323a;
+  --color-rouge-sombre: #8e1b20;
+  --color-rouge-pale: #fbeaea;
+
+  /* — or : accents discrets — */
+  --color-or: #b8860b;
+  --color-or-pale: #f7efdc;
+
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', monospace;
+}
+
+@layer base {
+  body {
+    margin: 0;
+    background: var(--color-fond);
+    color: var(--color-encre);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    margin: 0;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  /* Tailwind v4 ne met plus `cursor: pointer` sur les boutons : sans cette
+     règle, tout élément cliquable garde la flèche et paraît inerte. */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  a[href],
+  select,
+  summary {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+
+  /* Chrome dessine un rectangle noir autour de la bounding box d'un <path>
+     focalisé. Le contour renforcé de la région sert d'indicateur au clavier. */
+  svg [tabindex]:focus {
+    outline: none;
+  }
+}
+
+/**
+ * Bouton principal en relief.
+ *
+ * Le relief vient d'une ombre portée dure sous le bouton — pas d'un dégradé
+ * diffus. Au survol il se soulève, au clic il s'enfonce exactement de la
+ * hauteur de son ombre : le doigt « appuie » réellement sur quelque chose.
+ */
+.bouton-relief {
+  background-image: linear-gradient(180deg, var(--color-rouge-vif), var(--color-rouge));
+  box-shadow:
+    0 6px 0 var(--color-rouge-sombre),
+    0 14px 28px -8px rgba(193, 39, 45, 0.45);
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease;
+}
+.bouton-relief:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 8px 0 var(--color-rouge-sombre),
+    0 20px 34px -8px rgba(193, 39, 45, 0.5);
+}
+.bouton-relief:active {
+  transform: translateY(6px);
+  box-shadow:
+    0 0 0 var(--color-rouge-sombre),
+    0 6px 14px -6px rgba(193, 39, 45, 0.45);
+}
+
+/**
+ * États de survol, définis une fois pour toutes.
+ * Un survol doit se voir : déplacement, ombre et couleur changent ensemble.
+ */
+.btn-primaire {
+  background-color: var(--color-rouge);
+  color: #fff;
+  transition:
+    background-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+.btn-primaire:hover {
+  background-color: var(--color-rouge-vif);
+  box-shadow: 0 6px 16px -6px rgba(193, 39, 45, 0.6);
+  transform: translateY(-1px);
+}
+.btn-primaire:active {
+  transform: translateY(0);
+  box-shadow: none;
+}
+
+.btn-secondaire {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-trait);
+  color: var(--color-encre-2);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.btn-secondaire:hover {
+  background-color: var(--color-accent-pale);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  box-shadow: 0 2px 8px -4px rgba(0, 98, 51, 0.5);
+}
+
+/* Carte réagissant au survol sans bouger la mise en page. */
+.carte-interactive {
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.carte-interactive:hover {
+  border-color: var(--color-trait-fort);
+  box-shadow: 0 4px 14px -6px rgba(28, 25, 23, 0.18);
+}
+
+/* Filet décoratif vert/or, rappel discret du drapeau. */
+.filet-maroc {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-rouge) 0%,
+    var(--color-rouge) 42%,
+    var(--color-or) 50%,
+    var(--color-accent) 58%,
+    var(--color-accent) 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+  .bouton-relief:hover,
+  .bouton-relief:active,
+  .btn-primaire:hover,
+  .btn-primaire:active {
+    transform: none;
+  }
+}

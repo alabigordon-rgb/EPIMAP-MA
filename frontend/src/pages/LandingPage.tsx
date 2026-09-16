@@ -1,0 +1,292 @@
+import { Link } from 'react-router-dom'
+import { ArrowRight, ExternalLink, Play } from 'lucide-react'
+import PuzzleMapMorocco, { type GeoRegions } from '../components/PuzzleMapMorocco'
+import Etoile from '../components/Etoile'
+import { useSimulation } from '../state/useSimulation'
+import { REGIONS } from '../data/regionsMeta'
+import { compact } from '../utils/format'
+
+const ARTICLE_URL = 'https://www.aimspress.com/article/doi/10.3934/mbe.2024193'
+
+/** Chiffre réel du modèle chargé — jamais une valeur écrite en dur. */
+function Chiffre({ valeur, label }: { valeur: string; label: string }) {
+  return (
+    <div>
+      <div className="text-[28px] leading-none font-semibold tracking-tight">{valeur}</div>
+      <div className="mt-1.5 text-[13.5px] text-encre-2">{label}</div>
+    </div>
+  )
+}
+
+function Etape({
+  numero,
+  titre,
+  texte,
+  detail,
+}: {
+  numero: string
+  titre: string
+  texte: string
+  detail?: React.ReactNode
+}) {
+  return (
+    <li className="carte-interactive rounded-xl border border-trait bg-surface p-6">
+      {/* La numérotation est légitime ici : c'est une vraie séquence. */}
+      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-rouge-pale font-mono text-[14px] font-semibold text-rouge">
+        {numero}
+      </div>
+      <h3 className="mt-4 text-[17.5px] font-semibold tracking-tight">{titre}</h3>
+      <p className="mt-2 text-[14.5px] leading-relaxed text-encre-2">{texte}</p>
+      {detail && <div className="mt-4">{detail}</div>}
+    </li>
+  )
+}
+
+export default function LandingPage({ geo }: { geo: GeoRegions }) {
+  const { metadonnees } = useSimulation()
+
+  const population = metadonnees ? compact(metadonnees.population_total) : '36,9 M'
+  const nbClasses = metadonnees ? String(metadonnees.age_labels.length) : '16'
+  const nbJeux = metadonnees ? String(metadonnees.contact_sets.length) : '5'
+  const groupes = metadonnees?.input_groups ?? []
+
+  return (
+    <div className="flex min-h-screen flex-col bg-fond text-encre">
+      {/* Filet et barre solidaires : rendre seul l'en-tête collant ferait
+          disparaître le filet au défilement. */}
+      <div className="sticky top-0 z-40">
+        <div className="filet-maroc h-1 w-full" />
+
+        {/* ── BARRE ─────────────────────────────────────────── */}
+        <header className="border-b border-trait bg-surface">
+          <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-4 px-5 sm:px-8">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-rouge text-[15.5px] font-bold text-white">
+                E
+              </span>
+              <div className="leading-none">
+                <div className="text-[16.5px] font-semibold tracking-tight">
+                  EPIMAP<span className="text-accent">·</span>MA
+                </div>
+                <div className="mt-0.5 font-mono text-[11px] tracking-wide text-encre-3">
+                  Modélisation épidémique
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-4">
+              <a
+                href={ARTICLE_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="group hidden items-center gap-1.5 text-[14px] text-encre-2 transition-colors hover:text-accent sm:inline-flex"
+              >
+                Article MBE 2024
+                <ExternalLink size={12} className="text-encre-3 group-hover:text-accent" />
+              </a>
+
+              <Link
+                to="/connexion"
+                className="btn-primaire inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-[14.5px] font-medium"
+              >
+                <Play size={13} /> Simuler
+              </Link>
+            </div>
+          </div>
+        </header>
+      </div>
+
+      <main className="flex-1">
+        {/* ── THÈSE + CARTE ──────────────────────────────────
+            La carte n'est plus un ornement centré : elle occupe la moitié de
+            l'ouverture et porte les données réelles des 12 régions au survol. */}
+        <section className="mx-auto max-w-[1400px] px-5 py-12 sm:px-8 lg:py-16">
+          <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+            <div>
+              <span className="inline-flex items-center gap-2 rounded-full border border-trait bg-surface px-3 py-1.5 font-mono text-[12px] tracking-wide text-encre-2">
+                <Etoile className="h-3.5 w-3.5 text-accent" />
+                Lamghari et al., Math. Biosci. Eng. 2024
+              </span>
+
+              <h1 className="mt-6 text-[36px] leading-[1.1] font-semibold tracking-tight sm:text-[46px]">
+                Rejouer les simulations
+                <br />à l'origine des <span className="text-rouge">résultats publiés</span>
+              </h1>
+
+              <p className="mt-5 max-w-lg text-[16.5px] leading-relaxed text-encre-2">
+                EPIMAP·MA met en ligne les travaux de modélisation épidémique appliqués à la
+                population marocaine. Vous réglez les paramètres, le modèle tourne, et vous lisez
+                les indicateurs de l'article — recalculés, pas recopiés.
+              </p>
+
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <Link
+                  to="/connexion"
+                  className="bouton-relief inline-flex items-center gap-2.5 rounded-xl px-6 py-3.5 text-[16px] font-semibold text-white"
+                >
+                  <Play size={17} /> Simuler
+                </Link>
+                <a
+                  href="#fonctionnement"
+                  className="btn-secondaire inline-flex items-center gap-1.5 rounded-xl px-5 py-3.5 text-[15px]"
+                >
+                  Comment ça marche <ArrowRight size={15} />
+                </a>
+              </div>
+
+              {/* Chiffres réels du modèle chargé */}
+              <dl className="mt-10 grid grid-cols-2 gap-x-8 gap-y-6 border-t border-trait pt-7 sm:grid-cols-4">
+                <Chiffre valeur={population} label="habitants modélisés" />
+                <Chiffre valeur={nbClasses} label="classes d'âge" />
+                <Chiffre valeur={nbJeux} label="jeux de matrices" />
+                <Chiffre valeur={String(REGIONS.length)} label="régions couvertes" />
+              </dl>
+            </div>
+
+            <div className="lg:pl-4">
+              <PuzzleMapMorocco geo={geo} />
+            </div>
+          </div>
+        </section>
+
+        {/* ── LE PARCOURS, MONTRÉ ────────────────────────────── */}
+        <section id="fonctionnement" className="border-t border-trait bg-surface/60">
+          <div className="mx-auto max-w-[1400px] px-5 py-14 sm:px-8">
+            <h2 className="text-[24px] font-semibold tracking-tight">
+              Trois écrans, d'un bout à l'autre
+            </h2>
+            <p className="mt-2 max-w-2xl text-[15px] text-encre-2">
+              Rien à installer, rien à programmer. Le moteur scientifique tourne côté serveur ; vous
+              ne manipulez que ses entrées et ses sorties.
+            </p>
+
+            <ol className="mt-8 grid gap-4 lg:grid-cols-3">
+              <Etape
+                numero="1"
+                titre="Choisir la portée"
+                texte="Nationale, sur les 16 classes d'âge de la population marocaine. L'échelle régionale arrive avec son modèle."
+              />
+              <Etape
+                numero="2"
+                titre="Régler les paramètres"
+                texte="Les valeurs de l'article sont pré-remplies. Vous ne changez que ce que vous voulez éprouver."
+                detail={
+                  groupes.length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {groupes.map((g) => (
+                        <span
+                          key={g.id}
+                          className="rounded-md border border-trait bg-fond px-2 py-1 font-mono text-[11.5px] text-encre-2"
+                        >
+                          {g.label}
+                        </span>
+                      ))}
+                    </div>
+                  ) : null
+                }
+              />
+              <Etape
+                numero="3"
+                titre="Lire les indicateurs"
+                texte="Pic infectieux, incidence, taux d'attaque, risque des 65 ans et plus, matrice de contacts. Chaque chiffre indique d'où il vient."
+                detail={
+                  <div className="flex flex-wrap gap-1.5">
+                    <span className="rounded bg-accent-pale px-2 py-1 font-mono text-[11.5px] text-accent">
+                      simulé
+                    </span>
+                    <span className="rounded bg-or-pale px-2 py-1 font-mono text-[11.5px] text-or">
+                      dérivé
+                    </span>
+                  </div>
+                }
+              />
+            </ol>
+          </div>
+        </section>
+
+        {/* ── CE QUI TOURNE RÉELLEMENT ───────────────────────── */}
+        <section className="mx-auto max-w-[1400px] px-5 py-14 sm:px-8">
+          <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:gap-16">
+            <div>
+              <h2 className="text-[24px] font-semibold tracking-tight">
+                Des contacts mesurés, pas supposés
+              </h2>
+              <p className="mt-3 max-w-2xl text-[15.5px] leading-relaxed text-encre-2">
+                La plupart des modèles résument la contagion à un coefficient unique, qui suppose
+                que tout le monde a la même chance de croiser tout le monde. Un enfant de huit ans
+                et un retraité de soixante-dix ans ne fréquentent ni les mêmes lieux ni les mêmes
+                personnes.
+              </p>
+              <p className="mt-3 max-w-2xl text-[15.5px] leading-relaxed text-encre-2">
+                Le modèle déployé ici repose sur des <strong>matrices de contacts</strong> : qui
+                croise qui, à quel âge, dans quel lieu d'activité. Une mesure sanitaire n'y est plus
+                « réduire la transmission de 20 % », mais une opération précise sur la matrice —
+                fermer les écoles annule le bloc scolaire.
+              </p>
+
+              <a
+                href={ARTICLE_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="group mt-6 inline-flex items-center gap-2 text-[14.5px] font-medium text-accent hover:text-accent-vif"
+              >
+                Lire l'article source
+                <ExternalLink
+                  size={14}
+                  className="transition-transform group-hover:translate-x-0.5"
+                />
+              </a>
+            </div>
+
+            <aside className="rounded-xl border border-trait bg-surface p-6">
+              <div className="font-mono text-[11.5px] tracking-[0.12em] text-encre-3 uppercase">
+                Modèle déployé
+              </div>
+              <h3 className="mt-3 text-[16.5px] leading-snug font-semibold">
+                Modeling the impact of distancing measures on infectious disease spread
+              </h3>
+              <p className="mt-2 text-[14px] text-encre-2">
+                Lamghari A., Kanté D.S.I., Jebrane A., Hakim A.
+              </p>
+              <dl className="mt-5 space-y-2.5 border-t border-trait pt-4 text-[14px]">
+                {[
+                  ['Revue', 'Math. Biosci. Eng. 21(3)'],
+                  ['Année', '2024'],
+                  ['Compartiments', 'S · E · I · R'],
+                  ['DOI', '10.3934/mbe.2024193'],
+                ].map(([cle, val]) => (
+                  <div key={cle} className="flex justify-between gap-4">
+                    <dt className="text-encre-3">{cle}</dt>
+                    <dd className="text-right font-medium">{val}</dd>
+                  </div>
+                ))}
+              </dl>
+            </aside>
+          </div>
+        </section>
+      </main>
+
+      {/* ── PIED ───────────────────────────────────────────── */}
+      <footer className="border-t border-trait bg-surface">
+        <div className="mx-auto max-w-[1400px] px-5 py-8 sm:px-8">
+          <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
+            <p className="text-[13px] text-encre-3">
+              Démographie : RGPH, Haut-Commissariat au Plan · Découpage administratif en 12 régions
+              (2015)
+            </p>
+            <Link
+              to="/connexion"
+              className="btn-primaire inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-[14px] font-medium"
+            >
+              <Play size={13} /> Simuler
+            </Link>
+          </div>
+          <p className="mt-4 border-t border-trait pt-4 text-[12.5px] leading-relaxed text-encre-3">
+            Les courbes et indicateurs affichés sont des sorties de modèle. Ils ne constituent ni
+            des données de surveillance observées, ni une prévision.
+          </p>
+        </div>
+      </footer>
+    </div>
+  )
+}

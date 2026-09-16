@@ -1,0 +1,7 @@
+dist/
+node_modules/
+# GeoJSON des régions : fichier de données, reformater ne sert à rien
+src/data/regions.json
+
+# Configuration TypeScript : contient des commentaires, laissée telle quelle
+tsconfig*.json
