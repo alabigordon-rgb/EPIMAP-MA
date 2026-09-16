@@ -3,10 +3,12 @@ from __future__ import annotations
 from collections.abc import Iterator
 from pathlib import Path
 
+from alembic import command
+from alembic.config import Config
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
-from app.config import DATABASE_URL
+from app.config import DATABASE_URL, REPO_ROOT
 
 
 class Base(DeclarativeBase):
@@ -31,23 +33,28 @@ engine = create_engine(
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 
-def init_database() -> None:
-    """Create the database file (SQLite) and the tables if they are missing.
+def run_migrations() -> None:
+    """Amener la base au dernier schéma connu.
 
-    ``create_all`` is enough while the schema only grows. A migration tool
-    (Alembic) becomes necessary the first time an existing column changes.
+    Remplace un ``create_all``, qui ne crée que les tables absentes et ignore
+    silencieusement toute colonne ajoutée depuis : le jour où le modèle change,
+    l'erreur ne sort qu'à l'exécution, sur une base qui contient déjà des
+    données.
+
+    L'appel est fait au démarrage de l'application (voir le ``lifespan`` de
+    ``app.main``) et par le conteneur avant de lancer le serveur. Avec plusieurs
+    répliques, il faudrait le sortir dans une étape de déploiement à part, pour
+    qu'une seule migration s'exécute à la fois.
     """
-    prefix = "sqlite:///"
-    if DATABASE_URL.startswith(prefix):
-        fichier = DATABASE_URL[len(prefix) :]
+    prefixe = "sqlite:///"
+    if DATABASE_URL.startswith(prefixe):
+        fichier = DATABASE_URL[len(prefixe) :]
         if fichier and fichier != ":memory:":
             Path(fichier).parent.mkdir(parents=True, exist_ok=True)
 
-    # Importing the modules registers their tables on ``Base.metadata``.
-    from app.auth import models as _auth_models  # noqa: F401
-    from app.simulations import models as _simulation_models  # noqa: F401
-
-    Base.metadata.create_all(engine)
+    config = Config(str(REPO_ROOT / "alembic.ini"))
+    config.set_main_option("script_location", str(REPO_ROOT / "migrations"))
+    command.upgrade(config, "head")
 
 
 def get_session() -> Iterator[Session]:

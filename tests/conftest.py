@@ -20,7 +20,13 @@ os.environ["EPIMAP_SECRET_KEY"] = "clef-de-test-non-secrete-mais-assez-longue"
 import pytest
 from fastapi.testclient import TestClient
 
+from app.db import run_migrations
 from app.main import app
+
+# Le schéma est monté par les migrations et non par un create_all : la suite
+# vérifie ainsi à chaque exécution que les migrations produisent bien la base
+# sur laquelle l'application est écrite.
+run_migrations()
 
 
 @pytest.fixture(scope="session")

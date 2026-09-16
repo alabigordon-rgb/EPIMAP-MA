@@ -6,6 +6,7 @@ scipy>=1.10
 
 # Comptes et sessions
 sqlalchemy>=2.0
+alembic>=1.14
 argon2-cffi>=23.1
 pyjwt>=2.9
 # Pilote PostgreSQL, utilisé par la pile Docker. Sans lui, EPIMAP_DB_URL

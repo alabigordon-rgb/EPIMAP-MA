@@ -55,7 +55,7 @@ export EPIMAP_SECRET_KEY=$(python -c "import secrets; print(secrets.token_urlsaf
 ```
 
 Sans `EPIMAP_DB_URL`, les données vont dans `data/epimap.db` (SQLite) : rien
-à installer. Sur Windows / PowerShell, utiliser `.\.venv\Scripts\python.exe`
+à installer. Le schéma est monté par les migrations au démarrage. Sur Windows / PowerShell, utiliser `.\.venv\Scripts\python.exe`
 plutôt que d'activer l'environnement, ce qui évite les problèmes de politique
 d'exécution.
 
@@ -95,6 +95,48 @@ de développement n'est utile que pour travailler sur l'interface.
 Les adresses réservées sont exclues explicitement du repli : sans cela,
 `/api/v1/inexistant` répondrait `200 text/html` au lieu d'un `404` JSON, et un
 client croirait l'endpoint présent.
+
+## Migrations de schéma
+
+Le schéma de la base est décrit par des migrations Alembic, dans `migrations/`.
+L'application les applique au démarrage, avant d'accepter la première requête ;
+il n'y a donc rien à lancer à la main en usage normal.
+
+Un `create_all` ne suffisait pas : il crée les tables absentes et **ignore
+silencieusement** toute colonne ajoutée depuis. Le jour où un modèle change,
+l'erreur ne sort qu'à l'exécution, sur une base qui contient déjà des données.
+
+### Faire évoluer le schéma
+
+Après avoir modifié un modèle :
+
+```bash
+.venv/bin/alembic revision --autogenerate -m "ce qui change"
+```
+
+Relire le fichier produit — l'autogénération propose, elle ne décide pas — puis
+redémarrer l'application, qui l'appliquera.
+
+Deux tests veillent sur l'ensemble : l'un vérifie qu'aucune dérive ne subsiste
+entre les modèles et la base, l'autre que le schéma vient bien des migrations.
+Une colonne ajoutée sans migration fait échouer la suite, pas la production.
+
+SQLite ne sait pas modifier une colonne existante ; le mode « batch » est activé
+pour lui, ce qui recrée la table et recopie les données. Sans cela, une migration
+passerait en PostgreSQL et échouerait en développement.
+
+### Reprendre une base antérieure aux migrations
+
+Une base créée avant Alembic porte déjà les tables mais pas le marqueur de
+version : la première migration essaie de les recréer et échoue. Il faut lui dire
+qu'elle est déjà à jour, une seule fois :
+
+```bash
+docker compose run --rm --entrypoint alembic api stamp head
+```
+
+Sans Docker : `.venv/bin/alembic stamp head`. Aucune donnée n'est touchée —
+la commande n'écrit que le numéro de version.
 
 ## Historique des simulations
 

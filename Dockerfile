@@ -27,6 +27,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app/ ./app/
 COPY model/ ./model/
 COPY tools/ ./tools/
+# Les migrations font partie de l'application : c'est le lifespan qui les
+# applique au démarrage, avant la première requête.
+COPY alembic.ini ./
+COPY migrations/ ./migrations/
 COPY --from=interface /build/dist ./frontend/dist
 
 # L'application n'a rien à écrire dans son propre code. Le dossier data/ n'est

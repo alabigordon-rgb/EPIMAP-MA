@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -9,23 +10,34 @@ from fastapi.staticfiles import StaticFiles
 from app.api.routes_national import router as national_router
 from app.api.routes_regional import router as regional_router
 from app.auth.routes import router as auth_router
-from app.db import init_database
+from app.db import run_migrations
 from app.simulations.routes import router as simulations_router
 
 BASE_DIR = Path(__file__).resolve().parent
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Amener la base à jour avant d'accepter la première requête.
+
+    Au démarrage plutôt qu'à l'import : importer un module ne doit pas toucher
+    une base de données, ne serait-ce que pour qu'un outil puisse lire l'appli
+    sans la faire migrer.
+    """
+    run_migrations()
+    yield
+
 
 app = FastAPI(
     title="EPIMAP-MA API",
     version="0.2.0",
     description="API du simulateur EPIMAP·MA, isolée du moteur scientifique.",
+    lifespan=lifespan,
 )
 app.include_router(national_router)
 app.include_router(regional_router)
 app.include_router(auth_router)
 app.include_router(simulations_router)
-
-# Accounts live in their own SQLite file, created on first start.
-init_database()
 
 
 @app.get("/health")
