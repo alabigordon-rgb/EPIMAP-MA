@@ -1,32 +1,56 @@
 import { fileURLToPath, URL } from 'node:url'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
+import type { ProxyOptions } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-// En développement, le frontend tourne sur 5173 et parle au FastAPI de 8000.
-// Le proxy évite toute configuration CORS côté backend.
-const BACKEND = 'http://127.0.0.1:8000'
+// Le port de l'API est décidé à la racine du dépôt, par EPIMAP_PORT du .env
+// que lit aussi docker-compose. Le relire ici évite d'avoir deux vérités : la
+// pile qui publie sur un port et le proxy qui en interroge un autre.
+const RACINE = fileURLToPath(new URL('..', import.meta.url))
 
-export default defineConfig(({ command }) => ({
-  plugins: [react(), tailwindcss()],
-  resolve: {
-    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
-  },
-  server: {
-    port: 5173,
-    proxy: {
-      '/api': { target: BACKEND, changeOrigin: true },
-      '/health': { target: BACKEND, changeOrigin: true },
+/**
+ * Un proxy qui n'atteint pas sa cible répond 502 sans rien expliquer. Le
+ * terminal dit au moins vers où il tapait, ce qui est la seule information
+ * utile quand la pile Docker publie sur un autre port.
+ */
+const expliquerLesPannes: NonNullable<ProxyOptions['configure']> = (proxy) => {
+  proxy.on('error', (err) => {
+    console.error(
+      `\n  ⚠ API injoignable — ${err.message}` +
+        `\n    Vérifiez que le backend tourne sur le port attendu (EPIMAP_PORT du .env),` +
+        `\n    ou forcez la cible :  EPIMAP_API=http://127.0.0.1:8090 npm run dev\n`,
+    )
+  })
+}
+
+export default defineConfig(({ command, mode }) => {
+  // Le préfixe restreint la lecture aux variables EPIMAP_ : le mot de passe de
+  // la base, qui vit dans le même fichier, n'est jamais chargé.
+  const env = loadEnv(mode, RACINE, 'EPIMAP_')
+  const backend = process.env.EPIMAP_API ?? `http://127.0.0.1:${env.EPIMAP_PORT || '8000'}`
+
+  return {
+    plugins: [react(), tailwindcss()],
+    resolve: {
+      alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },
-  },
-  build: {
-    // Le build est servi par FastAPI sous /app/ (voir app/main.py).
-    outDir: 'dist',
-    emptyOutDir: true,
-  },
-  // En développement, l'application est seule sur son serveur : elle s'ouvre
-  // donc à la racine de http://localhost:5173. Au build, elle est servie par
-  // FastAPI sous /app/, « / » restant occupé par la page Jinja historique.
-  // `basename` du routeur et le motif de fond suivent via import.meta.env.BASE_URL.
-  base: command === 'build' ? '/app/' : '/',
-}))
+    server: {
+      port: 5173,
+      proxy: {
+        '/api': { target: backend, changeOrigin: true, configure: expliquerLesPannes },
+        '/health': { target: backend, changeOrigin: true, configure: expliquerLesPannes },
+      },
+    },
+    build: {
+      // Le build est servi par FastAPI sous /app/ (voir app/main.py).
+      outDir: 'dist',
+      emptyOutDir: true,
+    },
+    // En développement, l'application est seule sur son serveur : elle s'ouvre
+    // donc à la racine de http://localhost:5173. Au build, elle est servie par
+    // FastAPI sous /app/, « / » restant occupé par la page Jinja historique.
+    // `basename` du routeur et le motif de fond suivent via import.meta.env.BASE_URL.
+    base: command === 'build' ? '/app/' : '/',
+  }
+})

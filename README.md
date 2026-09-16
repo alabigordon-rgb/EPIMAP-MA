@@ -64,10 +64,24 @@ cd frontend && npm install && npm run dev
 ```
 
 L'interface est alors sur `http://localhost:5173` — à la racine, puisqu'elle
-est seule sur ce serveur. Les appels `/api` sont relayés vers le FastAPI du
-port 8000. Une fois construite, elle est servie par FastAPI sous `/app/`, `/`
-restant occupé par la page Jinja d'origine ; `base` de `vite.config.ts` et le
-`basename` du routeur suivent automatiquement.
+est seule sur ce serveur. Une fois construite, elle est servie par FastAPI
+sous `/app/`, `/` restant occupé par la page Jinja d'origine ; `base` de
+`vite.config.ts` et le `basename` du routeur suivent automatiquement.
+
+Les appels `/api` sont relayés vers le backend, que celui-ci tourne en local
+ou dans le conteneur : le proxy lit `EPIMAP_PORT` du même `.env` que
+`docker-compose`, il n'y a donc pas deux ports à tenir d'accord. Pour viser
+ailleurs ponctuellement :
+
+```bash
+EPIMAP_API=http://127.0.0.1:8090 npm run dev
+```
+
+**Deux façons de voir l'interface, à ne pas confondre.** L'image Docker
+contient déjà le frontend construit, servi sur `http://localhost:8000/app/` :
+c'est ce que verra un utilisateur. `npm run dev` sert la version rechargée à
+chaud sur `http://localhost:5173`, en s'appuyant sur la même API. Lancer le
+serveur de développement n'est utile que pour travailler sur l'interface.
 
 ## Historique des simulations
 
