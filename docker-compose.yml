@@ -29,7 +29,6 @@ services:
       EPIMAP_DB_URL: postgresql+psycopg://epimap:${POSTGRES_PASSWORD}@base:5432/epimap
       EPIMAP_SECRET_KEY: ${EPIMAP_SECRET_KEY:?Générez-la - voir .env.example}
       EPIMAP_TOKEN_HOURS: ${EPIMAP_TOKEN_HOURS:-12}
-      EPIMAP_REQUIRE_AUTH: ${EPIMAP_REQUIRE_AUTH:-1}
     ports:
       - '${EPIMAP_PORT:-8000}:8000'
     depends_on:

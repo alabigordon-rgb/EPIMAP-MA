@@ -1,16 +1,13 @@
 from __future__ import annotations
 
-import logging
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
 
 from app.api.routes_national import router as national_router
 from app.api.routes_regional import router as regional_router
-from app.config import REQUIRE_AUTH
 from app.db import init_database
 from app.auth.routes import router as auth_router
 from app.simulations.routes import router as simulations_router
@@ -27,34 +24,14 @@ app.include_router(national_router)
 app.include_router(regional_router)
 app.include_router(auth_router)
 app.include_router(simulations_router)
-app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
-templates = Jinja2Templates(directory=BASE_DIR / "templates")
 
 # Accounts live in their own SQLite file, created on first start.
 init_database()
-
-if not REQUIRE_AUTH:
-    logging.getLogger("epimap.auth").warning(
-        "EPIMAP_REQUIRE_AUTH=0 : le endpoint de simulation accepte les appels "
-        "anonymes. Mode de transition pour la page Jinja, pas pour un déploiement."
-    )
 
 
 @app.get("/health")
 def health():
     return {"status": "ok"}
-
-
-# La page Jinja d'origine garde une adresse à elle. Elle précède l'interface
-# React et n'a pas à disparaître pour autant ; elle cesse simplement d'occuper
-# la racine, qui revient à l'application.
-@app.get("/jinja", response_class=HTMLResponse)
-def national_page(request: Request):
-    return templates.TemplateResponse(
-        request=request,
-        name="national.html",
-        context={"active_page": "national"},
-    )
 
 
 # ── Interface React, servie à la racine ──────────────────────────────────────
@@ -63,8 +40,8 @@ FRONTEND_DIST = BASE_DIR.parent / "frontend" / "dist"
 #: Chemins qui ne doivent jamais recevoir index.html en repli. Un client d'API
 #: qui reçoit 200 text/html au lieu d'un 404 JSON croit que l'endpoint existe,
 #: et l'erreur ressort beaucoup plus loin.
-RESERVED_PREFIXES = ("api/", "static/")
-RESERVED_PATHS = {"health", "jinja", "docs", "redoc", "openapi.json"}
+RESERVED_PREFIXES = ("api/",)
+RESERVED_PATHS = {"health", "docs", "redoc", "openapi.json"}
 
 
 def _is_reserved(path: str) -> bool:
@@ -113,7 +90,6 @@ else:
             "puis <a href='http://localhost:5173'>localhost:5173</a></li>"
             "<li>Build complet : <code>cd frontend &amp;&amp; npm run build</code>, "
             "puis relancer l'API</li>"
-            "<li>Page Jinja d'origine : <a href='/jinja'>/jinja</a></li>"
             "</ul>",
             status_code=503,
         )

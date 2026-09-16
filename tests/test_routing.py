@@ -1,9 +1,9 @@
 """Qui sert quoi, à quelle adresse.
 
-L'interface React occupe la racine ; la page Jinja d'origine a son adresse à
-elle. Le repli de l'application sur index.html ne doit jamais déborder sur
-l'API : un client qui reçoit 200 text/html au lieu d'un 404 JSON croit que
-l'endpoint existe, et l'erreur ressort beaucoup plus loin.
+L'interface occupe la racine et récupère toute adresse inconnue. Ce repli ne
+doit jamais déborder sur l'API : un client qui reçoit 200 text/html au lieu
+d'un 404 JSON croit que l'endpoint existe, et l'erreur ressort beaucoup plus
+loin.
 """
 
 from __future__ import annotations
@@ -69,16 +69,8 @@ def test_an_unknown_api_path_is_a_404_not_a_page(client: TestClient):
     assert "text/html" not in response.headers.get("content-type", "")
 
 
-def test_the_jinja_page_keeps_its_own_address(client: TestClient):
-    response = client.get("/jinja")
-    assert response.status_code == 200
-    assert response.headers["content-type"].startswith("text/html")
-    # Sa feuille de style est servie par le montage /static, distinct du build.
-    assert "/static/css/app.css" in response.text
-
-
 def test_the_reserved_paths_still_answer(client: TestClient):
+    """Le repli ne doit pas avoir avalé ce que d'autres routes servent."""
     assert client.get("/health").json() == {"status": "ok"}
     assert client.get("/docs").status_code == 200
     assert client.get("/openapi.json").status_code == 200
-    assert client.get("/static/js/national.js").status_code == 200

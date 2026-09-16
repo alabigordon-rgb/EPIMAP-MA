@@ -64,26 +64,8 @@ def _read_token_ttl_hours() -> float:
     return hours if hours > 0 else 12.0
 
 
-def _read_require_auth() -> bool:
-    """Whether the protected endpoints actually reject anonymous callers.
-
-    Transition switch. The Jinja page still served at ``/`` predates accounts
-    and calls ``/api/v1/national/simulate`` anonymously; setting
-    ``EPIMAP_REQUIRE_AUTH=0`` keeps it working while the React interface is
-    being rolled out. Enforcement is the default -- opting out has to be a
-    deliberate act, and it is logged at startup.
-    """
-    return os.environ.get("EPIMAP_REQUIRE_AUTH", "1").strip().lower() not in {
-        "0",
-        "false",
-        "no",
-        "off",
-    }
-
-
 SECRET_KEY = _read_secret_key()
 TOKEN_TTL_HOURS = _read_token_ttl_hours()
-REQUIRE_AUTH = _read_require_auth()
 
 #: A single SQLite file, kept out of version control. Point ``EPIMAP_DB_URL`` at
 #: PostgreSQL the day several processes need to share the accounts.

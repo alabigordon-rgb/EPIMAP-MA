@@ -1,6 +1,8 @@
-# EPIMAP·MA — Vue nationale (POC v0.2)
+# EPIMAP·MA — simulateur épidémique (v0.2)
 
-POC autonome de la page **Vue nationale** d'EPIMAP·MA. Le frontend reste volontairement léger (Jinja2 + HTML/CSS/JS) et le calcul scientifique est isolé derrière une API FastAPI.
+Simulateur SEIR structuré par âge pour le Maroc, aux échelles nationale et
+régionale. L'interface est une application React ; le calcul scientifique reste
+isolé derrière une API FastAPI, et n'est jamais importé par l'interface.
 
 ## Architecture
 
@@ -8,19 +10,19 @@ POC autonome de la page **Vue nationale** d'EPIMAP·MA. Le frontend reste volont
 Navigateur
    │
    ▼
-Interface React (/)  ·  page Jinja d'origine (/jinja)
+Interface React  —  servie à la racine
    │ JSON
    ▼
 FastAPI — /api/v1/...
    │
    ▼
-app/services/model_adapter.py
+app/services/  model_adapter · regional_adapter · indicators
    │
    ▼
-model/seir16_morocco.py
+model/  seir16_morocco (national) · seir_regional (12 régions)
 ```
 
-Cette séparation est intentionnelle : les autres membres de l'équipe peuvent ajouter **Analyse régionale**, **Simulations**, **PINN** ou **Alertes terrain** sans modifier le moteur de la Vue nationale.
+Cette séparation est intentionnelle : les autres membres de l'équipe peuvent ajouter **PINN** ou **Alertes terrain** sans modifier le moteur de simulation, en dépendant de contrats API plutôt que du code du modèle.
 
 ## Démarrage avec Docker
 
@@ -87,14 +89,12 @@ de développement n'est utile que pour travailler sur l'interface.
 | Adresse | Sert |
 | --- | --- |
 | `/` et toute route inconnue | l'interface React |
-| `/jinja` | la page Jinja d'origine, conservée |
 | `/api/v1/…`, `/health`, `/docs` | l'API |
 | `/assets/…` | les fichiers du build React |
-| `/static/…` | les fichiers de la page Jinja |
 
-La page Jinja n'occupe plus la racine mais n'a pas disparu. Son lien de
-titre pointe toujours vers `/`, qui mène désormais à l'interface React : c'est
-le sens de la transition, et son fichier n'a pas été modifié.
+Les adresses réservées sont exclues explicitement du repli : sans cela,
+`/api/v1/inexistant` répondrait `200 text/html` au lieu d'un `404` JSON, et un
+client croirait l'endpoint présent.
 
 ## Historique des simulations
 
@@ -267,14 +267,6 @@ Aucune clef par défaut n'est codée dans les sources : une constante partagée
 dans le dépôt permettrait à quiconque de forger un jeton valide. Sans la
 variable, une clef aléatoire est tirée à chaque démarrage et toutes les sessions
 sont perdues au redémarrage — un symptôme visible plutôt qu'un trou silencieux.
-
-### Cohabitation avec la page Jinja
-
-La page servie sur `/` est antérieure aux comptes et appelle
-`/api/v1/national/simulate` anonymement : elle reçoit désormais un 401. Le temps
-de la transition vers l'interface React, `EPIMAP_REQUIRE_AUTH=0` lui rend son
-fonctionnement. L'application enforce par défaut et journalise un avertissement
-quand la protection est désactivée.
 
 ## Échelle régionale
 

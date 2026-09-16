@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import protected
+from app.auth.dependencies import current_user
 from app.auth.models import User
 from app.db import get_session
 from app.schemas import NationalSimulationRequest
@@ -37,7 +37,7 @@ def get_contact_matrix(
 @router.post("/national/simulate")
 def simulate_national(
     payload: NationalSimulationRequest,
-    user: User | None = Depends(protected),
+    user: User = Depends(current_user),
     session: Session = Depends(get_session),
 ):
     """Run a national simulation and keep it.
@@ -45,10 +45,6 @@ def simulate_national(
     Requires an account: it is the call that costs CPU and the one whose
     results belong to someone. ``/model/metadata`` and ``/contacts`` stay
     public -- they are reference data, and the public landing page reads them.
-
-    ``user`` is ``None`` only in the transition mode that still lets the old
-    Jinja page through; there is nobody to file the run under, so it is not
-    stored.
     """
     try:
         result = run_national_simulation(payload)
@@ -57,9 +53,6 @@ def simulate_national(
     except RuntimeError as exc:
         raise HTTPException(status_code=500, detail=f"Simulation failed: {exc}") from exc
 
-    if user is not None:
-        enregistree = historique.record(
-            session, user, "national", payload.model_dump(), result
-        )
-        result["simulation_id"] = enregistree.id
+    enregistree = historique.record(session, user, "national", payload.model_dump(), result)
+    result["simulation_id"] = enregistree.id
     return result
