@@ -1,7 +1,9 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
+from app.auth.dependencies import protected
+from app.auth.models import User
 from app.schemas import NationalSimulationRequest
 from app.services.model_adapter import (
     contact_matrix_payload,
@@ -30,7 +32,17 @@ def get_contact_matrix(
 
 
 @router.post("/national/simulate")
-def simulate_national(payload: NationalSimulationRequest):
+def simulate_national(
+    payload: NationalSimulationRequest,
+    _user: User | None = Depends(protected),
+):
+    """Run a national simulation.
+
+    The only endpoint requiring an account: it is the one that costs CPU and
+    the one whose results belong to someone. ``/model/metadata`` and
+    ``/contacts`` stay public -- they are reference data, and the public landing
+    page reads them.
+    """
     try:
         return run_national_simulation(payload)
     except (KeyError, ValueError) as exc:

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -8,6 +9,9 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.api.routes_national import router as national_router
+from app.auth.config import REQUIRE_AUTH
+from app.auth.database import init_database
+from app.auth.routes import router as auth_router
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -18,8 +22,18 @@ app = FastAPI(
     description="API de la page Vue nationale, isolée du moteur scientifique.",
 )
 app.include_router(national_router)
+app.include_router(auth_router)
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
+
+# Accounts live in their own SQLite file, created on first start.
+init_database()
+
+if not REQUIRE_AUTH:
+    logging.getLogger("epimap.auth").warning(
+        "EPIMAP_REQUIRE_AUTH=0 : le endpoint de simulation accepte les appels "
+        "anonymes. Mode de transition pour la page Jinja, pas pour un déploiement."
+    )
 
 
 @app.get("/health")

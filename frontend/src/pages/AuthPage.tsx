@@ -1,13 +1,17 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Info } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Loader2, ShieldCheck } from 'lucide-react'
+import { ApiError } from '../api/http'
 import { useAuth } from '../auth/useAuth'
 import Etoile from '../components/Etoile'
 
 type Mode = 'connexion' | 'inscription'
 
+/** Doit refléter MIN_PASSWORD_LENGTH côté API : le serveur reste seul juge. */
+const LONGUEUR_MIN = 10
+
 export default function AuthPage() {
-  const { compte, connexion } = useAuth()
+  const { compte, enCours, connexion, inscription } = useAuth()
   const navigate = useNavigate()
   const [mode, setMode] = useState<Mode>('connexion')
   const [nom, setNom] = useState('')
@@ -17,29 +21,44 @@ export default function AuthPage() {
 
   if (compte) return <Navigate to="/tableau-de-bord" replace />
 
-  const soumettre = (e: React.FormEvent) => {
+  const changerMode = () => {
+    setMode(mode === 'connexion' ? 'inscription' : 'connexion')
+    setErreur(null)
+  }
+
+  // Ces contrôles évitent un aller-retour réseau sur une saisie manifestement
+  // incomplète ; ils ne remplacent pas la validation de l'API, qui décide.
+  const verifierLaSaisie = (): string | null => {
+    if (!email.trim() || !email.includes('@')) return 'Saisissez une adresse e-mail valide.'
+    if (mode === 'inscription' && !nom.trim()) return 'Saisissez votre nom.'
+    if (!motDePasse) return 'Saisissez un mot de passe.'
+    if (mode === 'inscription' && motDePasse.length < LONGUEUR_MIN)
+      return `Le mot de passe doit faire au moins ${LONGUEUR_MIN} caractères.`
+    return null
+  }
+
+  const soumettre = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!email.trim() || !email.includes('@')) {
-      setErreur('Saisissez une adresse e-mail valide.')
+    const probleme = verifierLaSaisie()
+    if (probleme) {
+      setErreur(probleme)
       return
     }
-    if (mode === 'inscription' && !nom.trim()) {
-      setErreur('Saisissez votre nom.')
-      return
+
+    try {
+      if (mode === 'inscription') await inscription(nom, email, motDePasse)
+      else await connexion(email, motDePasse)
+      // Le mot de passe quitte la mémoire dès que le serveur a répondu.
+      setMotDePasse('')
+      navigate('/tableau-de-bord', { replace: true })
+    } catch (err: unknown) {
+      setErreur(err instanceof ApiError ? err.message : 'Erreur inattendue. Réessayez.')
     }
-    if (!motDePasse) {
-      setErreur('Saisissez un mot de passe.')
-      return
-    }
-    // Le mot de passe n'est ni vérifié ni conservé : voir l'avertissement
-    // ci-dessous et le commentaire d'en-tête de src/auth/auth.tsx.
-    connexion(email, mode === 'inscription' ? nom : undefined)
-    navigate('/tableau-de-bord', { replace: true })
   }
 
   const champ =
     'mt-1 w-full rounded-lg border border-trait bg-surface px-3 py-2 text-[15.5px] ' +
-    'outline-none transition-colors focus:border-accent'
+    'outline-none transition-colors focus:border-accent disabled:bg-fond disabled:text-encre-3'
 
   return (
     <div className="fond-zellige flex min-h-screen flex-col text-encre">
@@ -68,7 +87,7 @@ export default function AuthPage() {
             <p className="mt-1 text-[14.5px] text-encre-2">
               {mode === 'connexion'
                 ? 'Accédez à votre tableau de bord et à vos simulations.'
-                : 'Votre historique de simulations sera conservé sur cet appareil.'}
+                : 'Un compte suffit pour lancer des simulations et retrouver vos résultats.'}
             </p>
 
             <form onSubmit={soumettre} className="mt-6 space-y-4">
@@ -84,6 +103,7 @@ export default function AuthPage() {
                     }}
                     autoComplete="name"
                     placeholder="Sayouba"
+                    disabled={enCours}
                   />
                 </label>
               )}
@@ -100,6 +120,7 @@ export default function AuthPage() {
                   }}
                   autoComplete="email"
                   placeholder="prenom.nom@exemple.ma"
+                  disabled={enCours}
                 />
               </label>
 
@@ -114,45 +135,62 @@ export default function AuthPage() {
                     setErreur(null)
                   }}
                   autoComplete={mode === 'connexion' ? 'current-password' : 'new-password'}
+                  disabled={enCours}
                 />
+                {mode === 'inscription' && (
+                  <span className="mt-1 block text-[13px] text-encre-3">
+                    {LONGUEUR_MIN} caractères minimum. Une phrase dont vous vous souvenez vaut mieux
+                    qu'un mot court et tordu.
+                  </span>
+                )}
               </label>
 
               {erreur && (
-                <p className="rounded-lg border border-rouge/30 bg-rouge-pale px-3 py-2 text-[14px] text-rouge">
+                <p
+                  role="alert"
+                  className="rounded-lg border border-rouge/30 bg-rouge-pale px-3 py-2 text-[14px] whitespace-pre-line text-rouge"
+                >
                   {erreur}
                 </p>
               )}
 
               <button
                 type="submit"
-                className="btn-primaire inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-[16px] font-medium"
+                disabled={enCours}
+                className="btn-primaire inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-[16px] font-medium disabled:opacity-60"
               >
-                {mode === 'connexion' ? 'Se connecter' : 'Créer mon accès'}
-                <ArrowRight size={15} />
+                {enCours ? (
+                  <>
+                    <Loader2 size={15} className="animate-spin" />
+                    {mode === 'connexion' ? 'Connexion…' : 'Création…'}
+                  </>
+                ) : (
+                  <>
+                    {mode === 'connexion' ? 'Se connecter' : 'Créer mon accès'}
+                    <ArrowRight size={15} />
+                  </>
+                )}
               </button>
             </form>
 
             <p className="mt-5 text-center text-[14.5px] text-encre-2">
               {mode === 'connexion' ? "Pas encore d'accès ?" : 'Déjà un accès ?'}{' '}
               <button
-                onClick={() => {
-                  setMode(mode === 'connexion' ? 'inscription' : 'connexion')
-                  setErreur(null)
-                }}
-                className="font-medium text-accent underline underline-offset-2 hover:text-accent-vif"
+                onClick={changerMode}
+                disabled={enCours}
+                className="font-medium text-accent underline underline-offset-2 hover:text-accent-vif disabled:opacity-60"
               >
                 {mode === 'connexion' ? 'Créer un accès' : 'Se connecter'}
               </button>
             </p>
           </div>
 
-          {/* Le statut réel de cette authentification, dit à l'utilisateur. */}
-          <p className="mt-4 flex items-start gap-2 rounded-lg border border-or/30 bg-or-pale px-3 py-2.5 text-[13px] leading-snug text-encre-2">
-            <Info size={13} className="mt-0.5 shrink-0 text-or" />
+          <p className="mt-4 flex items-start gap-2 rounded-lg border border-accent/25 bg-accent-pale px-3 py-2.5 text-[13px] leading-snug text-encre-2">
+            <ShieldCheck size={13} className="mt-0.5 shrink-0 text-accent" />
             <span>
-              <strong>Accès de démonstration.</strong> Le mot de passe n'est pas vérifié et la
-              session reste sur cet appareil : le backend n'expose pas encore de comptes. À
-              remplacer par une authentification serveur avant toute mise en ligne.
+              Le mot de passe est vérifié par le serveur et n'y est conservé que sous forme
+              d'empreinte <strong>Argon2id</strong>, jamais en clair. La session expire au bout de
+              douze heures.
             </span>
           </p>
         </div>

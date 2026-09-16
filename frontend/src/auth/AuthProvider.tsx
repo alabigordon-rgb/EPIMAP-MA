@@ -1,37 +1,77 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { CLE_SESSION, Contexte, lireSession, type Compte } from './contexte'
+import { inscrire, recupererCompte, seConnecter } from '../api/auth'
+import { lireJeton, poserJeton, surSessionExpiree } from './jeton'
+import { Contexte, ecrireSession, lireSession, type Compte } from './contexte'
 
-/** Voir `contexte.ts` : session de démonstration, sans vérification serveur. */
+/** Voir `contexte.ts` pour ce qui est conservé localement, et pourquoi. */
 export function AuthProvider({ children }: { children: ReactNode }) {
   // Initialisation paresseuse : la session est connue dès le premier rendu, ce
-  // qui évite un effet, un second rendu, et le clignotement de redirection que
-  // provoquait l'ancien drapeau « prêt ».
-  const [compte, setCompte] = useState<Compte | null>(lireSession)
+  // qui évite un effet, un second rendu, et le clignotement de redirection.
+  // Les deux moitiés doivent être présentes : un compte sans jeton ne permet
+  // aucun appel, autant repartir en visiteur.
+  const [compte, setCompte] = useState<Compte | null>(() => (lireJeton() ? lireSession() : null))
+  const [enCours, setEnCours] = useState(false)
 
-  const connexion = useCallback((email: string, nom?: string) => {
-    const c: Compte = { email: email.trim(), nom: (nom || email.split('@')[0]).trim() }
-    try {
-      localStorage.setItem(CLE_SESSION, JSON.stringify(c))
-    } catch {
-      /* navigation privée : la session ne survivra pas au rechargement */
-    }
-    setCompte(c)
-    return c
-  }, [])
-
-  const deconnexion = useCallback(() => {
-    try {
-      localStorage.removeItem(CLE_SESSION)
-    } catch {
-      /* rien à faire */
-    }
+  const oublier = useCallback(() => {
+    poserJeton(null)
+    ecrireSession(null)
     setCompte(null)
   }, [])
 
+  useEffect(() => {
+    // L'API a refusé le jeton au cours d'un appel : on repasse en visiteur.
+    const desabonner = surSessionExpiree(oublier)
+
+    if (!lireJeton()) return desabonner
+
+    // Le compte affiché vient du stockage local ; le serveur reste seul juge.
+    // Une panne réseau ne doit pas déconnecter : seul un refus explicite le
+    // fait, et c'est `surSessionExpiree` qui s'en charge.
+    let annule = false
+    recupererCompte()
+      .then((frais) => {
+        if (annule) return
+        ecrireSession(frais)
+        setCompte(frais)
+      })
+      .catch(() => {
+        // Un refus explicite est déjà traité par `surSessionExpiree` ; toute
+        // autre erreur (API arrêtée) laisse la session en place.
+      })
+
+    return () => {
+      annule = true
+      desabonner()
+    }
+  }, [oublier])
+
+  const ouvrir = useCallback(async (promesse: Promise<{ compte: Compte; jeton: string }>) => {
+    setEnCours(true)
+    try {
+      const session = await promesse
+      poserJeton(session.jeton)
+      ecrireSession(session.compte)
+      setCompte(session.compte)
+      return session.compte
+    } finally {
+      setEnCours(false)
+    }
+  }, [])
+
+  const connexion = useCallback(
+    (email: string, motDePasse: string) => ouvrir(seConnecter(email, motDePasse)),
+    [ouvrir],
+  )
+
+  const inscription = useCallback(
+    (nom: string, email: string, motDePasse: string) => ouvrir(inscrire(nom, email, motDePasse)),
+    [ouvrir],
+  )
+
   const valeur = useMemo(
-    () => ({ compte, connexion, deconnexion }),
-    [compte, connexion, deconnexion],
+    () => ({ compte, enCours, connexion, inscription, deconnexion: oublier }),
+    [compte, enCours, connexion, inscription, oublier],
   )
 
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>

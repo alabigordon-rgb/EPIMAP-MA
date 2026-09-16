@@ -1,35 +1,37 @@
 import { createContext } from 'react'
 
 /**
- * ⚠️ SESSION DE DÉMONSTRATION — CE N'EST PAS UNE AUTHENTIFICATION.
+ * Session applicative, adossée aux comptes de l'API.
  *
- * Le backend EPIMAP·MA n'expose aujourd'hui aucun endpoint de comptes. Ce
- * module simule une session côté navigateur pour permettre de construire et de
- * valider le parcours visiteur → connexion → tableau de bord.
+ * Le mot de passe est vérifié par le serveur (Argon2id), qui répond par un
+ * jeton JWT signé ; `/api/v1/national/simulate` exige ce jeton. Le mot de passe
+ * ne transite qu'au moment de la connexion et n'est jamais conservé côté
+ * navigateur.
  *
- * Ce qu'il NE fait PAS, et qu'une vraie authentification devra faire :
- *   - vérifier un mot de passe (rien n'est vérifié ici, aucune valeur n'est
- *     comparée ; le mot de passe saisi n'est jamais conservé) ;
- *   - stocker les comptes côté serveur, avec un hachage type bcrypt/argon2 ;
- *   - délivrer un jeton de session signé et le renouveler ;
- *   - protéger les endpoints de l'API, qui restent aujourd'hui publics.
+ * Ce que ce module conserve localement : le compte affiché (nom, adresse) pour
+ * peindre l'interface dès le premier rendu, et le jeton (voir `jeton.ts` pour
+ * le choix du stockage). La copie du compte n'a aucune valeur d'autorisation —
+ * la modifier à la main ne donne accès à rien, puisque seul le jeton signé est
+ * accepté par l'API. Elle est revalidée auprès de `/api/v1/auth/me` à chaque
+ * démarrage.
  *
- * Autrement dit : cette session empêche seulement l'affichage du tableau de
- * bord. Elle ne protège aucune donnée. Ne pas la mettre en production telle
- * quelle.
- *
- * Bascule vers une vraie authentification : remplacer le corps de `connexion`
- * et `deconnexion` dans AuthProvider par des appels à l'API. Le reste de
- * l'application ne connaît que ce contrat.
+ * Il n'y a pas d'appel de déconnexion côté serveur : un JWT est autoporteur,
+ * se déconnecter revient à jeter le jeton. Une révocation immédiate demanderait
+ * une liste de jetons invalidés côté API — inutile tant que les sessions durent
+ * douze heures.
  */
 export interface Compte {
+  id: number
   nom: string
   email: string
 }
 
 export interface ContexteAuth {
   compte: Compte | null
-  connexion: (email: string, nom?: string) => Compte
+  /** En cours d'appel réseau : la page de connexion désactive son bouton. */
+  enCours: boolean
+  connexion: (email: string, motDePasse: string) => Promise<Compte>
+  inscription: (nom: string, email: string, motDePasse: string) => Promise<Compte>
   deconnexion: () => void
 }
 
@@ -37,14 +39,24 @@ export const CLE_SESSION = 'epimap.session'
 
 export const Contexte = createContext<ContexteAuth | null>(null)
 
-/** Lecture synchrone de la session : localStorage ne demande pas d'effet. */
+/** Lecture synchrone du compte affiché : localStorage ne demande pas d'effet. */
 export function lireSession(): Compte | null {
   try {
     const brut = localStorage.getItem(CLE_SESSION)
     if (!brut) return null
     const c = JSON.parse(brut) as Partial<Compte>
-    return c.email ? { email: c.email, nom: c.nom || c.email.split('@')[0] } : null
+    if (typeof c.id !== 'number' || !c.email) return null
+    return { id: c.id, email: c.email, nom: c.nom || c.email.split('@')[0] }
   } catch {
     return null
+  }
+}
+
+export function ecrireSession(compte: Compte | null): void {
+  try {
+    if (compte) localStorage.setItem(CLE_SESSION, JSON.stringify(compte))
+    else localStorage.removeItem(CLE_SESSION)
+  } catch {
+    /* navigation privée : la session ne survivra pas au rechargement */
   }
 }

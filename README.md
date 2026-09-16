@@ -116,7 +116,12 @@ GET /api/v1/contacts?contact_set=normal&context=school
 ```http
 POST /api/v1/national/simulate
 Content-Type: application/json
+Authorization: Bearer <jeton>
 ```
+
+Seul endpoint exigeant un compte (voir « Comptes et authentification »).
+`GET /model/metadata` et `GET /contacts` restent publics : ce sont des données
+de référence, lues par la page d'accueil publique de l'interface React.
 
 Exemple :
 
@@ -137,6 +142,58 @@ Exemple :
 ```
 
 Une valeur initiale scalaire signifie « même valeur dans chacune des 16 classes ». Un tableau doit contenir exactement 16 valeurs.
+
+## Comptes et authentification
+
+Les comptes vivent dans leur propre paquet, `app/auth/`, indépendant du moteur
+scientifique : la simulation ignore tout des utilisateurs, et ce paquet ignore
+tout d'épidémiologie.
+
+| Brique | Choix |
+| --- | --- |
+| Empreinte du mot de passe | Argon2id (`argon2-cffi`, paramètres RFC 9106) |
+| Jeton de session | JWT signé HS256 (`PyJWT`), 12 h par défaut |
+| Stockage | SQLite via SQLAlchemy — un fichier, `data/epimap.db` |
+
+Le mot de passe n'est jamais conservé en clair, ne figure dans aucune réponse et
+n'apparaît pas dans les journaux. `POST /api/v1/auth/login` renvoie le même
+message qu'une adresse soit inconnue ou le mot de passe faux, et prend le même
+temps dans les deux cas : autrement, l'endpoint dirait qui est inscrit.
+
+### Endpoints
+
+```http
+POST /api/v1/auth/signup    { name, email, password }  → 201 { access_token, expires_in, account }
+POST /api/v1/auth/login     { email, password }        → 200 { access_token, expires_in, account }
+GET  /api/v1/auth/me        Authorization: Bearer …    → 200 { id, name, email }
+```
+
+Il n'y a pas de route de déconnexion : un JWT est autoporteur, se déconnecter
+revient à jeter le jeton côté navigateur. Une révocation immédiate demanderait
+une liste de jetons invalidés côté API — inutile tant qu'une session dure douze
+heures.
+
+### Configuration
+
+Copier `.env.example` et renseigner au minimum la clef de signature :
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+export EPIMAP_SECRET_KEY=...
+```
+
+Aucune clef par défaut n'est codée dans les sources : une constante partagée
+dans le dépôt permettrait à quiconque de forger un jeton valide. Sans la
+variable, une clef aléatoire est tirée à chaque démarrage et toutes les sessions
+sont perdues au redémarrage — un symptôme visible plutôt qu'un trou silencieux.
+
+### Cohabitation avec la page Jinja
+
+La page servie sur `/` est antérieure aux comptes et appelle
+`/api/v1/national/simulate` anonymement : elle reçoit désormais un 401. Le temps
+de la transition vers l'interface React, `EPIMAP_REQUIRE_AUTH=0` lui rend son
+fonctionnement. L'application enforce par défaut et journalise un avertissement
+quand la protection est désactivée.
 
 ## Convention d'intégration recommandée pour l'équipe
 
