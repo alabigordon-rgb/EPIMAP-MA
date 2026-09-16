@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ChevronDown, LogOut, Play } from 'lucide-react'
+import { AlertTriangle, LogOut, Play } from 'lucide-react'
 import { useAuth } from '../../auth/useAuth'
 import { useSimulation } from '../../state/useSimulation'
 
@@ -13,22 +13,35 @@ interface AppShellProps {
   children: React.ReactNode
 }
 
-function PastilleApi() {
-  const { statutApi } = useSimulation()
-  const config = {
-    verification: { couleur: 'bg-encre-3', texte: 'Connexion…' },
-    connecte: { couleur: 'bg-accent', texte: 'API connectée' },
-    injoignable: { couleur: 'bg-rouge', texte: 'API injoignable' },
-  }[statutApi]
+/**
+ * Alerte de disponibilité du backend.
+ *
+ * Rien ne s'affiche quand tout va bien : un voyant vert permanent occupe de la
+ * place pour ne rien dire. On ne prévient que lorsqu'il y a un problème, et on
+ * dit alors quoi faire.
+ */
+function AlerteApi() {
+  const { statutApi, erreurMetadonnees } = useSimulation()
+  if (statutApi !== 'injoignable') return null
 
   return (
-    <span className="hidden items-center gap-1.5 font-mono text-[12px] text-encre-3 sm:inline-flex">
-      <span className={`h-1.5 w-1.5 rounded-full ${config.couleur}`} />
-      {config.texte}
-    </span>
+    <div role="alert" className="border-b border-rouge/30 bg-rouge-pale">
+      <div className="mx-auto flex max-w-[1600px] items-start gap-2.5 px-4 py-2.5 sm:px-6">
+        <AlertTriangle size={16} className="mt-0.5 shrink-0 text-rouge" />
+        <div className="text-[13.5px] leading-snug text-encre-2">
+          <strong className="text-rouge">Serveur de calcul injoignable.</strong> Aucune simulation
+          ne peut être lancée.
+          {erreurMetadonnees && <> {erreurMetadonnees}</>}{' '}
+          <span className="text-encre-3">
+            Démarrez l'API : <code className="font-mono">uvicorn app.main:app --reload</code>
+          </span>
+        </div>
+      </div>
+    </div>
   )
 }
 
+/** Pastille ronde aux initiales, ouvrant le menu du compte. */
 function MenuCompte() {
   const { compte, deconnexion } = useAuth()
   const [ouvert, setOuvert] = useState(false)
@@ -48,18 +61,23 @@ function MenuCompte() {
     <div className="relative" onClick={(e) => e.stopPropagation()}>
       <button
         onClick={() => setOuvert((v) => !v)}
-        className="flex items-center gap-2 rounded-lg border border-trait bg-surface px-2 py-1.5 transition-colors hover:border-trait-fort"
+        aria-haspopup="menu"
+        aria-expanded={ouvert}
+        aria-label={`Compte de ${compte.nom}`}
+        title={compte.nom}
+        className={`flex h-9 w-9 items-center justify-center rounded-full bg-accent text-[13px] font-bold text-white transition-shadow hover:shadow-md ${
+          ouvert ? 'ring-2 ring-accent/40 ring-offset-2 ring-offset-surface' : ''
+        }`}
       >
-        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-accent text-[11.5px] font-bold text-white">
-          {initiales}
-        </span>
-        <span className="hidden text-[14px] text-encre-2 sm:inline">{compte.nom}</span>
-        <ChevronDown size={13} className="text-encre-3" />
+        {initiales}
       </button>
 
       {ouvert && (
-        <div className="absolute right-0 z-40 mt-1.5 w-56 rounded-lg border border-trait bg-surface p-1 shadow-lg">
-          <div className="border-b border-trait px-3 py-2">
+        <div
+          role="menu"
+          className="absolute right-0 z-40 mt-2 w-60 rounded-lg border border-trait bg-surface p-1 shadow-lg"
+        >
+          <div className="border-b border-trait px-3 py-2.5">
             <div className="truncate text-[14.5px] font-medium">{compte.nom}</div>
             <div className="truncate font-mono text-[12px] text-encre-3">{compte.email}</div>
           </div>
@@ -97,7 +115,8 @@ export default function AppShell({
 
         <header className="border-b border-trait bg-surface/90 backdrop-blur-md">
           <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6">
-            <Link to="/tableau-de-bord" className="flex shrink-0 items-center gap-2.5">
+            {/* Le logo ramène à l'accueil public, comme sur tout site. */}
+            <Link to="/" className="flex shrink-0 items-center gap-2.5">
               <span className="flex h-8 w-8 items-center justify-center rounded-md bg-rouge text-[15px] font-bold text-white">
                 E
               </span>
@@ -106,11 +125,9 @@ export default function AppShell({
               </span>
             </Link>
 
-            {/* Actions à droite, le bouton principal en dernier */}
+            {/* Action principale, puis le compte : le profil ferme la barre. */}
             <div className="flex shrink-0 items-center gap-3">
-              <PastilleApi />
               {actions}
-              <MenuCompte />
               {!masquerNouvelleSimulation && (
                 <button
                   onClick={onNouvelleSimulation}
@@ -121,9 +138,12 @@ export default function AppShell({
                   <span className="sm:hidden">Simuler</span>
                 </button>
               )}
+              <MenuCompte />
             </div>
           </div>
         </header>
+
+        <AlerteApi />
       </div>
 
       <main>{children}</main>
