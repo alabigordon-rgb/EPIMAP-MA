@@ -19,7 +19,7 @@ Le carreau réellement utilisé (`public/zellige.png`) en est dérivé :
    est **mis en miroir** sur les deux axes. Chaque bord devient son propre
    reflet : raccord exact, écart mesuré 0,00 ;
 5. le résultat est teinté en encre seule sur fond transparent (gris chaud
-   `#8a7f70`, intensité 0,85) puis réduit à une palette de 32 couleurs :
+   `#8a7f70`, intensité 1,6) puis réduit à une palette de 32 couleurs :
    **5,8 ko** au lieu de 61,5 ko, pour 1,2 % d'écart perçu.
 
 Pour régénérer ou changer l'intensité, refaire ces étapes avec Pillow.

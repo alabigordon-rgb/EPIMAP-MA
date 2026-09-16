@@ -100,8 +100,8 @@ export default function LandingPage({ geo }: { geo: GeoRegions }) {
         {/* ── THÈSE + CARTE ──────────────────────────────────
             La carte n'est plus un ornement centré : elle occupe la moitié de
             l'ouverture et porte les données réelles des 12 régions au survol. */}
-        <section className="mx-auto max-w-[1400px] px-5 py-12 sm:px-8 lg:py-16">
-          <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+        <section className="mx-auto max-w-[1400px] px-5 py-7 sm:px-8 lg:py-9">
+          <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-14">
             <div>
               <span className="inline-flex items-center gap-2 rounded-full border border-trait bg-surface px-3 py-1.5 font-mono text-[12px] tracking-wide text-encre-2">
                 <Etoile className="h-3.5 w-3.5 text-accent" />
@@ -135,7 +135,7 @@ export default function LandingPage({ geo }: { geo: GeoRegions }) {
               </div>
 
               {/* Chiffres réels du modèle chargé */}
-              <dl className="mt-10 grid grid-cols-2 gap-x-8 gap-y-6 border-t border-trait pt-7 sm:grid-cols-4">
+              <dl className="mt-8 grid grid-cols-2 gap-x-8 gap-y-5 border-t border-trait pt-6 sm:grid-cols-4">
                 <Chiffre valeur={population} label="habitants modélisés" />
                 <Chiffre valeur={nbClasses} label="classes d'âge" />
                 <Chiffre valeur={nbJeux} label="jeux de matrices" />
@@ -143,7 +143,7 @@ export default function LandingPage({ geo }: { geo: GeoRegions }) {
               </dl>
             </div>
 
-            <div className="lg:pl-4">
+            <div className="mx-auto w-full max-w-[520px] lg:pl-2">
               <PuzzleMapMorocco geo={geo} />
             </div>
           </div>
