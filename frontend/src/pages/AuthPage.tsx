@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Loader2, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react'
 import { ApiError } from '../api/http'
 import { useAuth } from '../auth/useAuth'
 import Etoile from '../components/Etoile'
@@ -184,15 +184,6 @@ export default function AuthPage() {
               </button>
             </p>
           </div>
-
-          <p className="mt-4 flex items-start gap-2 rounded-lg border border-accent/25 bg-accent-pale px-3 py-2.5 text-[13px] leading-snug text-encre-2">
-            <ShieldCheck size={13} className="mt-0.5 shrink-0 text-accent" />
-            <span>
-              Le mot de passe est vérifié par le serveur et n'y est conservé que sous forme
-              d'empreinte <strong>Argon2id</strong>, jamais en clair. La session expire au bout de
-              douze heures.
-            </span>
-          </p>
         </div>
       </div>
     </div>
