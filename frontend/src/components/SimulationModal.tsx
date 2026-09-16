@@ -1,14 +1,37 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { AlertTriangle, ArrowLeft, ArrowRight, Loader2, Lock, X } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, ArrowRight, Loader2, MapPin, RotateCcw, X } from 'lucide-react'
 import { useSimulation } from '../state/useSimulation'
-import type { ContactSet, Portee, SimulationRequest, Solver } from '../api/types'
+import type {
+  ContactSet,
+  Portee,
+  RepartitionInitiale,
+  SimulationRequest,
+  Solver,
+  SurchargeRegion,
+} from '../api/types'
+import { compact } from '../utils/format'
 
 interface SimulationModalProps {
   onClose: () => void
 }
 
 type Etape = 'portee' | 'parametres'
+
+/**
+ * Réglages propres à l'échelle régionale.
+ *
+ * `surcharges` porte ce que l'utilisateur renseigne région par région. Une
+ * valeur `null` veut dire « je ne sais pas » et laisse le modèle national
+ * décider : c'est l'inverse d'un zéro, qui serait une affirmation.
+ */
+interface ReglagesRegionaux {
+  mobility_rate: number
+  gravity_decay: number
+  initial_distribution: RepartitionInitiale
+  seed_region: string
+  surcharges: Record<string, { beta: number | null; mobility: number | null }>
+}
 
 /* ─── petits éléments de formulaire ─────────────────────────────────────── */
 
@@ -102,18 +125,53 @@ function TitreGroupe({ label, resume }: { label: string; resume?: string }) {
 
 export default function SimulationModal({ onClose }: SimulationModalProps) {
   const navigate = useNavigate()
-  const { metadonnees, erreurMetadonnees, etat, erreur, lancer } = useSimulation()
+  const { metadonnees, regions, erreurMetadonnees, etat, erreur, lancer } = useSimulation()
 
   const [etape, setEtape] = useState<Etape>('portee')
   const [portee, setPortee] = useState<Portee>('national')
   /** Saisies de l'utilisateur ; `null` tant qu'il n'a rien modifié. */
   const [brouillon, setBrouillon] = useState<SimulationRequest | null>(null)
+  const [brouillonRegional, setBrouillonRegional] = useState<ReglagesRegionaux | null>(null)
   const [parAge, setParAge] = useState(false)
   const refFermer = useRef<HTMLButtonElement>(null)
 
   // Le formulaire affiché est dérivé pendant le rendu : les valeurs par défaut
   // de l'article tant que rien n'a été touché, le brouillon ensuite.
   const form: SimulationRequest | null = brouillon ?? metadonnees?.defaults ?? null
+
+  // Même principe pour l'échelle régionale : les valeurs par défaut du serveur
+  // tant que rien n'a été touché.
+  const reglages: ReglagesRegionaux | null =
+    brouillonRegional ??
+    (regions
+      ? {
+          mobility_rate: regions.defaults.mobility_rate,
+          gravity_decay: regions.defaults.gravity_decay,
+          initial_distribution: regions.defaults.initial_distribution,
+          seed_region: regions.defaults.seed_region,
+          surcharges: {},
+        }
+      : null)
+
+  const editerRegional = (transforme: (r: ReglagesRegionaux) => ReglagesRegionaux) =>
+    setBrouillonRegional((b) => {
+      const base = b ?? reglages
+      return base ? transforme({ ...base }) : b
+    })
+
+  const majSurcharge = (region: string, cle: 'beta' | 'mobility', valeur: number | null) =>
+    editerRegional((r) => ({
+      ...r,
+      surcharges: {
+        ...r.surcharges,
+        [region]: { ...(r.surcharges[region] ?? { beta: null, mobility: null }), [cle]: valeur },
+      },
+    }))
+
+  const nbSurcharges = reglages
+    ? Object.values(reglages.surcharges).filter((v) => v.beta !== null || v.mobility !== null)
+        .length
+    : 0
 
   /** Applique une modification en partant de l'état affiché. */
   const editer = (transforme: (f: SimulationRequest) => SimulationRequest) =>
@@ -194,7 +252,31 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
 
   const onLancer = async () => {
     if (!form) return
-    const res = await lancer(form)
+
+    let res
+    if (portee === 'regional' && reglages) {
+      // Seules les régions réellement renseignées partent au serveur : envoyer
+      // douze lignes vides ferait croire à un paramétrage qui n'existe pas.
+      const surcharges: SurchargeRegion[] = Object.entries(reglages.surcharges)
+        .filter(([, v]) => v.beta !== null || v.mobility !== null)
+        .map(([region, v]) => ({ region, beta: v.beta, mobility: v.mobility }))
+
+      res = await lancer({
+        portee: 'regional',
+        payload: {
+          ...form,
+          mobility_rate: reglages.mobility_rate,
+          gravity_attraction: 1,
+          gravity_decay: reglages.gravity_decay,
+          initial_distribution: reglages.initial_distribution,
+          seed_region: reglages.initial_distribution === 'focus' ? reglages.seed_region : null,
+          regions: surcharges,
+        },
+      })
+    } else {
+      res = await lancer({ portee: 'national', payload: form })
+    }
+
     if (res) {
       onClose()
       navigate('/resultats')
@@ -229,7 +311,9 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
               Nouvelle simulation
             </h2>
             <p className="mt-0.5 font-mono text-[12.5px] text-encre-3">
-              {etape === 'portee' ? 'Étape 1 sur 2 — portée' : 'Étape 2 sur 2 — paramètres'}
+              {etape === 'portee'
+                ? 'Étape 1 sur 2 — portée'
+                : `Étape 2 sur 2 — paramètres · ${portee === 'regional' ? '12 régions' : 'national'}`}
             </p>
           </div>
           <button
@@ -277,24 +361,204 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
                 </p>
               </button>
 
-              <div className="rounded-lg border border-dashed border-trait bg-fond p-4">
-                <div className="flex items-center gap-1.5 text-[16.5px] font-semibold text-encre-3">
-                  <Lock size={13} /> Échelle régionale
+              <button
+                onClick={() => setPortee('regional')}
+                disabled={!regions}
+                className={`rounded-lg border p-4 text-left transition-colors disabled:opacity-50 ${
+                  portee === 'regional'
+                    ? 'border-accent bg-accent-pale'
+                    : 'border-trait hover:border-trait-fort'
+                }`}
+              >
+                <div className="flex items-center gap-1.5 text-[16.5px] font-semibold">
+                  <MapPin size={14} className="text-accent" /> Échelle régionale
                 </div>
-                <p className="mt-1.5 text-[14px] leading-snug text-encre-3">
-                  Les 12 régions du Royaume. En attente du modèle régionalisé : l'article déployé ne
-                  porte pas de dimension géographique.
+                <p className="mt-1.5 text-[14px] leading-snug text-encre-2">
+                  Le même modèle répliqué sur les 12 régions, couplées par les déplacements de
+                  personnes.
                 </p>
-                <p className="mt-2 font-mono text-[12px] tracking-wide text-encre-3 uppercase">
-                  Bientôt
+                <p className="mt-2 font-mono text-[12px] tracking-wide text-accent uppercase">
+                  {regions ? 'Modèle disponible' : 'Chargement…'}
                 </p>
-              </div>
+              </button>
             </div>
           )}
 
           {/* ── Étape 2 : paramètres ── */}
           {metadonnees && form && etape === 'parametres' && (
             <div className="space-y-6">
+              {portee === 'regional' && regions && reglages && (
+                <>
+                  <section>
+                    <TitreGroupe
+                      label="Régions"
+                      resume="Couplage entre les 12 régions et point de départ de l'épidémie."
+                    />
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Champ
+                        label="Mobilité interrégionale"
+                        unite="% / jour"
+                        aide={`Part de la population changeant de région chaque jour, soit environ ${compact(
+                          reglages.mobility_rate * regions.population_total,
+                        )} personnes. 0 isole complètement les régions.`}
+                      >
+                        <Nombre
+                          valeur={Number((reglages.mobility_rate * 100).toFixed(3))}
+                          min={0}
+                          max={50}
+                          pas={0.1}
+                          onChange={(v) =>
+                            editerRegional((r) => ({
+                              ...r,
+                              mobility_rate: Number.isFinite(v) ? v / 100 : 0,
+                            }))
+                          }
+                        />
+                      </Champ>
+
+                      <Champ
+                        label="Décroissance avec la distance"
+                        aide="Exposant du modèle de gravité. 2 est la forme classique en carré inverse ; plus bas, l'épidémie franchit les distances plus vite."
+                      >
+                        <Nombre
+                          valeur={reglages.gravity_decay}
+                          min={0}
+                          max={4}
+                          pas={0.1}
+                          onChange={(v) =>
+                            editerRegional((r) => ({
+                              ...r,
+                              gravity_decay: Number.isFinite(v) ? v : 2,
+                            }))
+                          }
+                        />
+                      </Champ>
+
+                      <Champ
+                        label="Répartition initiale"
+                        aide="Un foyer unique montre la propagation ; une répartition proportionnelle reproduit la simulation nationale."
+                      >
+                        <Selection
+                          valeur={reglages.initial_distribution}
+                          onChange={(v) =>
+                            editerRegional((r) => ({
+                              ...r,
+                              initial_distribution: v as RepartitionInitiale,
+                            }))
+                          }
+                          options={[
+                            { value: 'focus', label: 'Foyer unique' },
+                            { value: 'proportional', label: 'Proportionnelle à la population' },
+                          ]}
+                        />
+                      </Champ>
+
+                      {reglages.initial_distribution === 'focus' && (
+                        <Champ label="Région du foyer initial">
+                          <Selection
+                            valeur={reglages.seed_region}
+                            onChange={(v) => editerRegional((r) => ({ ...r, seed_region: v }))}
+                            options={regions.regions.map((r) => ({ value: r.id, label: r.nom }))}
+                          />
+                        </Champ>
+                      )}
+                    </div>
+                  </section>
+
+                  <section>
+                    <TitreGroupe
+                      label="Paramètres par région"
+                      resume="Facultatif. Le paquet scientifique ne porte aucune estimation régionale : laissé vide, un champ garde la valeur nationale."
+                    />
+
+                    {nbSurcharges > 0 && (
+                      <button
+                        onClick={() => editerRegional((r) => ({ ...r, surcharges: {} }))}
+                        className="mb-3 inline-flex items-center gap-1.5 text-[13.5px] text-encre-2 transition-colors hover:text-rouge"
+                      >
+                        <RotateCcw size={13} /> Tout remettre aux valeurs nationales ({nbSurcharges}{' '}
+                        renseignée{nbSurcharges > 1 ? 's' : ''})
+                      </button>
+                    )}
+
+                    <div className="max-h-72 overflow-y-auto rounded-md border border-trait">
+                      <table className="w-full border-collapse text-[14px]">
+                        <thead className="sticky top-0 bg-fond-creux text-left">
+                          <tr className="font-mono text-[12px] tracking-wide text-encre-2 uppercase">
+                            <th className="px-3 py-1.5">Région</th>
+                            <th className="px-3 py-1.5">Population</th>
+                            <th className="px-2 py-1.5">β local</th>
+                            <th className="px-2 py-1.5">Mobilité ×</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {regions.regions.map((region) => {
+                            const surcharge = reglages.surcharges[region.id]
+                            return (
+                              <tr key={region.id} className="border-t border-trait">
+                                <td className="px-3 py-1 text-[13.5px]">
+                                  {region.nom}
+                                  {reglages.initial_distribution === 'focus' &&
+                                    reglages.seed_region === region.id && (
+                                      <span className="ml-1.5 font-mono text-[11px] text-rouge">
+                                        foyer
+                                      </span>
+                                    )}
+                                </td>
+                                <td className="px-3 py-1 font-mono text-[12.5px] text-encre-3">
+                                  {compact(region.population)}
+                                </td>
+                                <td className="px-2 py-1">
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    max={1}
+                                    step={0.001}
+                                    placeholder={String(form.beta)}
+                                    className="w-24 rounded border border-trait bg-surface px-1.5 py-0.5 text-[13.5px] outline-none focus:border-accent"
+                                    value={surcharge?.beta ?? ''}
+                                    onChange={(e) =>
+                                      majSurcharge(
+                                        region.id,
+                                        'beta',
+                                        e.target.value === '' ? null : Number(e.target.value),
+                                      )
+                                    }
+                                  />
+                                </td>
+                                <td className="px-2 py-1">
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    max={1}
+                                    step={0.1}
+                                    placeholder="1"
+                                    className="w-20 rounded border border-trait bg-surface px-1.5 py-0.5 text-[13.5px] outline-none focus:border-accent"
+                                    value={surcharge?.mobility ?? ''}
+                                    onChange={(e) =>
+                                      majSurcharge(
+                                        region.id,
+                                        'mobility',
+                                        e.target.value === '' ? null : Number(e.target.value),
+                                      )
+                                    }
+                                  />
+                                </td>
+                              </tr>
+                            )
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                    <p className="mt-2 text-[12.5px] leading-snug text-encre-3">
+                      Mobilité ×0 isole une région : c'est ainsi qu'une restriction de déplacement
+                      s'exprime. Chaque région reçoit la pyramide des âges nationale, faute de
+                      pyramide régionale dans le paquet.
+                    </p>
+                  </section>
+                </>
+              )}
+
               <section>
                 <TitreGroupe
                   label="Contacts"
@@ -513,7 +777,7 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
           {etape === 'portee' ? (
             <button
               onClick={() => setEtape('parametres')}
-              disabled={!metadonnees || portee !== 'national'}
+              disabled={!metadonnees || (portee === 'regional' && !regions)}
               className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-[15px] font-medium text-white transition-colors hover:bg-accent-vif disabled:opacity-40"
             >
               Continuer <ArrowRight size={15} />

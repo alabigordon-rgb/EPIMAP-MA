@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { ApiError, chargerMetadonnees, lancerSimulationNationale } from '../api/client'
-import type { ModelMetadata, SimulationRequest } from '../api/types'
+import {
+  ApiError,
+  chargerMetadonnees,
+  chargerRegions,
+  lancerSimulationNationale,
+  lancerSimulationRegionale,
+} from '../api/client'
+import type { ModelMetadata, ReferenceRegions } from '../api/types'
 import {
   Contexte,
   ecrireHistorique,
@@ -9,6 +15,7 @@ import {
   MAX_HISTORIQUE,
   type EtatCalcul,
   type Execution,
+  type RequeteSimulation,
   type StatutApi,
 } from './contexte'
 
@@ -26,6 +33,7 @@ interface SimulationProviderProps {
  */
 export function SimulationProvider({ email, children }: SimulationProviderProps) {
   const [metadonnees, setMetadonnees] = useState<ModelMetadata | null>(null)
+  const [regions, setRegions] = useState<ReferenceRegions | null>(null)
   const [erreurMetadonnees, setErreurMetadonnees] = useState<string | null>(null)
   const [statutApi, setStatutApi] = useState<StatutApi>('verification')
   const [etat, setEtat] = useState<EtatCalcul>('inactif')
@@ -40,10 +48,14 @@ export function SimulationProvider({ email, children }: SimulationProviderProps)
   // fois la promesse résolue, donc jamais pendant le rendu de l'effet.
   useEffect(() => {
     let annule = false
-    chargerMetadonnees()
-      .then((m) => {
+    // Les deux référentiels sont publics et se chargent ensemble : c'est le
+    // statut de l'API qui en dépend, et la modale a besoin des deux pour
+    // proposer les deux échelles.
+    Promise.all([chargerMetadonnees(), chargerRegions()])
+      .then(([m, r]) => {
         if (annule) return
         setMetadonnees(m)
+        setRegions(r)
         setStatutApi('connecte')
       })
       .catch((e: unknown) => {
@@ -57,15 +69,19 @@ export function SimulationProvider({ email, children }: SimulationProviderProps)
   }, [])
 
   const lancer = useCallback(
-    async (payload: SimulationRequest) => {
+    async (requete: RequeteSimulation) => {
       setEtat('calcul')
       setErreur(null)
       try {
-        const resultat = await lancerSimulationNationale(payload)
+        const resultat =
+          requete.portee === 'regional'
+            ? await lancerSimulationRegionale(requete.payload)
+            : await lancerSimulationNationale(requete.payload)
         const execution: Execution = {
           id: `sim-${Date.now()}`,
           date: new Date(),
-          requete: payload,
+          portee: requete.portee,
+          requete: requete.payload,
           resultat,
         }
         setHistorique((h) => {
@@ -100,6 +116,7 @@ export function SimulationProvider({ email, children }: SimulationProviderProps)
   const valeur = useMemo(
     () => ({
       metadonnees,
+      regions,
       erreurMetadonnees,
       statutApi,
       etat,
@@ -112,6 +129,7 @@ export function SimulationProvider({ email, children }: SimulationProviderProps)
     }),
     [
       metadonnees,
+      regions,
       erreurMetadonnees,
       statutApi,
       etat,

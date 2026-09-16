@@ -96,6 +96,7 @@ export interface SimulationResult {
     context_label: string
     horizon_days: number
     solver: Solver
+    scope: Portee
   }
   inputs: {
     beta: number
@@ -113,6 +114,103 @@ export interface SimulationResult {
     minimum_state: number
   }
   warnings: string[]
+  /** Présent seulement pour une exécution régionale. */
+  regional?: DetailRegional
+}
+
+/* ── Échelle régionale ──────────────────────────────────────────────────── */
+
+export type RepartitionInitiale = 'proportional' | 'focus'
+
+/**
+ * Ce que l'utilisateur peut corriger région par région avant de lancer.
+ *
+ * Le paquet scientifique ne porte aucune estimation régionale de transmission.
+ * Plutôt que d'en inventer une, le modèle tourne sur le β national partout et
+ * laisse renseigner une valeur à qui dispose de l'information.
+ */
+export interface SurchargeRegion {
+  region: string
+  /** `null` conserve le β national. */
+  beta?: number | null
+  /** Multiplicateur ∈ [0,1] sur les échanges. 0 isole la région. */
+  mobility?: number | null
+}
+
+export interface RegionalSimulationRequest extends SimulationRequest {
+  /** Part de la population nationale changeant de région chaque jour. */
+  mobility_rate: number
+  gravity_attraction: number
+  gravity_decay: number
+  initial_distribution: RepartitionInitiale
+  seed_region: string | null
+  regions: SurchargeRegion[]
+}
+
+/** Indicateurs d'une région, sur les mêmes définitions que les nationaux. */
+export interface LigneRegion {
+  id: string
+  nom: string
+  population: number
+  peak_infectious: number
+  peak_day: number
+  peak_prevalence_percent: number
+  attack_rate_percent: number
+  cumulative_incidence: number
+  incidence_7d: number
+  incidence_7d_per_100k: number
+  /** Jour du premier cas infectieux ; `null` si l'épidémie n'y arrive jamais. */
+  arrival_day: number | null
+  infectious_final: number
+  beta: number
+  daily_departure_rate: number
+  daily_departures: number
+}
+
+export interface DetailRegional {
+  mobility_rate: number
+  gravity_attraction: number
+  gravity_decay: number
+  initial_distribution: RepartitionInitiale
+  seed_region: string | null
+  daily_movers: number
+  regions: LigneRegion[]
+  /** Prévalence par région, indexée par identifiant. */
+  infectious_by_region: Record<string, number[]>
+  time_days: number[]
+}
+
+/** Données de référence des 12 régions, servies avant toute simulation. */
+export interface ReferenceRegion {
+  id: string
+  nom: string
+  chef_lieu: string
+  population: number
+  part_population: number
+  population_rgph_2014: number
+  densite_hab_km2: number
+  urbanisation: number
+  centroide: [number, number]
+}
+
+export interface ReferenceRegions {
+  population_total: number
+  sources: {
+    populations: string
+    population_rgph_2014: number
+    geometry: string
+    generated_by: string
+  }
+  regions: ReferenceRegion[]
+  distances_km: number[][]
+  notes: string[]
+  defaults: {
+    mobility_rate: number
+    gravity_attraction: number
+    gravity_decay: number
+    initial_distribution: RepartitionInitiale
+    seed_region: string
+  }
 }
 
 export interface MatriceContacts {

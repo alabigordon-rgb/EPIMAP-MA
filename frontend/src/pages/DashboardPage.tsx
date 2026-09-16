@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, Clock } from 'lucide-react'
+import { ArrowRight, Clock, MapPin } from 'lucide-react'
 import AppShell from '../components/shell/AppShell'
 import Etoile from '../components/Etoile'
 import { useAuth } from '../auth/useAuth'
 import { useSimulation } from '../state/useSimulation'
+import type { Portee } from '../api/types'
 import { compact, nombre, pourcent } from '../utils/format'
 import StatTile from '../components/results/StatTile'
 import { SERIE } from '../viz/palette'
@@ -26,6 +27,27 @@ function BoutonSimuler({ onClick, libelle }: { onClick: () => void; libelle: str
       {libelle}
       <ArrowRight size={19} className="transition-transform group-hover:translate-x-0.5" />
     </button>
+  )
+}
+
+/**
+ * Étiquette d'échelle.
+ *
+ * Depuis que les deux échelles coexistent, un historique sans marqueur est
+ * ambigu : deux exécutions y portent le même jeu de contacts et le même
+ * contexte sans qu'on puisse dire laquelle portait sur les régions.
+ */
+function EtiquettePortee({ portee }: { portee: Portee }) {
+  const regional = portee === 'regional'
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-[11px] tracking-wide uppercase ${
+        regional ? 'bg-accent-pale text-accent' : 'bg-fond-creux text-encre-2'
+      }`}
+    >
+      {regional && <MapPin size={10} />}
+      {regional ? '12 régions' : 'national'}
+    </span>
   )
 }
 
@@ -85,9 +107,10 @@ export default function DashboardPage({
                   <p className="font-mono text-[12px] tracking-[0.12em] text-encre-3 uppercase">
                     Dernière simulation
                   </p>
-                  <h2 className="mt-1 text-[24px] font-semibold tracking-tight">
+                  <h2 className="mt-1 flex flex-wrap items-center gap-2 text-[24px] font-semibold tracking-tight">
                     {derniere.resultat.scenario.contact_set_label} ·{' '}
                     {derniere.resultat.scenario.context_label}
+                    <EtiquettePortee portee={derniere.portee} />
                   </h2>
                   <p className="mt-1 flex items-center gap-1.5 font-mono text-[12.5px] text-encre-3">
                     <Clock size={11} />
@@ -170,9 +193,12 @@ export default function DashboardPage({
                         className="flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-fond"
                       >
                         <div className="min-w-0">
-                          <div className="truncate text-[15px] font-medium">
-                            {e.resultat.scenario.contact_set_label} ·{' '}
-                            {e.resultat.scenario.context_label}
+                          <div className="flex items-center gap-2">
+                            <span className="truncate text-[15px] font-medium">
+                              {e.resultat.scenario.contact_set_label} ·{' '}
+                              {e.resultat.scenario.context_label}
+                            </span>
+                            <EtiquettePortee portee={e.portee} />
                           </div>
                           <div className="font-mono text-[12px] text-encre-3">
                             {horodatage.format(e.date)} · {e.resultat.scenario.horizon_days} jours

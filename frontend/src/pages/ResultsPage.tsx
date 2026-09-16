@@ -14,6 +14,7 @@ import {
   HeatmapContacts,
   PanneauGraphique,
 } from '../components/results/Graphiques'
+import { CarteRegions, TableauRegions } from '../components/results/Regions'
 import { SERIE } from '../viz/palette'
 
 /* ─── briques secondaires ───────────────────────────────────────────────── */
@@ -144,19 +145,30 @@ export default function ResultsPage({
   // Arrivée sur /resultats sans simulation en mémoire (rechargement direct).
   if (!courante || !resultat) return <Navigate to="/tableau-de-bord" replace />
 
-  const { kpis, scenario, curves, risk_by_age, quality, warnings, inputs } = resultat
+  const { kpis, scenario, curves, risk_by_age, quality, warnings, inputs, regional } = resultat
 
   const exporter = () => {
     const blob = new Blob([JSON.stringify(resultat, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `epimap-${scenario.contact_set}-${scenario.context}.json`
+    a.download = `epimap-${scenario.scope}-${scenario.contact_set}-${scenario.context}.json`
     a.click()
     URL.revokeObjectURL(url)
   }
 
+  const foyer = regional?.seed_region
+    ? regional.regions.find((r) => r.id === regional.seed_region)?.nom
+    : null
+
   const sousTitre = [
+    ...(regional
+      ? [
+          `12 régions`,
+          `mobilité ${(regional.mobility_rate * 100).toFixed(2).replace('.', ',')} %/j`,
+          foyer ? `foyer ${foyer}` : 'amorçage proportionnel',
+        ]
+      : []),
     scenario.contact_set_label,
     scenario.context_label,
     `${scenario.horizon_days} jours`,
@@ -179,7 +191,9 @@ export default function ResultsPage({
     >
       <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8">
         <div className="mb-6">
-          <h2 className="text-[24px] font-semibold tracking-tight">Résultats — vue nationale</h2>
+          <h2 className="text-[24px] font-semibold tracking-tight">
+            Résultats — {regional ? 'échelle régionale' : 'vue nationale'}
+          </h2>
           <p className="mt-1 font-mono text-[12.5px] text-encre-3">{sousTitre}</p>
         </div>
 
@@ -236,6 +250,26 @@ export default function ResultsPage({
             sous="Taux d'attaque pondéré des classes 65–79 ans."
           />
         </div>
+
+        {/* ── Où l'épidémie passe, et quand ── */}
+        {regional && (
+          <Section titre="Répartition régionale">
+            <div className="grid gap-5 xl:grid-cols-3">
+              <div className="xl:col-span-1">
+                <CarteRegions detail={regional} />
+              </div>
+              <div className="xl:col-span-2">
+                <TableauRegions detail={regional} />
+                <p className="mt-3 text-[13px] leading-snug text-encre-3">
+                  {nombre(regional.daily_movers)} personnes changent de région chaque jour,
+                  réparties par un modèle de gravité sur les distances réelles entre centroïdes. Les
+                  échanges sont équilibrés : autant de personnes vont de A vers B que l'inverse, si
+                  bien que les populations régionales ne se déplacent pas au fil de la simulation.
+                </p>
+              </div>
+            </div>
+          </Section>
+        )}
 
         {/* ── Courbes ── */}
         <div className="mt-5 grid gap-5 xl:grid-cols-3">
