@@ -146,7 +146,8 @@ def test_simulation_is_allowed_with_a_token(client: TestClient, compte: dict):
         json={"t_end": 2},
         headers={"Authorization": f"Bearer {compte['access_token']}"},
     )
-    assert response.status_code == 200, response.text
+    # 202 : la requête est acceptée et mise en file, pas honorée sur place.
+    assert response.status_code == 202, response.text
 
 
 def test_reference_endpoints_stay_public(client: TestClient):

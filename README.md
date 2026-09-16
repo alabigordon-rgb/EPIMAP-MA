@@ -16,6 +16,9 @@ Interface React  —  servie à la racine
    │ JSON
    ▼
 FastAPI — /api/v1/...
+   │ dépose en file (Redis)
+   ▼
+Worker RQ
    │
    ▼
 app/services/  model_adapter · regional_adapter · indicators
@@ -139,6 +142,98 @@ docker compose run --rm --entrypoint alembic api stamp head
 
 Sans Docker : `.venv/bin/alembic stamp head`. Aucune donnée n'est touchée —
 la commande n'écrit que le numéro de version.
+
+## File de tâches
+
+Les simulations ne sont plus calculées dans la requête HTTP. Elles sont
+déposées dans une file, et un worker les exécute.
+
+```text
+Navigateur ──POST /simulate──▶ API ──enqueue──▶ Redis ──▶ Worker
+     │                          │                            │
+     │◀────202 {job_id}─────────┘                            │ calcule
+     │                                                       │
+     ├──GET /jobs/{id}──▶ « en attente, 2e position »         │ écrit en base
+     ├──GET /jobs/{id}──▶ « en cours »                        │
+     └──GET /jobs/{id}──▶ « terminée, simulation #42 » ◀──────┘
+```
+
+### Pourquoi
+
+À l'échelle régionale, selon le solveur et l'horizon, un calcul prend de 0,3 à
+22 secondes. Le problème n'est pas tant la durée que ce qu'elle consomme : une
+requête synchrone occupe un cœur, et plusieurs simultanées ralentissent tout le
+reste — connexion, tableau de bord, chargement des pages. Le nombre de workers
+plafonne désormais le CPU que les simulations peuvent prendre.
+
+### Ce que RQ met réellement dans Redis
+
+**Une référence de fonction et ses arguments**, sérialisés. Le worker les relit,
+importe la fonction par son chemin, et l'appelle. Deux conséquences expliquent
+presque tout le reste :
+
+- le worker doit pouvoir importer cette fonction, donc tourner sur **le même
+  code** que l'API — c'est pourquoi `docker-compose` lui donne la même image
+  avec une commande différente ;
+- les arguments doivent être sérialisables, donc **jamais** un objet SQLAlchemy
+  attaché à une session qui n'existe plus. On passe un identifiant de compte, et
+  la tâche ouvre sa propre session.
+
+### Ce qui ne passe pas par la file
+
+Le résultat. Il pèse de 70 à 250 ko et il est déjà écrit en base ; le faire
+aussi transiter par Redis le stockerait deux fois, avec le risque que les deux
+copies divergent. La tâche ne renvoie que l'identifiant de la simulation
+enregistrée, et l'interface va la lire sur `/api/v1/simulations/{id}`.
+
+### Échec attendu contre panne
+
+Un refus du modèle — des paramètres qu'il n'accepte pas — est un **résultat**,
+pas une panne : la tâche le renvoie avec sa raison, que l'utilisateur peut lire
+et corriger. Une exception imprévue fait échouer la tâche, et l'interface reçoit
+un message générique : une trace d'exécution n'aide pas l'utilisateur et
+renseigne qui ne devrait pas l'être.
+
+Ce qui peut être refusé avant la mise en file l'est avant : faire attendre
+quelqu'un dans la file pour lui apprendre ensuite que ses paramètres sont
+invalides serait une mauvaise façon de dire non.
+
+### Endpoints
+
+```http
+POST /api/v1/national/simulate   → 202 {job_id, status, position}
+POST /api/v1/regional/simulate   → 202 {job_id, status, position}
+GET  /api/v1/jobs/{job_id}       → {status, position?, simulation_id?, error?}
+```
+
+Un identifiant de tâche est un UUID, donc difficile à deviner — mais « difficile
+à deviner » n'est pas un contrôle d'accès. Le propriétaire est inscrit dans les
+métadonnées au dépôt et vérifié au suivi ; une tâche qui n'est pas la vôtre
+répond 404, jamais 403.
+
+### Exploitation
+
+```bash
+docker compose up -d --scale worker=3    # trois calculs simultanés au plus
+docker compose logs -f worker            # ce que le worker exécute
+```
+
+Le nombre de workers est le seul réglage qui compte : c'est lui qui décide
+combien de simulations tournent en même temps. `/health` rapporte l'état de la
+file — une API qui accepte des simulations sans pouvoir les mettre en file
+mentirait à ses utilisateurs.
+
+Une tâche est tuée au bout de `EPIMAP_JOB_TIMEOUT_SECONDS` (cinq minutes par
+défaut) : sans ce plafond, un calcul parti en vrille immobiliserait un worker
+indéfiniment.
+
+### En test
+
+La suite éprouve la chaîne entière — dépôt, exécution, enregistrement, suivi —
+sans Redis ni worker : `fakeredis` fournit un Redis en mémoire, et une file en
+mode synchrone exécute la tâche sur place. C'est le mode de test de RQ, pas un
+contournement ; le code de production n'en sait rien, il reçoit sa file par
+injection de dépendance.
 
 ## Historique des simulations
 

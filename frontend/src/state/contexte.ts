@@ -1,5 +1,6 @@
 import { createContext } from 'react'
 import type {
+  EtatTacheReponse,
   ModelMetadata,
   Portee,
   ReferenceRegions,
@@ -55,6 +56,11 @@ export interface ContexteSimulation {
   erreurMetadonnees: string | null
   statutApi: StatutApi
   etat: EtatCalcul
+  /**
+   * Avancement de la tâche en cours, tel que le serveur le rapporte. Permet
+   * d'écrire « 2e dans la file » plutôt que d'afficher un sablier muet.
+   */
+  avancement: EtatTacheReponse | null
   erreur: string | null
   /** Exécution actuellement affichée par la page de résultats. */
   courante: Execution | null

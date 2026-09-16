@@ -1,14 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import {
-  ApiError,
-  chargerMetadonnees,
-  chargerRegions,
-  lancerSimulationNationale,
-  lancerSimulationRegionale,
-} from '../api/client'
+import { ApiError, chargerMetadonnees, chargerRegions } from '../api/client'
+import { attendreLaTache, deposerSimulation } from '../api/taches'
 import { chargerSimulation, listerSimulations, supprimerSimulation } from '../api/simulations'
-import type { ModelMetadata, ReferenceRegions } from '../api/types'
+import type { EtatTacheReponse, ModelMetadata, ReferenceRegions } from '../api/types'
 import {
   Contexte,
   type EtatCalcul,
@@ -41,6 +36,7 @@ export function SimulationProvider({ email, children }: SimulationProviderProps)
   const [tentative, setTentative] = useState(0)
   const [etat, setEtat] = useState<EtatCalcul>('inactif')
   const [erreur, setErreur] = useState<string | null>(null)
+  const [avancement, setAvancement] = useState<EtatTacheReponse | null>(null)
   const [historique, setHistorique] = useState<ResumeExecution[]>([])
   const [courante, setCourante] = useState<Execution | null>(null)
   // Un visiteur sans compte n'a pas d'historique à attendre.
@@ -104,33 +100,33 @@ export function SimulationProvider({ email, children }: SimulationProviderProps)
   const lancer = useCallback(async (requete: RequeteSimulation) => {
     setEtat('calcul')
     setErreur(null)
-    try {
-      const resultat =
-        requete.portee === 'regional'
-          ? await lancerSimulationRegionale(requete.payload)
-          : await lancerSimulationNationale(requete.payload)
+    setAvancement(null)
 
-      // Le serveur a déjà tout conservé et renvoie sous quel identifiant : le
-      // résultat en main suffit, aucun aller-retour supplémentaire.
-      const execution: Execution = {
-        id: resultat.simulation_id ?? Date.now(),
-        date: new Date(),
-        portee: resultat.scenario.scope,
-        contactSetLabel: resultat.scenario.contact_set_label,
-        contexteLabel: resultat.scenario.context_label,
-        horizonJours: resultat.scenario.horizon_days,
-        picInfectieux: resultat.kpis.peak_infectious,
-        requete: requete.payload,
-        resultat,
+    try {
+      // Le serveur inscrit la simulation dans une file et rend un identifiant :
+      // il n'y a plus d'attente dans la requête, mais un sondage.
+      const depot = await deposerSimulation(requete.portee, requete.payload)
+      const final = await attendreLaTache(depot.job_id, setAvancement)
+
+      if (final.status !== 'terminee' || final.simulation_id === null) {
+        setErreur(final.error ?? "La simulation n'a pas abouti.")
+        setEtat('erreur')
+        return null
       }
+
+      // Le résultat ne transite pas par la file : il est en base, sous
+      // l'identifiant que la tâche renvoie.
+      const execution = await chargerSimulation(final.simulation_id)
       setCourante(execution)
       setHistorique((h) => [execution, ...h])
       setEtat('pret')
-      return resultat
+      return execution.resultat
     } catch (e: unknown) {
       setErreur(e instanceof ApiError ? e.message : 'Erreur inattendue pendant la simulation.')
       setEtat('erreur')
       return null
+    } finally {
+      setAvancement(null)
     }
   }, [])
 
@@ -175,6 +171,7 @@ export function SimulationProvider({ email, children }: SimulationProviderProps)
   const reinitialiser = useCallback(() => {
     setEtat('inactif')
     setErreur(null)
+    setAvancement(null)
   }, [])
 
   const valeur = useMemo(
@@ -184,6 +181,7 @@ export function SimulationProvider({ email, children }: SimulationProviderProps)
       erreurMetadonnees,
       statutApi,
       etat,
+      avancement,
       erreur,
       courante,
       historique,
@@ -200,6 +198,7 @@ export function SimulationProvider({ email, children }: SimulationProviderProps)
       erreurMetadonnees,
       statutApi,
       etat,
+      avancement,
       erreur,
       courante,
       historique,

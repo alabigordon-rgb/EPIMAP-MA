@@ -15,9 +15,13 @@ RUN npm run build
 # ── 2. Service ───────────────────────────────────────────────────────────────
 FROM python:3.13-slim AS service
 
+# PYTHONPATH : le worker démarre par la commande `rq`, qui n'ajoute pas le
+# répertoire courant au chemin d'import comme le fait uvicorn. Sans lui, il ne
+# trouverait pas `app.jobs.tasks` et toutes les tâches échoueraient.
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    PIP_NO_CACHE_DIR=1
+    PIP_NO_CACHE_DIR=1 \
+    PYTHONPATH=/srv
 
 WORKDIR /srv
 

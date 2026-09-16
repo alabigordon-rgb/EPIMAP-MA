@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowLeft, ArrowRight, Loader2, MapPin, RotateCcw, X } f
 import { useSimulation } from '../state/useSimulation'
 import type {
   ContactSet,
+  EtatTacheReponse,
   Portee,
   RepartitionInitiale,
   SimulationRequest,
@@ -121,11 +122,30 @@ function TitreGroupe({ label, resume }: { label: string; resume?: string }) {
   )
 }
 
+/**
+ * Ce que dit le bouton pendant le calcul.
+ *
+ * Le serveur rapporte où en est la tâche ; le reprendre vaut mieux qu'un
+ * sablier muet, parce que « 2e dans la file » et « calcul en cours » ne
+ * demandent pas la même patience.
+ */
+function libelleAvancement(avancement: EtatTacheReponse | null): string {
+  if (!avancement) return 'Envoi…'
+  if (avancement.status === 'en_cours') return 'Calcul en cours…'
+  if (avancement.status === 'en_attente') {
+    const rang = avancement.position
+    if (rang && rang > 1) return `En file d'attente — ${rang}e position…`
+    return "En file d'attente…"
+  }
+  return 'Finalisation…'
+}
+
 /* ─── la modale ─────────────────────────────────────────────────────────── */
 
 export default function SimulationModal({ onClose }: SimulationModalProps) {
   const navigate = useNavigate()
-  const { metadonnees, regions, erreurMetadonnees, etat, erreur, lancer } = useSimulation()
+  const { metadonnees, regions, erreurMetadonnees, etat, avancement, erreur, lancer } =
+    useSimulation()
 
   const [etape, setEtape] = useState<Etape>('portee')
   const [portee, setPortee] = useState<Portee>('national')
@@ -790,7 +810,7 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
             >
               {enCalcul ? (
                 <>
-                  <Loader2 size={15} className="animate-spin" /> Simulation en cours…
+                  <Loader2 size={15} className="animate-spin" /> {libelleAvancement(avancement)}
                 </>
               ) : (
                 <>

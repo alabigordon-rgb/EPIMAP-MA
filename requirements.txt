@@ -12,3 +12,6 @@ pyjwt>=2.9
 # Pilote PostgreSQL, utilisé par la pile Docker. Sans lui, EPIMAP_DB_URL
 # retombe sur SQLite, qui suffit en développement.
 psycopg[binary]>=3.2
+
+# File de tâches
+rq>=2.0

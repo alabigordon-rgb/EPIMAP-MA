@@ -70,6 +70,6 @@ def test_an_unknown_api_path_is_a_404_not_a_page(client: TestClient):
 
 def test_the_reserved_paths_still_answer(client: TestClient):
     """Le repli ne doit pas avoir avalé ce que d'autres routes servent."""
-    assert client.get("/health").json() == {"status": "ok"}
+    assert client.get("/health").json()["status"] == "ok"
     assert client.get("/docs").status_code == 200
     assert client.get("/openapi.json").status_code == 200

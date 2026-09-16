@@ -235,6 +235,31 @@ export interface ReferenceRegions {
   }
 }
 
+/* ── File de tâches ─────────────────────────────────────────────────────── */
+
+/**
+ * État d'une simulation déposée.
+ *
+ * Le serveur n'exécute plus le calcul dans la requête : il l'inscrit dans une
+ * file et rend un identifiant. Quatre états seulement, ceux qui changent
+ * quelque chose pour l'utilisateur — RQ en distingue davantage, mais les
+ * exposer obligerait l'interface à savoir ce qu'ils signifient.
+ */
+export type EtatTache = 'en_attente' | 'en_cours' | 'terminee' | 'echouee'
+
+export interface TacheAcceptee {
+  job_id: string
+  status: EtatTache
+  /** Rang dans la file, cette tâche comprise. */
+  position: number | null
+}
+
+export interface EtatTacheReponse extends TacheAcceptee {
+  /** Renseigné à l'aboutissement : où lire le résultat, qui est en base. */
+  simulation_id: number | null
+  error: string | null
+}
+
 /* ── Historique conservé par le serveur ─────────────────────────────────── */
 
 /** Ce que porte la liste : de quoi dessiner l'historique, sans les payloads. */

@@ -4,6 +4,8 @@
 #   docker compose up --build
 #
 # L'application est alors sur http://localhost:8000
+#
+# Quatre services : la base, la file, l'API et le worker qui calcule.
 
 services:
   base:
@@ -23,10 +25,25 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # La file de tâches. Persistée : une simulation déposée puis attendue ne doit
+  # pas disparaître parce qu'on a redémarré la pile entre-temps.
+  file:
+    image: redis:8-alpine
+    command: ['redis-server', '--appendonly', 'yes']
+    volumes:
+      - file:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
   api:
     build: .
-    environment:
+    environment: &environnement
       EPIMAP_DB_URL: postgresql+psycopg://epimap:${POSTGRES_PASSWORD}@base:5432/epimap
+      EPIMAP_REDIS_URL: redis://file:6379/0
       EPIMAP_SECRET_KEY: ${EPIMAP_SECRET_KEY:?Générez-la - voir .env.example}
       EPIMAP_TOKEN_HOURS: ${EPIMAP_TOKEN_HOURS:-12}
     ports:
@@ -36,7 +53,28 @@ services:
         # Attendre le démarrage du conteneur ne suffit pas : PostgreSQL accepte
         # les connexions plusieurs secondes après. On attend qu'il soit sain.
         condition: service_healthy
+      file:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Le worker : même image que l'API, autre commande. C'est indispensable et
+  # non une commodité — RQ ne met dans Redis qu'une référence de fonction, que
+  # le worker doit pouvoir importer. Il lui faut donc exactement le même code.
+  #
+  # Pour en lancer plusieurs :  docker compose up -d --scale worker=3
+  # Chacun prend une tâche à la fois ; leur nombre est ce qui plafonne le CPU
+  # que les simulations peuvent consommer.
+  worker:
+    build: .
+    command: ['rq', 'worker', '--url', 'redis://file:6379/0', 'simulations']
+    environment: *environnement
+    depends_on:
+      base:
+        condition: service_healthy
+      file:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:
   donnees:
+  file:

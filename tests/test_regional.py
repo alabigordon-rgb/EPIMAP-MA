@@ -26,6 +26,7 @@ from model.seir_regional import (
     build_rhs,
     simulate_regions,
 )
+from tests.conftest import resultat_simulation
 
 COMMUN = {"t_end": 60.0, "output_step_days": 1.0, "solver": "RK45"}
 
@@ -224,13 +225,9 @@ def test_regional_simulation_requires_an_account(client: TestClient):
 
 
 def test_regional_simulation_runs(client: TestClient, auth_headers: dict):
-    response = client.post(
-        "/api/v1/regional/simulate",
-        json={"t_end": 10, "solver": "RK45", "mobility_rate": 0.01},
-        headers=auth_headers,
+    body = resultat_simulation(
+        client, auth_headers, "regional", {"t_end": 10, "solver": "RK45", "mobility_rate": 0.01}
     )
-    assert response.status_code == 200, response.text
-    body = response.json()
     assert body["scenario"]["scope"] == "regional"
     assert len(body["regional"]["regions"]) == 12
     assert len(body["regional"]["time_days"]) == 11
@@ -246,8 +243,8 @@ def test_both_scales_report_exactly_the_same_indicators(client: TestClient, auth
     d'affichage qui ne doit pas bouger d'une échelle à l'autre.
     """
     commun = {"t_end": 10, "solver": "RK45"}
-    national = client.post("/api/v1/national/simulate", json=commun, headers=auth_headers).json()
-    regional = client.post("/api/v1/regional/simulate", json=commun, headers=auth_headers).json()
+    national = resultat_simulation(client, auth_headers, "national", commun)
+    regional = resultat_simulation(client, auth_headers, "regional", commun)
 
     assert national["kpis"].keys() == regional["kpis"].keys()
     assert national["curves"].keys() == regional["curves"].keys()

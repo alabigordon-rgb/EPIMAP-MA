@@ -183,6 +183,16 @@ def _expanded_initial(value: float | list[float], n: int) -> np.ndarray:
     return np.full(n, float(value), dtype=float)
 
 
+def validate_request(request: NationalSimulationRequest) -> None:
+    """Contrôles bon marché, à faire avant la mise en file.
+
+    Faire attendre quelqu'un dans la file pour lui apprendre ensuite que ses
+    conditions initiales dépassent la population serait une mauvaise façon de
+    dire non. Ce qui peut être refusé tout de suite l'est tout de suite.
+    """
+    _validate_initial_population(request, get_project_data())
+
+
 def _validate_initial_population(request: NationalSimulationRequest, data: ProjectData) -> None:
     e0 = _expanded_initial(request.initial_exposed_per_age, len(data.age_labels))
     i0 = _expanded_initial(request.initial_infectious_per_age, len(data.age_labels))

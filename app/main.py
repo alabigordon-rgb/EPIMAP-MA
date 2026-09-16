@@ -3,14 +3,17 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
+from redis import Redis
 
 from app.api.routes_national import router as national_router
 from app.api.routes_regional import router as regional_router
 from app.auth.routes import router as auth_router
 from app.db import run_migrations
+from app.jobs.queue import get_redis
+from app.jobs.routes import router as jobs_router
 from app.simulations.routes import router as simulations_router
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -38,11 +41,24 @@ app.include_router(national_router)
 app.include_router(regional_router)
 app.include_router(auth_router)
 app.include_router(simulations_router)
+app.include_router(jobs_router)
 
 
 @app.get("/health")
-def health():
-    return {"status": "ok"}
+def health(redis: Redis = Depends(get_redis)):
+    """Santé du service, file comprise.
+
+    Sans le test de Redis, l'API répondrait « ok » tout en étant incapable
+    d'accepter la moindre simulation : les dépôts partiraient dans le vide.
+    """
+    try:
+        file_joignable = bool(redis.ping())
+    except Exception:
+        file_joignable = False
+    return {
+        "status": "ok" if file_joignable else "degraded",
+        "queue": "ok" if file_joignable else "unreachable",
+    }
 
 
 # ── Interface React, servie à la racine ──────────────────────────────────────

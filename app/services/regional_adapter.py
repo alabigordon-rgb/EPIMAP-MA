@@ -109,7 +109,7 @@ def _build_config(request: RegionalSimulationRequest) -> RegionalConfig:
     return cfg
 
 
-def _validate(request: RegionalSimulationRequest) -> None:
+def validate_request(request: RegionalSimulationRequest) -> None:
     known = {r.id for r in get_regions()}
     unknown = sorted({o.region for o in request.regions} - known)
     if unknown:
@@ -198,7 +198,7 @@ def run_regional_simulation(request: RegionalSimulationRequest) -> dict[str, Any
     page therefore cannot drift between the two scales. What is specific to this
     endpoint sits in ``regional``.
     """
-    _validate(request)
+    validate_request(request)
 
     data = get_project_data()
     regions = list(get_regions())
