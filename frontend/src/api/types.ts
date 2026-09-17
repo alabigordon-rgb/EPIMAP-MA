@@ -1,0 +1,293 @@
+/**
+ * Types du contrat d'API EPIMAP·MA.
+ *
+ * Transcrits depuis `app/schemas.py` et `app/services/model_adapter.py`.
+ * Toute modification du backend doit être répercutée ici — c'est le seul
+ * endroit du frontend qui connaît la forme des données du serveur.
+ */
+
+export type ContactSet = 'normal' | 'id_045m' | 'pd_122m' | 'sd_200m' | 'polymod'
+export type Solver = 'BDF' | 'RK45' | 'Radau' | 'LSODA'
+export type Portee = 'national' | 'regional'
+
+export interface Option {
+  value: string
+  label: string
+}
+
+export interface GroupeEntrees {
+  id: string
+  label: string
+  summary: string
+}
+
+export interface ModelMetadata {
+  model: string
+  population_total: number
+  population_by_age: number[]
+  age_labels: string[]
+  contact_sets: Option[]
+  contexts_by_contact_set: { sfm: Option[]; polymod: Option[] }
+  solvers: Solver[]
+  defaults: SimulationRequest
+  capabilities: Record<string, boolean>
+  scientific_notes: string[]
+  input_groups: GroupeEntrees[]
+}
+
+/** Un scalaire signifie « la même valeur dans chacune des 16 classes d'âge ». */
+export type EtatInitial = number | number[]
+
+export interface SimulationRequest {
+  t_end: number
+  output_step_days: number
+  beta: number
+  gammaE: number
+  gammaI: number
+  initial_exposed_per_age: EtatInitial
+  initial_infectious_per_age: EtatInitial
+  initial_recovered_per_age: EtatInitial
+  contact_set: ContactSet
+  context: string
+  solver: Solver
+}
+
+/** Niveau d'une remarque — voir `app/services/indicators.py`. */
+export type NiveauRemarque = 'alerte' | 'note'
+
+/**
+ * Une remarque adressée à l'utilisateur.
+ *
+ * `alerte` dépend du scénario : un choix de l'utilisateur ou un résultat
+ * inhabituel. `note` porte une limite du modèle, vraie quoi qu'on lance —
+ * l'afficher comme une alerte apprendrait à ne plus lire les alertes.
+ */
+export interface Remarque {
+  id: string
+  level: NiveauRemarque
+  text: string
+}
+
+export interface Kpis {
+  peak_infectious: number
+  peak_day: number
+  cumulative_incidence: number
+  incidence_7d: number
+  incidence_7d_per_100k: number
+  attack_rate_percent: number
+  attack_rate_65plus_percent: number
+  cumulative_mortality_removal: number
+  r_effective_initial_derived: number | null
+  r_effective_final_derived: number | null
+  r_effective_peak_derived: number | null
+  infectious_final: number
+  susceptible_final: number
+  exposed_final: number
+  recovered_final: number
+}
+
+export interface Courbes {
+  time_days: number[]
+  S: number[]
+  E: number[]
+  I: number[]
+  R: number[]
+  R_effective_derived: number[]
+}
+
+export interface RisqueParAge {
+  age_labels: string[]
+  peak_infectious: number[]
+  peak_day: number[]
+  attack_rate_percent: number[]
+  cumulative_incidence: number[]
+  cumulative_mortality_removal: number[]
+}
+
+export interface SimulationResult {
+  scenario: {
+    contact_set: ContactSet
+    contact_set_label: string
+    context: string
+    context_label: string
+    horizon_days: number
+    solver: Solver
+    scope: Portee
+  }
+  inputs: {
+    beta: number
+    gammaE: number
+    gammaI: number
+    initial_exposed_per_age: EtatInitial
+    initial_infectious_per_age: EtatInitial
+    initial_recovered_per_age: EtatInitial
+  }
+  kpis: Kpis
+  curves: Courbes
+  risk_by_age: RisqueParAge
+  quality: {
+    mass_balance_relative_error: number
+    minimum_state: number
+  }
+  /**
+   * Remarques du modèle. Les exécutions enregistrées avant la typisation ne
+   * portent que du texte : `normaliserRemarques` ramène les deux formes à une.
+   */
+  warnings: (string | Remarque)[]
+  /** Présent seulement pour une exécution régionale. */
+  regional?: DetailRegional
+  /** Identifiant sous lequel le serveur a conservé l'exécution. */
+  simulation_id?: number
+}
+
+/* ── Échelle régionale ──────────────────────────────────────────────────── */
+
+export type RepartitionInitiale = 'proportional' | 'focus'
+
+/**
+ * Ce que l'utilisateur peut corriger région par région avant de lancer.
+ *
+ * Le paquet scientifique ne porte aucune estimation régionale de transmission.
+ * Plutôt que d'en inventer une, le modèle tourne sur le β national partout et
+ * laisse renseigner une valeur à qui dispose de l'information.
+ */
+export interface SurchargeRegion {
+  region: string
+  /** `null` conserve le β national. */
+  beta?: number | null
+  /** Multiplicateur ∈ [0,1] sur les échanges. 0 isole la région. */
+  mobility?: number | null
+}
+
+export interface RegionalSimulationRequest extends SimulationRequest {
+  /** Part de la population nationale changeant de région chaque jour. */
+  mobility_rate: number
+  gravity_attraction: number
+  gravity_decay: number
+  initial_distribution: RepartitionInitiale
+  seed_region: string | null
+  regions: SurchargeRegion[]
+}
+
+/** Indicateurs d'une région, sur les mêmes définitions que les nationaux. */
+export interface LigneRegion {
+  id: string
+  nom: string
+  population: number
+  peak_infectious: number
+  peak_day: number
+  peak_prevalence_percent: number
+  attack_rate_percent: number
+  cumulative_incidence: number
+  incidence_7d: number
+  incidence_7d_per_100k: number
+  /** Jour du premier cas infectieux ; `null` si l'épidémie n'y arrive jamais. */
+  arrival_day: number | null
+  infectious_final: number
+  beta: number
+  daily_departure_rate: number
+  daily_departures: number
+}
+
+export interface DetailRegional {
+  mobility_rate: number
+  gravity_attraction: number
+  gravity_decay: number
+  initial_distribution: RepartitionInitiale
+  seed_region: string | null
+  daily_movers: number
+  regions: LigneRegion[]
+  /** Prévalence par région, indexée par identifiant. */
+  infectious_by_region: Record<string, number[]>
+  time_days: number[]
+}
+
+/** Données de référence des 12 régions, servies avant toute simulation. */
+export interface ReferenceRegion {
+  id: string
+  nom: string
+  chef_lieu: string
+  population: number
+  part_population: number
+  population_rgph_2014: number
+  densite_hab_km2: number
+  urbanisation: number
+  centroide: [number, number]
+}
+
+export interface ReferenceRegions {
+  population_total: number
+  sources: {
+    populations: string
+    population_rgph_2014: number
+    geometry: string
+    generated_by: string
+  }
+  regions: ReferenceRegion[]
+  distances_km: number[][]
+  notes: string[]
+  defaults: {
+    mobility_rate: number
+    gravity_attraction: number
+    gravity_decay: number
+    initial_distribution: RepartitionInitiale
+    seed_region: string
+  }
+}
+
+/* ── File de tâches ─────────────────────────────────────────────────────── */
+
+/**
+ * État d'une simulation déposée.
+ *
+ * Le serveur n'exécute plus le calcul dans la requête : il l'inscrit dans une
+ * file et rend un identifiant. Quatre états seulement, ceux qui changent
+ * quelque chose pour l'utilisateur — RQ en distingue davantage, mais les
+ * exposer obligerait l'interface à savoir ce qu'ils signifient.
+ */
+export type EtatTache = 'en_attente' | 'en_cours' | 'terminee' | 'echouee'
+
+export interface TacheAcceptee {
+  job_id: string
+  status: EtatTache
+  /** Rang dans la file, cette tâche comprise. */
+  position: number | null
+}
+
+export interface EtatTacheReponse extends TacheAcceptee {
+  /** Renseigné à l'aboutissement : où lire le résultat, qui est en base. */
+  simulation_id: number | null
+  error: string | null
+}
+
+/* ── Historique conservé par le serveur ─────────────────────────────────── */
+
+/** Ce que porte la liste : de quoi dessiner l'historique, sans les payloads. */
+export interface ResumeSimulationApi {
+  id: number
+  created_at: string
+  scope: Portee
+  contact_set_label: string
+  context_label: string
+  horizon_days: number
+  solver: Solver
+  peak_infectious: number
+  peak_day: number
+  attack_rate_percent: number
+}
+
+/** Une exécution complète, telle qu'elle a été lancée et telle qu'elle a été vue. */
+export interface DetailSimulationApi extends ResumeSimulationApi {
+  request: SimulationRequest | RegionalSimulationRequest
+  result: SimulationResult
+}
+
+export interface MatriceContacts {
+  contact_set: ContactSet
+  contact_set_label: string
+  context: string
+  context_label: string
+  age_labels: string[]
+  matrix: number[][]
+  max_value: number
+}
