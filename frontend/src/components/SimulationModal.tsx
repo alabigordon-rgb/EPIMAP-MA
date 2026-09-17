@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AlertTriangle, ArrowLeft, ArrowRight, Loader2, MapPin, RotateCcw, X } from 'lucide-react'
 import { useSimulation } from '../state/useSimulation'
+import { ECHELLE_REGIONALE_DISPONIBLE, porteeUtilisable } from '../config'
 import type {
   ContactSet,
   EtatTacheReponse,
@@ -146,6 +147,8 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
   const navigate = useNavigate()
   const { metadonnees, regions, erreurMetadonnees, etat, avancement, erreur, lancer } =
     useSimulation()
+
+  const regionaleDisponible = ECHELLE_REGIONALE_DISPONIBLE
 
   const [etape, setEtape] = useState<Etape>('portee')
   const [portee, setPortee] = useState<Portee>('national')
@@ -381,24 +384,52 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
                 </p>
               </button>
 
+              {/* Voir src/config.ts : l'échelle régionale est désactivée, pas
+                  retirée. Le moteur, ses endpoints et l'affichage de ses
+                  résultats sont intacts. */}
               <button
                 onClick={() => setPortee('regional')}
-                disabled={!regions}
-                className={`rounded-lg border p-4 text-left transition-colors disabled:opacity-50 ${
-                  portee === 'regional'
-                    ? 'border-accent bg-accent-pale'
-                    : 'border-trait hover:border-trait-fort'
+                disabled={!regionaleDisponible || !regions}
+                aria-disabled={!regionaleDisponible}
+                title={
+                  regionaleDisponible
+                    ? undefined
+                    : "L'échelle régionale n'est pas proposée pour le moment."
+                }
+                className={`rounded-lg border p-4 text-left transition-colors ${
+                  !regionaleDisponible
+                    ? 'cursor-not-allowed border-dashed border-trait bg-fond'
+                    : portee === 'regional'
+                      ? 'border-accent bg-accent-pale'
+                      : 'border-trait hover:border-trait-fort'
                 }`}
               >
-                <div className="flex items-center gap-1.5 text-[16.5px] font-semibold">
-                  <MapPin size={14} className="text-accent" /> Échelle régionale
+                <div
+                  className={`flex items-center gap-1.5 text-[16.5px] font-semibold ${
+                    regionaleDisponible ? '' : 'text-encre-3'
+                  }`}
+                >
+                  <MapPin size={14} className={regionaleDisponible ? 'text-accent' : ''} /> Échelle
+                  régionale
                 </div>
-                <p className="mt-1.5 text-[14px] leading-snug text-encre-2">
+                <p
+                  className={`mt-1.5 text-[14px] leading-snug ${
+                    regionaleDisponible ? 'text-encre-2' : 'text-encre-3'
+                  }`}
+                >
                   Le même modèle répliqué sur les 12 régions, couplées par les déplacements de
                   personnes.
                 </p>
-                <p className="mt-2 font-mono text-[12px] tracking-wide text-accent uppercase">
-                  {regions ? 'Modèle disponible' : 'Chargement…'}
+                <p
+                  className={`mt-2 font-mono text-[12px] tracking-wide uppercase ${
+                    regionaleDisponible ? 'text-accent' : 'text-encre-3'
+                  }`}
+                >
+                  {!regionaleDisponible
+                    ? 'Modèle indisponible'
+                    : regions
+                      ? 'Modèle disponible'
+                      : 'Chargement…'}
                 </p>
               </button>
             </div>
@@ -797,7 +828,9 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
           {etape === 'portee' ? (
             <button
               onClick={() => setEtape('parametres')}
-              disabled={!metadonnees || (portee === 'regional' && !regions)}
+              disabled={
+                !metadonnees || !porteeUtilisable(portee) || (portee === 'regional' && !regions)
+              }
               className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-[15px] font-medium text-white transition-colors hover:bg-accent-vif disabled:opacity-40"
             >
               Continuer <ArrowRight size={15} />
