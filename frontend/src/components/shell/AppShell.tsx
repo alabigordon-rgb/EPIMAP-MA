@@ -38,11 +38,9 @@ function AlerteApi() {
         <AlertTriangle size={16} className="shrink-0 text-rouge" />
 
         <p className="flex-1 text-[13.5px] leading-snug text-encre-2">
-          <strong className="text-rouge">
-            Service de calcul momentanément indisponible.
-          </strong>{' '}
-          Aucune nouvelle simulation ne peut être lancée pour l'instant. Vos
-          résultats déjà enregistrés restent consultables.
+          <strong className="text-rouge">Service de calcul momentanément indisponible.</strong>{' '}
+          Aucune nouvelle simulation ne peut être lancée pour l'instant. Vos résultats déjà
+          enregistrés restent consultables.
         </p>
 
         <button
@@ -50,10 +48,7 @@ function AlerteApi() {
           disabled={enCours}
           className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-rouge/40 bg-surface px-2.5 py-1 text-[13.5px] font-medium text-rouge transition-colors hover:bg-rouge hover:text-white disabled:opacity-60"
         >
-          <RefreshCw
-            size={12}
-            className={enCours ? 'animate-spin' : undefined}
-          />
+          <RefreshCw size={12} className={enCours ? 'animate-spin' : undefined} />
           {enCours ? 'Connexion…' : 'Réessayer'}
         </button>
       </div>
@@ -89,9 +84,7 @@ function MenuCompte() {
         aria-label={`Compte de ${compte.nom}`}
         title={compte.nom}
         className={`flex h-9 w-9 items-center justify-center rounded-full bg-accent text-[13px] font-bold text-white transition-shadow hover:shadow-md ${
-          ouvert
-            ? 'ring-2 ring-accent/40 ring-offset-2 ring-offset-surface'
-            : ''
+          ouvert ? 'ring-2 ring-accent/40 ring-offset-2 ring-offset-surface' : ''
         }`}
       >
         {initiales}
@@ -103,13 +96,9 @@ function MenuCompte() {
           className="absolute right-0 z-40 mt-2 w-60 rounded-lg border border-trait bg-surface p-1 shadow-lg"
         >
           <div className="border-b border-trait px-3 py-2.5">
-            <div className="truncate text-[14.5px] font-medium">
-              {compte.nom}
-            </div>
+            <div className="truncate text-[14.5px] font-medium">{compte.nom}</div>
 
-            <div className="truncate font-mono text-[12px] text-encre-3">
-              {compte.email}
-            </div>
+            <div className="truncate font-mono text-[12px] text-encre-3">{compte.email}</div>
           </div>
 
           <button
@@ -149,10 +138,7 @@ export default function AppShell({
           <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6">
             {/* Identité EPIMAP·MA + navigation principale. */}
             <div className="flex min-w-0 items-center gap-6">
-              <Link
-                to="/"
-                className="flex shrink-0 items-center gap-2.5"
-              >
+              <Link to="/" className="flex shrink-0 items-center gap-2.5">
                 <span className="flex h-8 w-8 items-center justify-center rounded-md bg-rouge text-[15px] font-bold text-white">
                   E
                 </span>
@@ -176,13 +162,9 @@ export default function AppShell({
                 >
                   <Play size={13} />
 
-                  <span className="hidden sm:inline">
-                    Nouvelle simulation
-                  </span>
+                  <span className="hidden sm:inline">Nouvelle simulation</span>
 
-                  <span className="sm:hidden">
-                    Simuler
-                  </span>
+                  <span className="sm:hidden">Simuler</span>
                 </button>
               )}
 

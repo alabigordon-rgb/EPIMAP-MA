@@ -51,22 +51,12 @@ function CarteSortie({
         {valeur}
       </div>
 
-      {formule && (
-        <div className="mt-1 font-mono text-[11.5px] text-encre-3">
-          {formule}
-        </div>
-      )}
+      {formule && <div className="mt-1 font-mono text-[11.5px] text-encre-3">{formule}</div>}
     </div>
   )
 }
 
-function Section({
-  titre,
-  children,
-}: {
-  titre: string
-  children: React.ReactNode
-}) {
+function Section({ titre, children }: { titre: string; children: React.ReactNode }) {
   return (
     <section className="mt-8">
       <h2 className="mb-3 font-mono text-[12.5px] tracking-[0.12em] text-encre-3 uppercase">
@@ -114,11 +104,7 @@ export default function ResultsPage({
   // La matrice chargée peut dater du scénario précédent : on la confronte au
   // scénario courant pendant le rendu, plutôt que de la vider dans l'effet.
   const matriceCourante =
-    matrice &&
-    matrice.contact_set === contactSet &&
-    matrice.context === contexte
-      ? matrice
-      : null
+    matrice && matrice.contact_set === contactSet && matrice.context === contexte ? matrice : null
 
   const resultat = courante?.resultat
 
@@ -190,16 +176,7 @@ export default function ResultsPage({
     return <Navigate to="/tableau-de-bord" replace />
   }
 
-  const {
-    kpis,
-    scenario,
-    curves,
-    risk_by_age,
-    quality,
-    warnings,
-    inputs,
-    regional,
-  } = resultat
+  const { kpis, scenario, curves, risk_by_age, quality, warnings, inputs, regional } = resultat
 
   const remarques = normaliserRemarques(warnings)
 
@@ -227,9 +204,7 @@ export default function ResultsPage({
     ...(regional
       ? [
           '12 régions',
-          `mobilité ${(regional.mobility_rate * 100)
-            .toFixed(2)
-            .replace('.', ',')} %/j`,
+          `mobilité ${(regional.mobility_rate * 100).toFixed(2).replace('.', ',')} %/j`,
           foyer ? `foyer ${foyer}` : 'amorçage proportionnel',
         ]
       : []),
@@ -260,9 +235,7 @@ export default function ResultsPage({
             Résultats — {regional ? 'échelle régionale' : 'vue nationale'}
           </h2>
 
-          <p className="mt-1 font-mono text-[12.5px] text-encre-3">
-            {sousTitre}
-          </p>
+          <p className="mt-1 font-mono text-[12.5px] text-encre-3">{sousTitre}</p>
         </div>
 
         {/* Remarques du modèle, repliées : à quatre bandeaux empilés, les
@@ -276,9 +249,7 @@ export default function ResultsPage({
             nature="dérivé"
             accent={SERIE.S}
             valeur={
-              kpis.r_effective_final_derived != null
-                ? nombre(kpis.r_effective_final_derived)
-                : '—'
+              kpis.r_effective_final_derived != null ? nombre(kpis.r_effective_final_derived) : '—'
             }
             serie={curves.R_effective_derived}
             sous="Valeur au terme de l'horizon · diagnostic de plateforme."
@@ -338,12 +309,10 @@ export default function ResultsPage({
                 <TableauRegions detail={regional} />
 
                 <p className="mt-3 text-[13px] leading-snug text-encre-3">
-                  {nombre(regional.daily_movers)} personnes changent de région
-                  chaque jour, réparties par un modèle de gravité sur les
-                  distances réelles entre centroïdes. Les échanges sont
-                  équilibrés : autant de personnes vont de A vers B que
-                  l'inverse, si bien que les populations régionales ne se
-                  déplacent pas au fil de la simulation.
+                  {nombre(regional.daily_movers)} personnes changent de région chaque jour,
+                  réparties par un modèle de gravité sur les distances réelles entre centroïdes. Les
+                  échanges sont équilibrés : autant de personnes vont de A vers B que l'inverse, si
+                  bien que les populations régionales ne se déplacent pas au fil de la simulation.
                 </p>
               </div>
             </div>
@@ -414,9 +383,7 @@ export default function ResultsPage({
           <PanneauGraphique
             titre="Matrice de contacts par âge"
             sous={
-              matrice
-                ? `${matrice.contact_set_label} · ${matrice.context_label}`
-                : 'Chargement…'
+              matrice ? `${matrice.contact_set_label} · ${matrice.context_label}` : 'Chargement…'
             }
             lignes={lignesContacts}
             colonnes={[
@@ -534,9 +501,7 @@ export default function ResultsPage({
                     {cle}
                   </div>
 
-                  <div className="mt-1.5 text-[21px] font-semibold">
-                    {val}
-                  </div>
+                  <div className="mt-1.5 text-[21px] font-semibold">{val}</div>
                 </div>
               ))}
             </div>
@@ -544,9 +509,8 @@ export default function ResultsPage({
         </Section>
 
         <p className="mt-8 max-w-[80ch] font-mono text-[12px] leading-relaxed text-encre-3">
-          Ces courbes sont des projections du modèle, pas des cas observés.
-          Modèle : Lamghari et al. (2024), Math. Biosci. Eng. 21(3) — DOI
-          10.3934/mbe.2024193.
+          Ces courbes sont des projections du modèle, pas des cas observés. Modèle : Lamghari et al.
+          (2024), Math. Biosci. Eng. 21(3) — DOI 10.3934/mbe.2024193.
         </p>
       </div>
     </AppShell>

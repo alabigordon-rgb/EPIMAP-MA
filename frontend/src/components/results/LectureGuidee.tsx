@@ -11,30 +11,16 @@ interface LectureGuideeProps {
   horizonJours: number
 }
 
-function CarteLecture({
-  icone,
-  titre,
-  texte,
-}: {
-  icone: ReactNode
-  titre: string
-  texte: string
-}) {
+function CarteLecture({ icone, titre, texte }: { icone: ReactNode; titre: string; texte: string }) {
   return (
     <div className="rounded-xl border border-trait bg-surface p-4">
       <div className="flex items-start gap-3">
-        <div className="mt-0.5 shrink-0 rounded-lg bg-fond p-2 text-accent">
-          {icone}
-        </div>
+        <div className="mt-0.5 shrink-0 rounded-lg bg-fond p-2 text-accent">{icone}</div>
 
         <div>
-          <h3 className="text-[14.5px] font-semibold text-encre">
-            {titre}
-          </h3>
+          <h3 className="text-[14.5px] font-semibold text-encre">{titre}</h3>
 
-          <p className="mt-1 text-[13.5px] leading-relaxed text-encre-2">
-            {texte}
-          </p>
+          <p className="mt-1 text-[13.5px] leading-relaxed text-encre-2">{texte}</p>
         </div>
       </div>
     </div>
@@ -66,30 +52,23 @@ export default function LectureGuidee({
   return (
     <section className="mt-6">
       <div className="mb-3">
-        <h2 className="text-[18px] font-semibold tracking-tight text-encre">
-          Lecture guidée
-        </h2>
+        <h2 className="text-[18px] font-semibold tracking-tight text-encre">Lecture guidée</h2>
 
         <p className="mt-1 max-w-3xl text-[13.5px] leading-relaxed text-encre-3">
-          Synthèse des principaux résultats de la simulation nationale.
-          Ces indicateurs sont produits par le modèle et ne constituent pas
-          des observations épidémiologiques réelles.
+          Synthèse des principaux résultats de la simulation nationale. Ces indicateurs sont
+          produits par le modèle et ne constituent pas des observations épidémiologiques réelles.
         </p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <CarteLecture
-          icone={<CircleGauge size={18} />}
-          titre="Transmission"
-          texte={lectureR}
-        />
+        <CarteLecture icone={<CircleGauge size={18} />} titre="Transmission" texte={lectureR} />
 
         <CarteLecture
           icone={<TrendingUp size={18} />}
           titre="Pic infectieux"
-          texte={`Le maximum simulé atteint environ ${Math.round(
-            picInfectieux,
-          ).toLocaleString('fr-FR')} personnes infectieuses autour du jour ${Math.round(
+          texte={`Le maximum simulé atteint environ ${Math.round(picInfectieux).toLocaleString(
+            'fr-FR',
+          )} personnes infectieuses autour du jour ${Math.round(
             jourPic,
           )}, sur un horizon total de ${horizonJours} jours.`}
         />
