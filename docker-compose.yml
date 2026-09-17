@@ -19,7 +19,12 @@ services:
     # La base n'est pas publiée sur l'hôte : seule l'API la joint, par le
     # réseau interne de la pile.
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U epimap -d epimap']
+      # Une vraie requête, pas un pg_isready : celui-ci répond « prête » dès
+      # que le port accepte des connexions, même pour un rôle et une base qui
+      # n'existent pas. Le portillon `depends_on: service_healthy` laisserait
+      # alors passer l'API avant que la base soit utilisable, et son démarrage
+      # échouerait sur une base pourtant déclarée saine.
+      test: ['CMD-SHELL', 'psql -U epimap -d epimap -c "select 1" || exit 1']
       interval: 5s
       timeout: 3s
       retries: 10
@@ -83,6 +88,22 @@ services:
         'simulations',
       ]
     environment: *environnement
+    # Le worker hérite sinon du contrôle de santé de l'image, qui interroge un
+    # serveur web qu'il n'a pas : il resterait « unhealthy » en permanence, ce
+    # qui apprend à ne plus regarder cette colonne. Le sien vérifie ce qui le
+    # concerne — au moins un worker inscrit auprès de la file.
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          'import sys; from redis import Redis; from rq import Worker; sys.exit(0 if Worker.count(connection=Redis.from_url("redis://file:6379/0")) else 1)',
+        ]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
     depends_on:
       base:
         condition: service_healthy
