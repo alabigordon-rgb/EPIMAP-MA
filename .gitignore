@@ -13,6 +13,9 @@ __pycache__/
 frontend/node_modules/
 frontend/dist/
 
-# Base des comptes (SQLite)
-data/
+# Base des comptes (SQLite). Le slash initial ancre le motif à la racine :
+# sans lui, « data/ » masquerait aussi model/data/, où vivent les matrices de
+# contacts et le référentiel des régions — c'est exactement ce qui est arrivé,
+# et seule l'intégration continue l'a vu, le fichier existant en local.
+/data/
 .ruff_cache/
