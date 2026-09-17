@@ -56,6 +56,12 @@ extend-immutable-calls = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+# La commande `pytest` n'ajoute pas le répertoire courant au chemin d'import,
+# contrairement à `python -m pytest`. Sans cette ligne, la suite passe en local
+# et échoue en intégration continue sur `No module named 'app'` — c'est
+# exactement ce qui vient d'arriver. Même cause que le PYTHONPATH du worker.
+pythonpath = ["."]
 filterwarnings = [
     # Starlette annonce httpx2 ; la migration viendra avec la version qui l'exige.
     "ignore::DeprecationWarning:starlette.*",
