@@ -8,6 +8,7 @@ import { compact, nombre, pourcent } from '../utils/format'
 import { normaliserRemarques } from '../utils/remarques'
 import AppShell from '../components/shell/AppShell'
 import StatTile from '../components/results/StatTile'
+import LectureGuidee from '../components/results/LectureGuidee'
 import {
   BarresRisqueParAge,
   CourbeR,
@@ -41,11 +42,15 @@ function CarteSortie({
       }`}
     >
       <div className="text-[13px] text-encre-2">{label}</div>
+
       <div
-        className={`mt-1.5 text-[19px] font-semibold ${indisponible ? 'text-encre-3' : 'text-encre'}`}
+        className={`mt-1.5 text-[19px] font-semibold ${
+          indisponible ? 'text-encre-3' : 'text-encre'
+        }`}
       >
         {valeur}
       </div>
+
       {formule && <div className="mt-1 font-mono text-[11.5px] text-encre-3">{formule}</div>}
     </div>
   )
@@ -57,6 +62,7 @@ function Section({ titre, children }: { titre: string; children: React.ReactNode
       <h2 className="mb-3 font-mono text-[12.5px] tracking-[0.12em] text-encre-3 uppercase">
         {titre}
       </h2>
+
       {children}
     </section>
   )
@@ -79,7 +85,9 @@ export default function ResultsPage({
   // n'est pas explorable indépendamment, pour ne jamais contredire les courbes.
   useEffect(() => {
     if (!contactSet || !contexte) return
+
     let annule = false
+
     chargerMatriceContacts(contactSet, contexte)
       .then((m) => {
         if (!annule) setMatrice(m)
@@ -87,6 +95,7 @@ export default function ResultsPage({
       .catch(() => {
         if (!annule) setMatrice(null)
       })
+
     return () => {
       annule = true
     }
@@ -102,12 +111,15 @@ export default function ResultsPage({
   // Incidence journalière : γE · E(t), le flux de passage E → I.
   const incidence = useMemo(() => {
     if (!resultat) return []
+
     return resultat.curves.E.map((e) => e * resultat.inputs.gammaE)
   }, [resultat])
 
   const lignesSEIR = useMemo(() => {
     if (!resultat) return []
+
     const { curves } = resultat
+
     return curves.time_days.map((j, i) => ({
       jour: j,
       S: curves.S[i],
@@ -119,6 +131,7 @@ export default function ResultsPage({
 
   const lignesR = useMemo(() => {
     if (!resultat?.curves.R_effective_derived?.length) return []
+
     return resultat.curves.time_days.map((j, i) => ({
       jour: j,
       r: resultat.curves.R_effective_derived[i],
@@ -127,7 +140,9 @@ export default function ResultsPage({
 
   const lignesAge = useMemo(() => {
     if (!resultat) return []
+
     const r = resultat.risk_by_age
+
     return r.age_labels.map((age, i) => ({
       classe: age,
       taux: r.attack_rate_percent[i],
@@ -138,6 +153,7 @@ export default function ResultsPage({
 
   const lignesContacts = useMemo(() => {
     if (!matriceCourante) return []
+
     return matriceCourante.age_labels.map((age, i) => ({
       classe: age,
       total: matriceCourante.matrix[i].reduce((a, b) => a + b, 0),
@@ -156,18 +172,27 @@ export default function ResultsPage({
   }
 
   // L'historique a répondu et il n'y a rien à montrer.
-  if (!courante || !resultat) return <Navigate to="/tableau-de-bord" replace />
+  if (!courante || !resultat) {
+    return <Navigate to="/tableau-de-bord" replace />
+  }
 
   const { kpis, scenario, curves, risk_by_age, quality, warnings, inputs, regional } = resultat
+
   const remarques = normaliserRemarques(warnings)
 
   const exporter = () => {
-    const blob = new Blob([JSON.stringify(resultat, null, 2)], { type: 'application/json' })
+    const blob = new Blob([JSON.stringify(resultat, null, 2)], {
+      type: 'application/json',
+    })
+
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
+
     a.href = url
     a.download = `epimap-${scenario.scope}-${scenario.contact_set}-${scenario.context}.json`
+
     a.click()
+
     URL.revokeObjectURL(url)
   }
 
@@ -178,7 +203,7 @@ export default function ResultsPage({
   const sousTitre = [
     ...(regional
       ? [
-          `12 régions`,
+          '12 régions',
           `mobilité ${(regional.mobility_rate * 100).toFixed(2).replace('.', ',')} %/j`,
           foyer ? `foyer ${foyer}` : 'amorçage proportionnel',
         ]
@@ -199,7 +224,8 @@ export default function ResultsPage({
           onClick={exporter}
           className="btn-secondaire inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[14.5px]"
         >
-          <Download size={13} /> Exporter
+          <Download size={13} />
+          Exporter
         </button>
       }
     >
@@ -208,6 +234,7 @@ export default function ResultsPage({
           <h2 className="text-[24px] font-semibold tracking-tight">
             Résultats — {regional ? 'échelle régionale' : 'vue nationale'}
           </h2>
+
           <p className="mt-1 font-mono text-[12.5px] text-encre-3">{sousTitre}</p>
         </div>
 
@@ -227,6 +254,7 @@ export default function ResultsPage({
             serie={curves.R_effective_derived}
             sous="Valeur au terme de l'horizon · diagnostic de plateforme."
           />
+
           <StatTile
             label="Incidence 7 jours"
             nature="simulé"
@@ -236,6 +264,7 @@ export default function ResultsPage({
             serie={incidence}
             sous="Nouveaux passages E → I sur les 7 derniers jours simulés."
           />
+
           <StatTile
             label="Pic infectieux"
             nature="simulé"
@@ -244,6 +273,7 @@ export default function ResultsPage({
             serie={curves.I}
             sous={`Atteint au jour ${Math.round(kpis.peak_day)}.`}
           />
+
           <StatTile
             label="Risque 65+"
             nature="dérivé"
@@ -254,6 +284,19 @@ export default function ResultsPage({
           />
         </div>
 
+        {/* Lecture synthétique uniquement pour la vue nationale. */}
+        {!regional && (
+          <LectureGuidee
+            rEffectifFinal={kpis.r_effective_final_derived}
+            incidence7j={kpis.incidence_7d_per_100k}
+            picInfectieux={kpis.peak_infectious}
+            jourPic={kpis.peak_day}
+            tauxAttaque={kpis.attack_rate_percent}
+            risque65Plus={kpis.attack_rate_65plus_percent}
+            horizonJours={scenario.horizon_days}
+          />
+        )}
+
         {/* ── Où l'épidémie passe, et quand ── */}
         {regional && (
           <Section titre="Répartition régionale">
@@ -261,8 +304,10 @@ export default function ResultsPage({
               <div className="xl:col-span-1">
                 <CarteRegions detail={regional} />
               </div>
+
               <div className="xl:col-span-2">
                 <TableauRegions detail={regional} />
+
                 <p className="mt-3 text-[13px] leading-snug text-encre-3">
                   {nombre(regional.daily_movers)} personnes changent de région chaque jour,
                   réparties par un modèle de gravité sur les distances réelles entre centroïdes. Les
@@ -282,11 +327,31 @@ export default function ResultsPage({
               sous="S, E, I et R agrégés sur les 16 classes d'âge."
               lignes={lignesSEIR}
               colonnes={[
-                { cle: 'jour', entete: 'Jour', format: (v) => String(Math.round(v)) },
-                { cle: 'S', entete: 'Susceptibles', format: nombre },
-                { cle: 'E', entete: 'Exposés', format: nombre },
-                { cle: 'I', entete: 'Infectieux', format: nombre },
-                { cle: 'R', entete: 'Rétablis', format: nombre },
+                {
+                  cle: 'jour',
+                  entete: 'Jour',
+                  format: (v) => String(Math.round(v)),
+                },
+                {
+                  cle: 'S',
+                  entete: 'Susceptibles',
+                  format: nombre,
+                },
+                {
+                  cle: 'E',
+                  entete: 'Exposés',
+                  format: nombre,
+                },
+                {
+                  cle: 'I',
+                  entete: 'Infectieux',
+                  format: nombre,
+                },
+                {
+                  cle: 'R',
+                  entete: 'Rétablis',
+                  format: nombre,
+                },
               ]}
             >
               <CourbeSEIR courbes={curves} />
@@ -298,8 +363,16 @@ export default function ResultsPage({
             sous="Rayon spectral de la matrice de nouvelle génération."
             lignes={lignesR}
             colonnes={[
-              { cle: 'jour', entete: 'Jour', format: (v) => String(Math.round(v)) },
-              { cle: 'r', entete: 'R effectif', format: (v) => v.toFixed(2) },
+              {
+                cle: 'jour',
+                entete: 'Jour',
+                format: (v) => String(Math.round(v)),
+              },
+              {
+                cle: 'r',
+                entete: 'R effectif',
+                format: (v) => v.toFixed(2),
+              },
             ]}
           >
             <CourbeR courbes={curves} />
@@ -314,8 +387,15 @@ export default function ResultsPage({
             }
             lignes={lignesContacts}
             colonnes={[
-              { cle: 'classe', entete: "Classe d'âge" },
-              { cle: 'total', entete: 'Contacts / jour', format: (v) => v.toFixed(2) },
+              {
+                cle: 'classe',
+                entete: "Classe d'âge",
+              },
+              {
+                cle: 'total',
+                entete: 'Contacts / jour',
+                format: (v) => v.toFixed(2),
+              },
             ]}
           >
             {matriceCourante ? (
@@ -330,10 +410,25 @@ export default function ResultsPage({
             sous="Taux d'attaque à la fin de l'horizon simulé."
             lignes={lignesAge}
             colonnes={[
-              { cle: 'classe', entete: 'Classe' },
-              { cle: 'taux', entete: "Taux d'attaque", format: (v) => `${v.toFixed(1)} %` },
-              { cle: 'pic', entete: 'Pic infectieux', format: compact },
-              { cle: 'jourPic', entete: 'Jour du pic', format: (v) => String(Math.round(v)) },
+              {
+                cle: 'classe',
+                entete: 'Classe',
+              },
+              {
+                cle: 'taux',
+                entete: "Taux d'attaque",
+                format: (v) => `${v.toFixed(1)} %`,
+              },
+              {
+                cle: 'pic',
+                entete: 'Pic infectieux',
+                format: compact,
+              },
+              {
+                cle: 'jourPic',
+                entete: 'Jour du pic',
+                format: (v) => String(Math.round(v)),
+              },
             ]}
           >
             <BarresRisqueParAge risque={risk_by_age} />
@@ -348,26 +443,31 @@ export default function ResultsPage({
               valeur={pourcent(kpis.attack_rate_percent / 100, 1)}
               formule="100 × (N − S(T)) / N"
             />
+
             <CarteSortie
               label="Incidence cumulée"
               valeur={compact(kpis.cumulative_incidence)}
               formule="∫ γE E(t) dt"
             />
+
             <CarteSortie
               label="Infectieux à T"
               valeur={compact(kpis.infectious_final)}
               formule="I(T)"
             />
+
             <CarteSortie
               label="Retrait mortalité cumulé"
               valeur={compact(kpis.cumulative_mortality_removal)}
               formule="∫ Σ αᵢ Iᵢ dt · pas de compartiment D"
             />
+
             <CarteSortie
               label="Erreur bilan de masse"
               valeur={quality.mass_balance_relative_error.toExponential(1)}
               formule="Contrôle numérique du solveur"
             />
+
             <CarteSortie
               label="Pression hospitalière"
               valeur="Non disponible"
@@ -400,6 +500,7 @@ export default function ResultsPage({
                   <div className="font-mono text-[11.5px] tracking-[0.12em] text-encre-3 uppercase">
                     {cle}
                   </div>
+
                   <div className="mt-1.5 text-[21px] font-semibold">{val}</div>
                 </div>
               ))}
