@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -19,6 +20,9 @@ from app.simulations.routes import router as simulations_router
 BASE_DIR = Path(__file__).resolve().parent
 
 
+logger = logging.getLogger("epimap")
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     """Amener la base à jour avant d'accepter la première requête.
@@ -26,8 +30,21 @@ async def lifespan(_app: FastAPI):
     Au démarrage plutôt qu'à l'import : importer un module ne doit pas toucher
     une base de données, ne serait-ce que pour qu'un outil puisse lire l'appli
     sans la faire migrer.
+
+    L'échec est journalisé explicitement avant d'être relancé. Sans cela, un
+    démarrage qui échoue ne laisse qu'un « exited with code 3 » dans le
+    journal du conteneur, et avec `restart: unless-stopped` la boucle de
+    redémarrage noie la seule ligne qui aurait expliqué la cause.
     """
-    run_migrations()
+    try:
+        run_migrations()
+    except Exception:
+        logger.exception(
+            "Le démarrage a échoué pendant la migration de la base. "
+            "Vérifier que la base répond et, si elle est antérieure aux "
+            "migrations, l'estampiller : alembic stamp head"
+        )
+        raise
     yield
 
 

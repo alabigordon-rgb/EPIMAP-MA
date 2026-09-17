@@ -54,6 +54,9 @@ def run_migrations() -> None:
 
     config = Config(str(REPO_ROOT / "alembic.ini"))
     config.set_main_option("script_location", str(REPO_ROOT / "migrations"))
+    # L'application garde sa propre journalisation : laisser alembic.ini la
+    # reconfigurer éteindrait les loggers d'uvicorn (voir migrations/env.py).
+    config.attributes["configure_logger"] = False
     command.upgrade(config, "head")
 
 

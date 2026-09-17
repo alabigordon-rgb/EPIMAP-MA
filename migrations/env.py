@@ -22,8 +22,15 @@ from app.simulations import models as _simulation_models  # noqa: F401
 config = context.config
 config.set_main_option("sqlalchemy.url", DATABASE_URL)
 
-if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+# `fileConfig` désactive par défaut tous les loggers déjà créés. Lancé depuis la
+# ligne de commande alembic c'est sans conséquence ; appelé depuis
+# l'application, cela éteint ceux d'uvicorn — l'erreur suivante a lieu mais
+# plus personne ne peut l'écrire, et le conteneur meurt en silence.
+#
+# L'application pose donc `configure_logger` à faux : elle a déjà sa
+# journalisation, et n'a pas à en hériter d'alembic.ini.
+if config.config_file_name is not None and config.attributes.get("configure_logger", True):
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 target_metadata = Base.metadata
 
