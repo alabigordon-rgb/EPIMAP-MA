@@ -164,7 +164,7 @@ export default function LandingPage({ geo }: { geo: GeoRegions }) {
               <Etape
                 numero="1"
                 titre="Choisir la portée"
-                texte="Nationale sur les 16 classes d'âge, ou régionale sur les 12 régions du Royaume, couplées par les déplacements de personnes."
+                texte="Nationale, sur les 16 classes d'âge de la population marocaine. L'échelle régionale existe mais n'est pas encore proposée : son modèle demande des données que le paquet scientifique ne fournit pas."
               />
               <Etape
                 numero="2"
