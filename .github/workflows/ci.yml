@@ -1,8 +1,10 @@
 name: CI
 
 on:
+  # Les branches d'intégration à chaque poussée ; les branches de travail par
+  # leur pull request, ce qui évite de tout vérifier deux fois.
   push:
-    branches: [main, frontend-react]
+    branches: [main, develop]
   pull_request:
 
 # Une nouvelle poussée annule la vérification en cours sur la même branche :
