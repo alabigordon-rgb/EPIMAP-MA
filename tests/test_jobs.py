@@ -124,13 +124,15 @@ def test_a_refused_run_is_not_stored(client: TestClient, auth_headers: dict):
 
 def test_a_crash_does_not_leak_the_traceback(client: TestClient, auth_headers: dict, monkeypatch):
     """Une trace d'exécution n'aide pas l'utilisateur et en dit trop."""
-    from app.services import model_adapter
+    from app.jobs import tasks
 
     def explose(_request):
         raise RuntimeError("chemin interne /srv/app/services/model_adapter.py ligne 42")
 
-    monkeypatch.setattr(model_adapter, "run_national_simulation", explose)
-    monkeypatch.setattr("app.jobs.tasks.run_national_simulation", explose)
+    # Le registre capture les fonctions à l'import : c'est lui qu'il faut
+    # détourner, pas l'attribut du module d'où elles viennent.
+    schema, _ = tasks.CALCULS["national"]
+    monkeypatch.setitem(tasks.CALCULS, "national", (schema, explose))
 
     depot = client.post("/api/v1/national/simulate", json=COURT, headers=auth_headers)
     etat = client.get(f"/api/v1/jobs/{depot.json()['job_id']}", headers=auth_headers).json()

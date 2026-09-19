@@ -27,18 +27,24 @@ def record(
     that raised has nothing to keep.
     """
     scenario = result["scenario"]
-    kpis = result["kpis"]
+    # Les colonnes résumées ne sont renseignées que pour ce qui en a. Un calcul
+    # instantané n'a pas de pic : la colonne reste vide plutôt que de porter un
+    # zéro qu'on lirait comme un résultat.
+    kpis = result.get("kpis") or {}
+
+    def nombre(valeur: Any) -> float | None:
+        return None if valeur is None else float(valeur)
 
     simulation = Simulation(
         user_id=user.id,
         scope=scope,
         contact_set_label=scenario["contact_set_label"],
         context_label=scenario["context_label"],
-        horizon_days=float(scenario["horizon_days"]),
-        solver=scenario["solver"],
-        peak_infectious=float(kpis["peak_infectious"]),
-        peak_day=float(kpis["peak_day"]),
-        attack_rate_percent=float(kpis["attack_rate_percent"]),
+        horizon_days=nombre(scenario.get("horizon_days")),
+        solver=scenario.get("solver"),
+        peak_infectious=nombre(kpis.get("peak_infectious")),
+        peak_day=nombre(kpis.get("peak_day")),
+        attack_rate_percent=nombre(kpis.get("attack_rate_percent")),
         request=request,
         result=result,
     )

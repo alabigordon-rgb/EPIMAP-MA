@@ -10,22 +10,6 @@ from tests.conftest import executer_simulation
 COURT = {"t_end": 4, "output_step_days": 1, "solver": "RK45"}
 
 
-@pytest.fixture
-def compte_neuf(client: TestClient):
-    """Un compte à l'historique vierge, propre à chaque test qui en demande un."""
-    compteur = compte_neuf.compteur = getattr(compte_neuf, "compteur", 0) + 1
-    response = client.post(
-        "/api/v1/auth/signup",
-        json={
-            "name": f"Historique {compteur}",
-            "email": f"historique{compteur}@epimap.test",
-            "password": "un-mot-de-passe-solide",
-        },
-    )
-    assert response.status_code == 201, response.text
-    return {"Authorization": f"Bearer {response.json()['access_token']}"}
-
-
 def test_listing_requires_an_account(client: TestClient):
     assert client.get("/api/v1/simulations").status_code == 401
 

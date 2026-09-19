@@ -1,27 +1,42 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from app.auth.models import User
 from app.db import SessionLocal
-from app.schemas import NationalSimulationRequest, RegionalSimulationRequest
+from app.schemas import (
+    ContactMatrixRequest,
+    ForceOfInfectionRequest,
+    NationalSimulationRequest,
+    NetworkSimulationRequest,
+    RegionalSimulationRequest,
+)
+from app.services.contacts_adapter import run_contact_matrix, run_force_of_infection
 from app.services.model_adapter import run_national_simulation
+from app.services.network_adapter import run_network_simulation
 from app.services.regional_adapter import run_regional_simulation
 from app.simulations import service as historique
 
-#: Ce que la tâche renvoie. Le résultat de la simulation lui-même n'y figure
-#: pas : il fait 60 à 250 ko et il est déjà écrit en base. Le faire aussi
-#: transiter par Redis reviendrait à le stocker deux fois, avec le risque que
-#: les deux copies divergent.
+#: Ce que la tâche renvoie. Le résultat lui-même n'y figure pas : il pèse de
+#: 20 à 250 ko et il est déjà écrit en base. Le faire aussi transiter par Redis
+#: reviendrait à le stocker deux fois, avec le risque que les deux divergent.
 Resultat = dict[str, Any]
 
+#: Chaque portée : comment valider son corps de requête, et quoi appeler.
+#: Une seule table plutôt qu'une cascade de `if` — ajouter une option se voit
+#: alors d'un coup d'œil, et rien ne peut être oublié en chemin.
+CALCULS: dict[str, tuple[type, Callable[[Any], Resultat]]] = {
+    "national": (NationalSimulationRequest, run_national_simulation),
+    "regional": (RegionalSimulationRequest, run_regional_simulation),
+    "network": (NetworkSimulationRequest, run_network_simulation),
+    "contacts": (ContactMatrixRequest, run_contact_matrix),
+    "lambda": (ForceOfInfectionRequest, run_force_of_infection),
+}
 
-def _executer(
-    portee: str,
-    payload: dict[str, Any],
-    user_id: int,
-) -> Resultat:
-    """Corps commun aux deux échelles.
+
+def _executer(portee: str, payload: dict[str, Any], user_id: int) -> Resultat:
+    """Corps commun à toutes les portées.
 
     Le worker est un processus séparé : il ne partage ni la session de base de
     données de l'API, ni ses objets. On reçoit donc un identifiant de compte,
@@ -29,15 +44,10 @@ def _executer(
     survivrait pas à la sérialisation — et on ouvre ici notre propre session,
     refermée avant de rendre la main.
     """
-    if portee == "regional":
-        requete = RegionalSimulationRequest(**payload)
-        calculer = run_regional_simulation
-    else:
-        requete = NationalSimulationRequest(**payload)
-        calculer = run_national_simulation
+    schema, calculer = CALCULS[portee]
 
     try:
-        resultat = calculer(requete)
+        resultat = calculer(schema(**payload))
     except (KeyError, ValueError) as exc:
         # Un refus attendu — des paramètres que le modèle n'accepte pas — est
         # un *résultat*, pas une panne. Le distinguer d'un bug permet
@@ -60,3 +70,15 @@ def executer_simulation_nationale(payload: dict[str, Any], user_id: int) -> Resu
 
 def executer_simulation_regionale(payload: dict[str, Any], user_id: int) -> Resultat:
     return _executer("regional", payload, user_id)
+
+
+def executer_simulation_reseau(payload: dict[str, Any], user_id: int) -> Resultat:
+    return _executer("network", payload, user_id)
+
+
+def executer_matrice_de_contact(payload: dict[str, Any], user_id: int) -> Resultat:
+    return _executer("contacts", payload, user_id)
+
+
+def executer_force_infection(payload: dict[str, Any], user_id: int) -> Resultat:
+    return _executer("lambda", payload, user_id)
