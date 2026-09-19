@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest'
+import { CATALOGUE, CHEMIN_API, FICHE_PAR_ID, aUneTrajectoire } from './catalogue'
+import type { ResultatSansTrajectoire, SimulationResult } from './api/types'
+
+/**
+ * Le catalogue est ce qui empêche de confondre les options entre elles. Ces
+ * tests fixent ce qu'une fiche doit dire, et ce que le garde doit distinguer.
+ */
+
+describe('catalogue', () => {
+  it('propose les cinq options', () => {
+    expect(CATALOGUE.map((f) => f.id)).toEqual([
+      'national',
+      'regional',
+      'network',
+      'contacts',
+      'lambda',
+    ])
+  })
+
+  it('décrit chaque option sans rubrique vide', () => {
+    // Une fiche à trous ne distingue rien : c'est précisément ce qu'elle doit
+    // faire.
+    for (const fiche of CATALOGUE) {
+      expect(fiche.nom, fiche.id).toBeTruthy()
+      expect(fiche.resume, fiche.id).toBeTruthy()
+      expect(fiche.formule, fiche.id).toBeTruthy()
+      expect(fiche.entrees.length, fiche.id).toBeGreaterThan(0)
+      expect(fiche.sorties.length, fiche.id).toBeGreaterThan(0)
+      expect(fiche.interpretation, fiche.id).toBeTruthy()
+    }
+  })
+
+  it('dit pourquoi une option indisponible ne l’est pas', () => {
+    for (const fiche of CATALOGUE) {
+      if (!fiche.disponible) expect(fiche.indisponible_car, fiche.id).toBeTruthy()
+    }
+  })
+
+  it('distingue les calculs instantanés des trajectoires', () => {
+    expect(FICHE_PAR_ID.contacts.trajectoire).toBe(false)
+    expect(FICHE_PAR_ID.lambda.trajectoire).toBe(false)
+    expect(FICHE_PAR_ID.national.trajectoire).toBe(true)
+    expect(FICHE_PAR_ID.network.trajectoire).toBe(true)
+  })
+
+  it('donne un chemin d’API à chaque option', () => {
+    // Deux d'entre elles ne s'appellent pas « simulate » : une concaténation
+    // sur la portée enverrait la requête dans le vide.
+    for (const fiche of CATALOGUE) {
+      expect(CHEMIN_API[fiche.id], fiche.id).toMatch(/^\/api\/v1\//)
+    }
+    expect(CHEMIN_API.contacts).not.toContain('simulate')
+    expect(CHEMIN_API.lambda).not.toContain('simulate')
+  })
+})
+
+describe('aUneTrajectoire', () => {
+  it('reconnaît un résultat qui porte des indicateurs', () => {
+    const resultat = { kpis: {}, curves: {} } as unknown as SimulationResult
+    expect(aUneTrajectoire(resultat)).toBe(true)
+  })
+
+  it('écarte un calcul instantané', () => {
+    // Sans ce garde, la page de résultats chercherait un pic là où il n'y a
+    // pas d'axe temporel.
+    const resultat = { outputs: {}, scenario: {} } as unknown as ResultatSansTrajectoire
+    expect(aUneTrajectoire(resultat)).toBe(false)
+  })
+})

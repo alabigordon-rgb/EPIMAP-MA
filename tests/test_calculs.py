@@ -193,3 +193,20 @@ def test_all_five_options_land_in_the_same_history(client: TestClient, compte_ne
 
     portees = {s["scope"] for s in client.get("/api/v1/simulations", headers=compte_neuf).json()}
     assert portees == {"national", "contacts", "lambda", "network"}
+
+
+def test_the_network_run_summarises_itself_in_the_history(client: TestClient, auth_headers: dict):
+    """Une comparaison de scénarios a bien un pic : celui de sa référence.
+
+    Il ne passe pas par « kpis », qui signale une trajectoire et ferait
+    basculer l'interface sur la mauvaise page.
+    """
+    d = _resultat(client, auth_headers, "network/simulate", COURT)
+
+    assert "kpis" not in d["result"]
+    assert d["peak_infectious"] is not None
+    assert d["horizon_days"] == COURT["t_end"]
+    assert d["solver"] == "RK45"
+
+    reference = next(s for s in d["result"]["outputs"]["scenarios"] if s["reference"])
+    assert d["peak_infectious"] == pytest.approx(reference["peak_infectious"])

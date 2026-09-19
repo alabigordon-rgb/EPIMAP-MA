@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { AlertTriangle, ArrowLeft, ArrowRight, Loader2, MapPin, RotateCcw, X } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, ArrowRight, Loader2, RotateCcw, X } from 'lucide-react'
 import { useSimulation } from '../state/useSimulation'
-import { ECHELLE_REGIONALE_DISPONIBLE, porteeUtilisable } from '../config'
+import { porteeUtilisable } from '../config'
+import { CATALOGUE, FICHE_PAR_ID } from '../catalogue'
+import FicheModele from './FicheModele'
 import type {
   ContactSet,
   EtatTacheReponse,
@@ -148,14 +150,17 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
   const { metadonnees, regions, erreurMetadonnees, etat, avancement, erreur, lancer } =
     useSimulation()
 
-  const regionaleDisponible = ECHELLE_REGIONALE_DISPONIBLE
-
   const [etape, setEtape] = useState<Etape>('portee')
   const [portee, setPortee] = useState<Portee>('national')
   /** Saisies de l'utilisateur ; `null` tant qu'il n'a rien modifié. */
   const [brouillon, setBrouillon] = useState<SimulationRequest | null>(null)
   const [brouillonRegional, setBrouillonRegional] = useState<ReglagesRegionaux | null>(null)
   const [parAge, setParAge] = useState(false)
+  /** Iⱼ/Nⱼ pour la force d'infection, saisie en pourcentage. */
+  const [prevalencePourcent, setPrevalencePourcent] = useState(1)
+  /** Réglages du mode réseau. */
+  const [distanciation, setDistanciation] = useState<'id_045m' | 'pd_122m' | 'sd_200m'>('sd_200m')
+  const [fluxJournalier, setFluxJournalier] = useState(0.25)
   const refFermer = useRef<HTMLButtonElement>(null)
 
   // Le formulaire affiché est dérivé pendant le rendu : les valeurs par défaut
@@ -190,6 +195,25 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
         [region]: { ...(r.surcharges[region] ?? { beta: null, mobility: null }), [cle]: valeur },
       },
     }))
+
+  /**
+   * Quels réglages montrer, pour l'option choisie.
+   *
+   * Les cinq options ne consomment pas les mêmes entrées : une matrice de
+   * contacts n'a ni horizon ni conditions initiales, et le mode réseau choisit
+   * son solveur lui-même. Afficher un champ qu'un calcul ignore ferait croire
+   * qu'il le prend en compte.
+   */
+  const montre = {
+    contacts: portee !== 'network',
+    temps: portee === 'national' || portee === 'regional' || portee === 'network',
+    epidemio: portee !== 'contacts',
+    gamma: portee === 'national' || portee === 'regional' || portee === 'network',
+    initiales: portee === 'national' || portee === 'regional',
+    solveur: portee === 'national' || portee === 'regional',
+    prevalence: portee === 'lambda',
+    reseau: portee === 'network',
+  }
 
   const nbSurcharges = reglages
     ? Object.values(reglages.surcharges).filter((v) => v.beta !== null || v.mobility !== null)
@@ -296,6 +320,36 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
           regions: surcharges,
         },
       })
+    } else if (portee === 'network') {
+      res = await lancer({
+        portee: 'network',
+        payload: {
+          t_end: form.t_end,
+          output_step_days: form.output_step_days,
+          beta: form.beta,
+          gammaE: form.gammaE,
+          gammaI: form.gammaI,
+          distancing_contact_set: distanciation,
+          base_flow_rate: fluxJournalier,
+        },
+      })
+    } else if (portee === 'contacts') {
+      res = await lancer({
+        portee: 'contacts',
+        payload: { contact_set: form.contact_set, context: form.context },
+      })
+    } else if (portee === 'lambda') {
+      res = await lancer({
+        portee: 'lambda',
+        payload: {
+          contact_set: form.contact_set,
+          context: form.context,
+          beta: form.beta,
+          // Saisie en pourcentage, envoyée en fraction : le serveur refuse
+          // toute prévalence hors de [0, 1].
+          prevalence_per_age: prevalencePourcent / 100,
+        },
+      })
     } else {
       res = await lancer({ portee: 'national', payload: form })
     }
@@ -363,75 +417,57 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
             </p>
           )}
 
-          {/* ── Étape 1 : portée ── */}
+          {/* ── Étape 1 : choisir l'option et lire ce qu'elle calcule ── */}
           {metadonnees && etape === 'portee' && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <button
-                onClick={() => setPortee('national')}
-                className={`rounded-lg border p-4 text-left transition-colors ${
-                  portee === 'national'
-                    ? 'border-accent bg-accent-pale'
-                    : 'border-trait hover:border-trait-fort'
-                }`}
-              >
-                <div className="text-[16.5px] font-semibold">Échelle nationale</div>
-                <p className="mt-1.5 text-[14px] leading-snug text-encre-2">
-                  SEIR structuré par âge — 16 classes,{' '}
-                  {(metadonnees.population_total / 1e6).toFixed(1)} millions d'habitants.
-                </p>
-                <p className="mt-2 font-mono text-[12px] tracking-wide text-accent uppercase">
-                  Modèle disponible
-                </p>
-              </button>
+            <div className="space-y-4">
+              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {CATALOGUE.map((fiche) => {
+                  const choisie = portee === fiche.id
+                  return (
+                    <button
+                      key={fiche.id}
+                      onClick={() => setPortee(fiche.id)}
+                      disabled={!fiche.disponible}
+                      aria-pressed={choisie}
+                      title={fiche.disponible ? undefined : fiche.indisponible_car}
+                      className={`rounded-lg border p-3.5 text-left transition-colors ${
+                        !fiche.disponible
+                          ? 'cursor-not-allowed border-dashed border-trait bg-fond'
+                          : choisie
+                            ? 'border-accent bg-accent-pale'
+                            : 'border-trait hover:border-trait-fort'
+                      }`}
+                    >
+                      <div
+                        className={`text-[15px] font-semibold ${
+                          fiche.disponible ? '' : 'text-encre-3'
+                        }`}
+                      >
+                        {fiche.nom}
+                      </div>
+                      <p
+                        className={`mt-1 text-[13px] leading-snug ${
+                          fiche.disponible ? 'text-encre-2' : 'text-encre-3'
+                        }`}
+                      >
+                        {fiche.resume}
+                      </p>
+                      <p
+                        className={`mt-2 font-mono text-[11px] tracking-wide uppercase ${
+                          fiche.disponible ? 'text-accent' : 'text-encre-3'
+                        }`}
+                      >
+                        {fiche.disponible ? 'Modèle disponible' : 'Modèle indisponible'}
+                      </p>
+                    </button>
+                  )
+                })}
+              </div>
 
-              {/* Voir src/config.ts : l'échelle régionale est désactivée, pas
-                  retirée. Le moteur, ses endpoints et l'affichage de ses
-                  résultats sont intacts. */}
-              <button
-                onClick={() => setPortee('regional')}
-                disabled={!regionaleDisponible || !regions}
-                aria-disabled={!regionaleDisponible}
-                title={
-                  regionaleDisponible
-                    ? undefined
-                    : "L'échelle régionale n'est pas proposée pour le moment."
-                }
-                className={`rounded-lg border p-4 text-left transition-colors ${
-                  !regionaleDisponible
-                    ? 'cursor-not-allowed border-dashed border-trait bg-fond'
-                    : portee === 'regional'
-                      ? 'border-accent bg-accent-pale'
-                      : 'border-trait hover:border-trait-fort'
-                }`}
-              >
-                <div
-                  className={`flex items-center gap-1.5 text-[16.5px] font-semibold ${
-                    regionaleDisponible ? '' : 'text-encre-3'
-                  }`}
-                >
-                  <MapPin size={14} className={regionaleDisponible ? 'text-accent' : ''} /> Échelle
-                  régionale
-                </div>
-                <p
-                  className={`mt-1.5 text-[14px] leading-snug ${
-                    regionaleDisponible ? 'text-encre-2' : 'text-encre-3'
-                  }`}
-                >
-                  Le même modèle répliqué sur les 12 régions, couplées par les déplacements de
-                  personnes.
-                </p>
-                <p
-                  className={`mt-2 font-mono text-[12px] tracking-wide uppercase ${
-                    regionaleDisponible ? 'text-accent' : 'text-encre-3'
-                  }`}
-                >
-                  {!regionaleDisponible
-                    ? 'Modèle indisponible'
-                    : regions
-                      ? 'Modèle disponible'
-                      : 'Chargement…'}
-                </p>
-              </button>
+              {/* La fiche du modèle choisi : c'est elle qui distingue les
+                  options les unes des autres, et dit ce qu'un résultat ne
+                  prouve pas. */}
+              <FicheModele fiche={FICHE_PAR_ID[portee]} />
             </div>
           )}
 
@@ -610,194 +646,273 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
                 </>
               )}
 
-              <section>
-                <TitreGroupe
-                  label="Contacts"
-                  resume="Jeu de matrices et contexte social utilisés par la simulation."
-                />
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Champ label="Jeu de matrices">
-                    <Selection
-                      valeur={form.contact_set}
-                      onChange={majJeuContacts}
-                      options={metadonnees.contact_sets}
-                    />
-                  </Champ>
-                  <Champ
-                    label="Contexte social"
-                    aide={
-                      form.context !== 'all'
-                        ? 'Un contexte isolé est un scénario exploratoire.'
-                        : undefined
-                    }
-                  >
-                    <Selection
-                      valeur={form.context}
-                      onChange={(v) => maj('context', v)}
-                      options={contextes}
-                    />
-                  </Champ>
-                </div>
-              </section>
-
-              <section>
-                <TitreGroupe label="Temps" resume="Horizon de projection et pas de sortie." />
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Champ label="Horizon de projection" unite="jours">
-                    <Nombre
-                      valeur={form.t_end}
-                      onChange={(v) => maj('t_end', v)}
-                      min={1}
-                      max={3650}
-                      pas={1}
-                    />
-                  </Champ>
-                  <Champ label="Pas de sortie" unite="jour">
-                    <Nombre
-                      valeur={form.output_step_days}
-                      onChange={(v) => maj('output_step_days', v)}
-                      min={0.1}
-                      max={30}
-                      pas={0.1}
-                    />
-                  </Champ>
-                </div>
-              </section>
-
-              <section>
-                <TitreGroupe
-                  label="Épidémiologie"
-                  resume="β, γE et γI contrôlent la transmission et les transitions SEIR."
-                />
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <Champ label="β" aide="Transmission par contact">
-                    <Nombre
-                      valeur={form.beta}
-                      onChange={(v) => maj('beta', v)}
-                      min={0}
-                      max={1}
-                      pas={0.0001}
-                    />
-                  </Champ>
-                  <Champ label="γE" aide="Passage E → I (jour⁻¹)">
-                    <Nombre
-                      valeur={form.gammaE}
-                      onChange={(v) => maj('gammaE', v)}
-                      min={0.000001}
-                      pas={0.000001}
-                    />
-                  </Champ>
-                  <Champ label="γI" aide="Récupération (jour⁻¹)">
-                    <Nombre
-                      valeur={form.gammaI}
-                      onChange={(v) => maj('gammaI', v)}
-                      min={0}
-                      pas={0.000001}
-                    />
-                  </Champ>
-                </div>
-              </section>
-
-              <section>
-                <TitreGroupe
-                  label="Conditions initiales"
-                  resume="E₀, I₀ et R₀. S₀ est calculé par le modèle : Nᵢ − E₀ − I₀ − R₀."
-                />
-                <div className="mb-3 inline-flex rounded-md border border-trait p-0.5">
-                  {[
-                    [false, 'Global'],
-                    [true, '16 classes'],
-                  ].map(([actif, label]) => (
-                    <button
-                      key={String(label)}
-                      onClick={() => basculerParAge(actif as boolean)}
-                      className={`rounded px-3 py-1 text-[13.5px] transition-colors ${
-                        parAge === actif ? 'bg-accent text-white' : 'text-encre-2 hover:text-encre'
-                      }`}
+              {montre.prevalence && (
+                <section>
+                  <TitreGroupe
+                    label="Prévalence"
+                    resume="La fraction infectieuse Iⱼ/Nⱼ dont on veut connaître l'effet, appliquée aux 16 classes d'âge."
+                  />
+                  <div className="sm:w-1/3">
+                    <Champ
+                      label="Iⱼ/Nⱼ"
+                      unite="%"
+                      aide="Un pour cent signifie une personne infectieuse sur cent, dans chaque classe."
                     >
-                      {label as string}
-                    </button>
-                  ))}
-                </div>
-
-                {!parAge ? (
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    <Champ label="E₀ par classe">
                       <Nombre
-                        valeur={form.initial_exposed_per_age as number}
-                        onChange={(v) => maj('initial_exposed_per_age', v)}
+                        valeur={prevalencePourcent}
+                        onChange={(v) => setPrevalencePourcent(Number.isFinite(v) ? v : 0)}
                         min={0}
-                      />
-                    </Champ>
-                    <Champ label="I₀ par classe">
-                      <Nombre
-                        valeur={form.initial_infectious_per_age as number}
-                        onChange={(v) => maj('initial_infectious_per_age', v)}
-                        min={0}
-                      />
-                    </Champ>
-                    <Champ label="R₀ par classe">
-                      <Nombre
-                        valeur={form.initial_recovered_per_age as number}
-                        onChange={(v) => maj('initial_recovered_per_age', v)}
-                        min={0}
+                        max={100}
+                        pas={0.1}
                       />
                     </Champ>
                   </div>
-                ) : (
-                  <div className="max-h-56 overflow-y-auto rounded-md border border-trait">
-                    <table className="w-full text-[13.5px]">
-                      <thead className="sticky top-0 bg-fond">
-                        <tr className="text-left font-mono text-[11.5px] tracking-wide text-encre-3 uppercase">
-                          <th className="px-3 py-1.5">Classe</th>
-                          <th className="px-2 py-1.5">E₀</th>
-                          <th className="px-2 py-1.5">I₀</th>
-                          <th className="px-2 py-1.5">R₀</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {metadonnees.age_labels.map((age, i) => (
-                          <tr key={age} className="border-t border-trait">
-                            <td className="px-3 py-1 font-mono text-[12.5px] text-encre-2">
-                              {age}
-                            </td>
-                            {(
-                              [
-                                'initial_exposed_per_age',
-                                'initial_infectious_per_age',
-                                'initial_recovered_per_age',
-                              ] as const
-                            ).map((cle) => (
-                              <td key={cle} className="px-2 py-1">
-                                <input
-                                  type="number"
-                                  min={0}
-                                  className="w-full rounded border border-trait bg-surface px-1.5 py-0.5 text-[13.5px] outline-none focus:border-accent"
-                                  value={vecteur(form[cle])[i]}
-                                  onChange={(e) => majClasse(cle, i, Number(e.target.value))}
-                                />
-                              </td>
-                            ))}
+                </section>
+              )}
+
+              {montre.reseau && (
+                <section>
+                  <TitreGroupe
+                    label="Réseau"
+                    resume="Les scénarios de distanciation utilisent le jeu choisi ; le flux dit quelle part de chaque classe d'âge change de contexte par jour."
+                  />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Champ label="Jeu de distanciation">
+                      <Selection
+                        valeur={distanciation}
+                        onChange={(v) => setDistanciation(v as 'id_045m' | 'pd_122m' | 'sd_200m')}
+                        options={[
+                          { value: 'id_045m', label: 'Distance 0,45 m' },
+                          { value: 'pd_122m', label: 'Distance 1,22 m' },
+                          { value: 'sd_200m', label: 'Distance 2,00 m' },
+                        ]}
+                      />
+                    </Champ>
+                    <Champ
+                      label="Flux entre contextes"
+                      unite="/ jour"
+                      aide="Le solveur n'est pas réglable : les solveurs implicites ne convergent pas sur l'un des huit scénarios."
+                    >
+                      <Nombre
+                        valeur={fluxJournalier}
+                        onChange={(v) => setFluxJournalier(Number.isFinite(v) ? v : 0)}
+                        min={0}
+                        max={1}
+                        pas={0.05}
+                      />
+                    </Champ>
+                  </div>
+                </section>
+              )}
+
+              {montre.contacts && (
+                <section>
+                  <TitreGroupe
+                    label="Contacts"
+                    resume="Jeu de matrices et contexte social utilisés par la simulation."
+                  />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Champ label="Jeu de matrices">
+                      <Selection
+                        valeur={form.contact_set}
+                        onChange={majJeuContacts}
+                        options={metadonnees.contact_sets}
+                      />
+                    </Champ>
+                    <Champ
+                      label="Contexte social"
+                      aide={
+                        form.context !== 'all'
+                          ? 'Un contexte isolé est un scénario exploratoire.'
+                          : undefined
+                      }
+                    >
+                      <Selection
+                        valeur={form.context}
+                        onChange={(v) => maj('context', v)}
+                        options={contextes}
+                      />
+                    </Champ>
+                  </div>
+                </section>
+              )}
+
+              {montre.temps && (
+                <section>
+                  <TitreGroupe label="Temps" resume="Horizon de projection et pas de sortie." />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Champ label="Horizon de projection" unite="jours">
+                      <Nombre
+                        valeur={form.t_end}
+                        onChange={(v) => maj('t_end', v)}
+                        min={1}
+                        max={3650}
+                        pas={1}
+                      />
+                    </Champ>
+                    <Champ label="Pas de sortie" unite="jour">
+                      <Nombre
+                        valeur={form.output_step_days}
+                        onChange={(v) => maj('output_step_days', v)}
+                        min={0.1}
+                        max={30}
+                        pas={0.1}
+                      />
+                    </Champ>
+                  </div>
+                </section>
+              )}
+
+              {montre.epidemio && (
+                <section>
+                  <TitreGroupe
+                    label="Épidémiologie"
+                    resume={
+                      montre.gamma
+                        ? 'β, γE et γI contrôlent la transmission et les transitions SEIR.'
+                        : "β est la probabilité de transmission par contact. γE et γI n'ont pas de rôle ici : il n'y a pas de transition dans le temps."
+                    }
+                  />
+                  <div className={`grid gap-4 ${montre.gamma ? 'sm:grid-cols-3' : 'sm:w-1/3'}`}>
+                    <Champ label="β" aide="Transmission par contact">
+                      <Nombre
+                        valeur={form.beta}
+                        onChange={(v) => maj('beta', v)}
+                        min={0}
+                        max={1}
+                        pas={0.0001}
+                      />
+                    </Champ>
+                    {montre.gamma && (
+                      <Champ label="γE" aide="Passage E → I (jour⁻¹)">
+                        <Nombre
+                          valeur={form.gammaE}
+                          onChange={(v) => maj('gammaE', v)}
+                          min={0.000001}
+                          pas={0.000001}
+                        />
+                      </Champ>
+                    )}
+                    {montre.gamma && (
+                      <Champ label="γI" aide="Récupération (jour⁻¹)">
+                        <Nombre
+                          valeur={form.gammaI}
+                          onChange={(v) => maj('gammaI', v)}
+                          min={0}
+                          pas={0.000001}
+                        />
+                      </Champ>
+                    )}
+                  </div>
+                </section>
+              )}
+
+              {montre.initiales && (
+                <section>
+                  <TitreGroupe
+                    label="Conditions initiales"
+                    resume="E₀, I₀ et R₀. S₀ est calculé par le modèle : Nᵢ − E₀ − I₀ − R₀."
+                  />
+                  <div className="mb-3 inline-flex rounded-md border border-trait p-0.5">
+                    {[
+                      [false, 'Global'],
+                      [true, '16 classes'],
+                    ].map(([actif, label]) => (
+                      <button
+                        key={String(label)}
+                        onClick={() => basculerParAge(actif as boolean)}
+                        className={`rounded px-3 py-1 text-[13.5px] transition-colors ${
+                          parAge === actif
+                            ? 'bg-accent text-white'
+                            : 'text-encre-2 hover:text-encre'
+                        }`}
+                      >
+                        {label as string}
+                      </button>
+                    ))}
+                  </div>
+
+                  {!parAge ? (
+                    <div className="grid gap-4 sm:grid-cols-3">
+                      <Champ label="E₀ par classe">
+                        <Nombre
+                          valeur={form.initial_exposed_per_age as number}
+                          onChange={(v) => maj('initial_exposed_per_age', v)}
+                          min={0}
+                        />
+                      </Champ>
+                      <Champ label="I₀ par classe">
+                        <Nombre
+                          valeur={form.initial_infectious_per_age as number}
+                          onChange={(v) => maj('initial_infectious_per_age', v)}
+                          min={0}
+                        />
+                      </Champ>
+                      <Champ label="R₀ par classe">
+                        <Nombre
+                          valeur={form.initial_recovered_per_age as number}
+                          onChange={(v) => maj('initial_recovered_per_age', v)}
+                          min={0}
+                        />
+                      </Champ>
+                    </div>
+                  ) : (
+                    <div className="max-h-56 overflow-y-auto rounded-md border border-trait">
+                      <table className="w-full text-[13.5px]">
+                        <thead className="sticky top-0 bg-fond">
+                          <tr className="text-left font-mono text-[11.5px] tracking-wide text-encre-3 uppercase">
+                            <th className="px-3 py-1.5">Classe</th>
+                            <th className="px-2 py-1.5">E₀</th>
+                            <th className="px-2 py-1.5">I₀</th>
+                            <th className="px-2 py-1.5">R₀</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </section>
+                        </thead>
+                        <tbody>
+                          {metadonnees.age_labels.map((age, i) => (
+                            <tr key={age} className="border-t border-trait">
+                              <td className="px-3 py-1 font-mono text-[12.5px] text-encre-2">
+                                {age}
+                              </td>
+                              {(
+                                [
+                                  'initial_exposed_per_age',
+                                  'initial_infectious_per_age',
+                                  'initial_recovered_per_age',
+                                ] as const
+                              ).map((cle) => (
+                                <td key={cle} className="px-2 py-1">
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    className="w-full rounded border border-trait bg-surface px-1.5 py-0.5 text-[13.5px] outline-none focus:border-accent"
+                                    value={vecteur(form[cle])[i]}
+                                    onChange={(e) => majClasse(cle, i, Number(e.target.value))}
+                                  />
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
+              )}
 
-              <section>
-                <TitreGroupe label="Numérique" />
-                <div className="sm:w-1/2">
-                  <Champ label="Solveur" aide="BDF reproduit ode15s du code MATLAB d'origine.">
-                    <Selection
-                      valeur={form.solver}
-                      onChange={(v) => maj('solver', v as Solver)}
-                      options={metadonnees.solvers.map((s) => ({ value: s, label: s }))}
-                    />
-                  </Champ>
-                </div>
-              </section>
+              {montre.solveur && (
+                <section>
+                  <TitreGroupe label="Numérique" />
+                  <div className="sm:w-1/2">
+                    <Champ label="Solveur" aide="BDF reproduit ode15s du code MATLAB d'origine.">
+                      <Selection
+                        valeur={form.solver}
+                        onChange={(v) => maj('solver', v as Solver)}
+                        options={metadonnees.solvers.map((s) => ({ value: s, label: s }))}
+                      />
+                    </Champ>
+                  </div>
+                </section>
+              )}
 
               {erreur && (
                 <p className="flex items-start gap-2 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-[14px] whitespace-pre-line text-red-800">

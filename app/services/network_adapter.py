@@ -158,6 +158,15 @@ def run_network_simulation(request: NetworkSimulationRequest) -> dict[str, Any]:
             "distancing_label": CONTACT_LABELS[request.distancing_contact_set],
         },
         "inputs": request.model_dump(),
+        # Résumé pour la ligne d'historique. Pas sous « kpis » : cette clef dit
+        # « ce résultat porte une trajectoire », et l'interface s'en sert pour
+        # choisir la page. Le réseau compare huit scénarios, il n'en déroule
+        # pas un — c'est celui de référence qui le résume.
+        "resume": {
+            "peak_infectious": base["peak_infectious"],
+            "peak_day": base["peak_day"],
+            "attack_rate_percent": base["attack_rate_percent"],
+        },
         "outputs": {
             "context_labels": list(data.context_long_names),
             "scenarios": lignes,

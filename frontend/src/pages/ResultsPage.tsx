@@ -17,6 +17,8 @@ import {
   PanneauGraphique,
 } from '../components/results/Graphiques'
 import BandeauRemarques from '../components/results/BandeauRemarques'
+import SortiesCalcul from '../components/results/SortiesCalcul'
+import { aUneTrajectoire, FICHE_PAR_ID } from '../catalogue'
 import { CarteRegions, TableauRegions } from '../components/results/Regions'
 import { SERIE } from '../viz/palette'
 
@@ -107,18 +109,22 @@ export default function ResultsPage({
     matrice && matrice.contact_set === contactSet && matrice.context === contexte ? matrice : null
 
   const resultat = courante?.resultat
+  // Rétréci une fois pour toutes : les hooks doivent s'exécuter avant tout
+  // retour anticipé, donc avant de savoir si ce résultat porte des courbes.
+  const avecCourbes = resultat && aUneTrajectoire(resultat) ? resultat : null
+  const sansCourbes = resultat && !aUneTrajectoire(resultat) ? resultat : null
 
   // Incidence journalière : γE · E(t), le flux de passage E → I.
   const incidence = useMemo(() => {
-    if (!resultat) return []
+    if (!avecCourbes) return []
 
-    return resultat.curves.E.map((e) => e * resultat.inputs.gammaE)
-  }, [resultat])
+    return avecCourbes.curves.E.map((e) => e * avecCourbes.inputs.gammaE)
+  }, [avecCourbes])
 
   const lignesSEIR = useMemo(() => {
-    if (!resultat) return []
+    if (!avecCourbes) return []
 
-    const { curves } = resultat
+    const { curves } = avecCourbes
 
     return curves.time_days.map((j, i) => ({
       jour: j,
@@ -127,21 +133,21 @@ export default function ResultsPage({
       I: curves.I[i],
       R: curves.R[i],
     }))
-  }, [resultat])
+  }, [avecCourbes])
 
   const lignesR = useMemo(() => {
-    if (!resultat?.curves.R_effective_derived?.length) return []
+    if (!avecCourbes?.curves.R_effective_derived?.length) return []
 
-    return resultat.curves.time_days.map((j, i) => ({
+    return avecCourbes.curves.time_days.map((j, i) => ({
       jour: j,
-      r: resultat.curves.R_effective_derived[i],
+      r: avecCourbes.curves.R_effective_derived[i],
     }))
-  }, [resultat])
+  }, [avecCourbes])
 
   const lignesAge = useMemo(() => {
-    if (!resultat) return []
+    if (!avecCourbes) return []
 
-    const r = resultat.risk_by_age
+    const r = avecCourbes.risk_by_age
 
     return r.age_labels.map((age, i) => ({
       classe: age,
@@ -149,7 +155,7 @@ export default function ResultsPage({
       pic: r.peak_infectious[i],
       jourPic: r.peak_day[i],
     }))
-  }, [resultat])
+  }, [avecCourbes])
 
   const lignesContacts = useMemo(() => {
     if (!matriceCourante) return []
@@ -176,7 +182,37 @@ export default function ResultsPage({
     return <Navigate to="/tableau-de-bord" replace />
   }
 
-  const { kpis, scenario, curves, risk_by_age, quality, warnings, inputs, regional } = resultat
+  // Les options sans trajectoire ont leur propre page : chercher un pic ou des
+  // courbes là où il n'y a pas d'axe temporel n'aurait pas de sens.
+  if (sansCourbes) {
+    return (
+      <AppShell titre="Résultats" onNouvelleSimulation={onNouvelleSimulation}>
+        <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8">
+          <div className="mb-4">
+            <h2 className="text-[24px] font-semibold tracking-tight">
+              {FICHE_PAR_ID[sansCourbes.scenario.scope]?.nom ?? 'Résultats'}
+            </h2>
+            <p className="mt-1 font-mono text-[12.5px] text-encre-3">
+              {[sansCourbes.scenario.contact_set_label, sansCourbes.scenario.context_label]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          </div>
+
+          <BandeauRemarques remarques={normaliserRemarques(sansCourbes.warnings)} />
+          <SortiesCalcul resultat={sansCourbes} />
+
+          <p className="mt-8 max-w-[80ch] font-mono text-[12px] leading-relaxed text-encre-3">
+            {FICHE_PAR_ID[sansCourbes.scenario.scope]?.interpretation}
+          </p>
+        </div>
+      </AppShell>
+    )
+  }
+
+  // `avecCourbes` est non nul ici : le retour ci-dessus a traité l'autre cas,
+  // et la garde plus haut a écarté l'absence de résultat.
+  const { kpis, scenario, curves, risk_by_age, quality, warnings, inputs, regional } = avecCourbes!
 
   const remarques = normaliserRemarques(warnings)
 

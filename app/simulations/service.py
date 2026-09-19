@@ -30,7 +30,10 @@ def record(
     # Les colonnes résumées ne sont renseignées que pour ce qui en a. Un calcul
     # instantané n'a pas de pic : la colonne reste vide plutôt que de porter un
     # zéro qu'on lirait comme un résultat.
-    kpis = result.get("kpis") or {}
+    # « kpis » pour ce qui déroule une trajectoire, « resume » pour ce qui
+    # compare des scénarios. Un calcul instantané n'a ni l'un ni l'autre, et
+    # ses colonnes restent vides plutôt que de porter un zéro.
+    kpis = result.get("kpis") or result.get("resume") or {}
 
     def nombre(valeur: Any) -> float | None:
         return None if valeur is None else float(valeur)

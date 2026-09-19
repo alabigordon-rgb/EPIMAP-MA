@@ -8,7 +8,15 @@
 
 export type ContactSet = 'normal' | 'id_045m' | 'pd_122m' | 'sd_200m' | 'polymod'
 export type Solver = 'BDF' | 'RK45' | 'Radau' | 'LSODA'
-export type Portee = 'national' | 'regional'
+/**
+ * Les cinq options de calcul.
+ *
+ * « Portée » est un abus de langage hérité des deux premières : `contacts` et
+ * `lambda` ne sont pas des échelles mais des calculs instantanés, et `network`
+ * compare des scénarios au lieu d'en dérouler un. Le mot est gardé parce que
+ * c'est ce que choisit l'utilisateur au même endroit.
+ */
+export type Portee = 'national' | 'regional' | 'network' | 'contacts' | 'lambda'
 
 export interface Option {
   value: string
@@ -233,6 +241,109 @@ export interface ReferenceRegions {
     initial_distribution: RepartitionInitiale
     seed_region: string
   }
+}
+
+/* ── Options sans trajectoire ───────────────────────────────────────────── */
+
+export interface ContactMatrixRequest {
+  contact_set: ContactSet
+  context: string
+}
+
+export interface ForceOfInfectionRequest extends ContactMatrixRequest {
+  beta: number
+  /** Iⱼ/Nⱼ : un scalaire vaut pour les 16 classes, une liste en donne 16. */
+  prevalence_per_age: EtatInitial
+}
+
+export interface NetworkSimulationRequest {
+  t_end: number
+  output_step_days: number
+  beta: number
+  gammaE: number
+  gammaI: number
+  distancing_contact_set: 'id_045m' | 'pd_122m' | 'sd_200m'
+  base_flow_rate: number
+}
+
+/** Ce qu'on lit d'une matrice de contacts sans rien intégrer. */
+export interface SortiesMatrice {
+  age_labels: string[]
+  matrix: number[][]
+  contacts_par_age: number[]
+  total: number
+  max_value: number
+  moyenne_contacts: number
+  classe_la_plus_exposee: string
+  /** Absent pour le jeu de référence, qui n'a rien à quoi se comparer. */
+  comparaison?: {
+    reference: string
+    reference_label: string
+    contacts_par_age: number[]
+    reduction_par_age_percent: number[]
+    reduction_totale_percent: number
+  }
+}
+
+export interface SortiesLambda {
+  age_labels: string[]
+  prevalence_par_age: number[]
+  lambda_par_age: number[]
+  lambda_max: number
+  lambda_moyenne: number
+  classe_la_plus_exposee: string
+  comparaison: {
+    contact_set: ContactSet
+    contact_set_label: string
+    lambda_par_age: number[]
+    ecart_par_age_percent: number[]
+  }
+}
+
+export interface LigneScenario {
+  id: string
+  nom: string
+  reference: boolean
+  peak_infectious: number
+  peak_day: number
+  cumulative_incidence: number
+  attack_rate_percent: number
+  infectious_person_days: number
+  /** `null` sur la ligne de référence : elle ne se compare pas à elle-même. */
+  reduction_incidence_percent: number | null
+  reduction_pic_percent: number | null
+  mass_balance_relative_error: number
+}
+
+export interface SortiesReseau {
+  context_labels: string[]
+  scenarios: LigneScenario[]
+  time_days: number[]
+  infectious_by_scenario: Record<string, number[]>
+}
+
+/**
+ * Résultat d'une option sans trajectoire.
+ *
+ * Volontairement dépourvu de `kpis` et de `curves` : les indicateurs supposent
+ * un axe temporel que ces calculs n'ont pas.
+ */
+export interface ResultatSansTrajectoire {
+  scenario: {
+    scope: Portee
+    contact_set: ContactSet
+    contact_set_label: string
+    context: string
+    context_label: string
+    horizon_days?: number
+    solver?: Solver
+    distancing_contact_set?: string
+    distancing_label?: string
+  }
+  inputs: Record<string, unknown>
+  outputs: SortiesMatrice | SortiesLambda | SortiesReseau
+  warnings: (string | Remarque)[]
+  simulation_id?: number
 }
 
 /* ── File de tâches ─────────────────────────────────────────────────────── */

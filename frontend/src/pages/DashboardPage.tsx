@@ -5,6 +5,7 @@ import Etoile from '../components/Etoile'
 import { useAuth } from '../auth/useAuth'
 import { useSimulation } from '../state/useSimulation'
 import type { Portee } from '../api/types'
+import { aUneTrajectoire, FICHE_PAR_ID } from '../catalogue'
 import { compact, nombre, pourcent } from '../utils/format'
 import StatTile from '../components/results/StatTile'
 import { SERIE } from '../viz/palette'
@@ -66,6 +67,9 @@ export default function DashboardPage({
   // qu'il a perdu ses simulations.
   const premiereVisite = statutHistorique === 'pret' && historique.length === 0
   const derniere = courante
+  // Liée une fois : dans une expression JSX, TypeScript perd le rétrécissement
+  // obtenu par le garde dès qu'on repasse par `derniere.resultat`.
+  const trajectoire = derniere && aUneTrajectoire(derniere.resultat) ? derniere.resultat : null
 
   return (
     <AppShell
@@ -142,42 +146,57 @@ export default function DashboardPage({
                 </Link>
               </div>
 
-              <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <StatTile
-                  label="R effectif dérivé"
-                  nature="dérivé"
-                  accent={SERIE.S}
-                  valeur={
-                    derniere.resultat.kpis.r_effective_final_derived != null
-                      ? nombre(derniere.resultat.kpis.r_effective_final_derived)
-                      : '—'
-                  }
-                  serie={derniere.resultat.curves.R_effective_derived}
-                />
-                <StatTile
-                  label="Incidence 7 jours"
-                  nature="simulé"
-                  accent={SERIE.E}
-                  valeur={nombre(derniere.resultat.kpis.incidence_7d_per_100k)}
-                  unite="/100 000"
-                  serie={derniere.resultat.curves.E.map((e) => e * derniere.resultat.inputs.gammaE)}
-                />
-                <StatTile
-                  label="Pic infectieux"
-                  nature="simulé"
-                  accent={SERIE.I}
-                  valeur={compact(derniere.resultat.kpis.peak_infectious)}
-                  serie={derniere.resultat.curves.I}
-                  sous={`Atteint au jour ${Math.round(derniere.resultat.kpis.peak_day)}.`}
-                />
-                <StatTile
-                  label="Risque 65+"
-                  nature="dérivé"
-                  accent={SERIE.I}
-                  valeur={pourcent(derniere.resultat.kpis.attack_rate_65plus_percent / 100, 1)}
-                  jauge={derniere.resultat.kpis.attack_rate_65plus_percent / 100}
-                />
-              </div>
+              {trajectoire ? (
+                <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  <StatTile
+                    label="R effectif dérivé"
+                    nature="dérivé"
+                    accent={SERIE.S}
+                    valeur={
+                      trajectoire.kpis.r_effective_final_derived != null
+                        ? nombre(trajectoire.kpis.r_effective_final_derived)
+                        : '—'
+                    }
+                    serie={trajectoire.curves.R_effective_derived}
+                  />
+                  <StatTile
+                    label="Incidence 7 jours"
+                    nature="simulé"
+                    accent={SERIE.E}
+                    valeur={nombre(trajectoire.kpis.incidence_7d_per_100k)}
+                    unite="/100 000"
+                    serie={trajectoire.curves.E.map((e) => e * trajectoire.inputs.gammaE)}
+                  />
+                  <StatTile
+                    label="Pic infectieux"
+                    nature="simulé"
+                    accent={SERIE.I}
+                    valeur={compact(trajectoire.kpis.peak_infectious)}
+                    serie={trajectoire.curves.I}
+                    sous={`Atteint au jour ${Math.round(trajectoire.kpis.peak_day)}.`}
+                  />
+                  <StatTile
+                    label="Risque 65+"
+                    nature="dérivé"
+                    accent={SERIE.I}
+                    valeur={pourcent(trajectoire.kpis.attack_rate_65plus_percent / 100, 1)}
+                    jauge={trajectoire.kpis.attack_rate_65plus_percent / 100}
+                  />
+                </div>
+              ) : (
+                // Une matrice de contacts ou une force d'infection n'a ni pic
+                // ni incidence : afficher des tuiles vides serait pire que de
+                // n'en afficher aucune.
+                <div className="mt-4 rounded-xl border border-trait bg-surface p-5">
+                  <p className="text-[14.5px] text-encre-2">
+                    {FICHE_PAR_ID[derniere.portee]?.resume}
+                  </p>
+                  <p className="mt-1.5 text-[13px] text-encre-3">
+                    Ce calcul ne produit pas de trajectoire : ouvrez les résultats pour voir ses
+                    sorties.
+                  </p>
+                </div>
+              )}
             </section>
 
             {/* Relance bien visible, sans occuper tout l'écran */}
@@ -221,7 +240,7 @@ export default function DashboardPage({
                           <div className="text-right">
                             <div className="font-mono text-[11px] text-encre-3 uppercase">Pic</div>
                             <div className="text-[14.5px] font-semibold">
-                              {compact(e.picInfectieux)}
+                              {e.picInfectieux == null ? '—' : compact(e.picInfectieux)}
                             </div>
                           </div>
                           <ArrowRight size={15} className="text-encre-3" />
