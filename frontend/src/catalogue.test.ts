@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CATALOGUE, CHEMIN_API, FICHE_PAR_ID, aUneTrajectoire } from './catalogue'
+import { CATALOGUE, CHEMIN_API, FICHE_PAR_ID, OPTIONS, aUneTrajectoire } from './catalogue'
 import type { ResultatSansTrajectoire, SimulationResult } from './api/types'
 
 /**
@@ -8,7 +8,9 @@ import type { ResultatSansTrajectoire, SimulationResult } from './api/types'
  */
 
 describe('catalogue', () => {
-  it('propose les cinq options', () => {
+  it('connaît les cinq modèles, y compris ceux qui ne sont plus proposés', () => {
+    // Le catalogue garde toutes les fiches : une option retirée du choix doit
+    // continuer à nommer les exécutions déjà enregistrées sous elle.
     expect(CATALOGUE.map((f) => f.id)).toEqual([
       'national',
       'regional',
@@ -16,6 +18,13 @@ describe('catalogue', () => {
       'contacts',
       'lambda',
     ])
+  })
+
+  it('ne propose que les modèles reçus du laboratoire', () => {
+    // La métapopulation régionale est une adaptation maison : elle ne pourrait
+    // pas être référencée dans un article, donc elle n'est pas offerte.
+    expect(OPTIONS.map((f) => f.id)).toEqual(['national', 'network', 'contacts', 'lambda'])
+    expect(OPTIONS.some((f) => f.id === 'regional')).toBe(false)
   })
 
   it('décrit chaque option sans rubrique vide', () => {

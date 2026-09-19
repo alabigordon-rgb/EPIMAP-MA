@@ -80,7 +80,7 @@ export const CATALOGUE: FicheOption[] = [
       'Extension du modèle de Lamghari et al. aux 12 régions ; mobilité par modèle de gravité sur les distances réelles entre centroïdes.',
     disponible: ECHELLE_REGIONALE_DISPONIBLE,
     indisponible_car:
-      'Le modèle repose sur des hypothèses que les données disponibles ne permettent pas encore de lever.',
+      'Adaptation maison plutôt que modèle reçu du laboratoire : elle ne pourrait pas être référencée dans un article.',
     trajectoire: true,
   },
   {
@@ -153,6 +153,14 @@ export const CATALOGUE: FicheOption[] = [
 export const FICHE_PAR_ID: Record<string, FicheOption> = Object.fromEntries(
   CATALOGUE.map((f) => [f.id, f]),
 )
+
+/**
+ * Ce que le sélecteur propose.
+ *
+ * Distinct du catalogue, qui garde toutes les fiches : une option retirée du
+ * choix doit continuer à nommer les exécutions déjà enregistrées sous elle.
+ */
+export const OPTIONS: FicheOption[] = CATALOGUE.filter((f) => f.disponible)
 
 /** Chemin d'API de chaque option. Toutes ne s'appellent pas « simulate ». */
 export const CHEMIN_API: Record<Portee, string> = {

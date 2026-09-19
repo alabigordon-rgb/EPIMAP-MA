@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AlertTriangle, ArrowLeft, ArrowRight, Loader2, RotateCcw, X } from 'lucide-react'
 import { useSimulation } from '../state/useSimulation'
-import { CATALOGUE, FICHE_PAR_ID, porteeUtilisable } from '../catalogue'
+import { FICHE_PAR_ID, OPTIONS, porteeUtilisable } from '../catalogue'
 import FicheModele from './FicheModele'
 import type {
   ContactSet,
@@ -420,44 +420,21 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
           {metadonnees && etape === 'portee' && (
             <div className="space-y-4">
               <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                {CATALOGUE.map((fiche) => {
+                {OPTIONS.map((fiche) => {
                   const choisie = portee === fiche.id
                   return (
                     <button
                       key={fiche.id}
                       onClick={() => setPortee(fiche.id)}
-                      disabled={!fiche.disponible}
                       aria-pressed={choisie}
-                      title={fiche.disponible ? undefined : fiche.indisponible_car}
                       className={`rounded-lg border p-3.5 text-left transition-colors ${
-                        !fiche.disponible
-                          ? 'cursor-not-allowed border-dashed border-trait bg-fond'
-                          : choisie
-                            ? 'border-accent bg-accent-pale'
-                            : 'border-trait hover:border-trait-fort'
+                        choisie
+                          ? 'border-accent bg-accent-pale'
+                          : 'border-trait hover:border-trait-fort'
                       }`}
                     >
-                      <div
-                        className={`text-[15px] font-semibold ${
-                          fiche.disponible ? '' : 'text-encre-3'
-                        }`}
-                      >
-                        {fiche.nom}
-                      </div>
-                      <p
-                        className={`mt-1 text-[13px] leading-snug ${
-                          fiche.disponible ? 'text-encre-2' : 'text-encre-3'
-                        }`}
-                      >
-                        {fiche.resume}
-                      </p>
-                      <p
-                        className={`mt-2 font-mono text-[11px] tracking-wide uppercase ${
-                          fiche.disponible ? 'text-accent' : 'text-encre-3'
-                        }`}
-                      >
-                        {fiche.disponible ? 'Modèle disponible' : 'Modèle indisponible'}
-                      </p>
+                      <div className="text-[15px] font-semibold">{fiche.nom}</div>
+                      <p className="mt-1 text-[13px] leading-snug text-encre-2">{fiche.resume}</p>
                     </button>
                   )
                 })}

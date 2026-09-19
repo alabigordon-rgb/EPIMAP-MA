@@ -3,6 +3,7 @@ import { ArrowRight, ExternalLink, Play } from 'lucide-react'
 import PuzzleMapMorocco, { type GeoRegions } from '../components/PuzzleMapMorocco'
 import Etoile from '../components/Etoile'
 import { useSimulation } from '../state/useSimulation'
+import { OPTIONS } from '../catalogue'
 import { REGIONS } from '../data/regionsMeta'
 import { compact } from '../utils/format'
 
@@ -109,14 +110,16 @@ export default function LandingPage({ geo }: { geo: GeoRegions }) {
               </span>
 
               <h1 className="mt-6 text-[36px] leading-[1.1] font-semibold tracking-tight sm:text-[46px]">
-                Rejouer les simulations
-                <br />à l'origine des <span className="text-rouge">résultats publiés</span>
+                Les modèles épidémiques
+                <br />
+                du Maroc, <span className="text-rouge">exécutables</span>
               </h1>
 
               <p className="mt-5 max-w-lg text-[16.5px] leading-relaxed text-encre-2">
-                EPIMAP·MA met en ligne les travaux de modélisation épidémique appliqués à la
-                population marocaine. Vous réglez les paramètres, le modèle tourne, et vous lisez
-                les indicateurs de l'article — recalculés, pas recopiés.
+                {OPTIONS.length} modèles, du SEIR structuré par âge à la force d'infection
+                instantanée. Chacun annonce ce qu'il calcule — équations, entrées, sorties, source —
+                avant d'être lancé. Vous réglez ses paramètres, il tourne côté serveur, et chaque
+                chiffre indique d'où il vient.
               </p>
 
               <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -156,20 +159,32 @@ export default function LandingPage({ geo }: { geo: GeoRegions }) {
               Trois écrans, d'un bout à l'autre
             </h2>
             <p className="mt-2 max-w-2xl text-[15px] text-encre-2">
-              Rien à installer, rien à programmer. Le moteur scientifique tourne côté serveur ; vous
-              ne manipulez que ses entrées et ses sorties.
+              Rien à installer, rien à programmer. Les moteurs scientifiques tournent côté serveur ;
+              vous ne manipulez que leurs entrées et leurs sorties.
             </p>
 
             <ol className="mt-8 grid gap-4 lg:grid-cols-3">
               <Etape
                 numero="1"
-                titre="Choisir la portée"
-                texte="Nationale, sur les 16 classes d'âge de la population marocaine. L'échelle régionale existe mais n'est pas encore proposée : son modèle demande des données que le paquet scientifique ne fournit pas."
+                titre="Choisir le modèle"
+                texte="Chaque option affiche sa fiche avant d'être lancée : ce qu'elle calcule, avec quelles entrées, et d'où elle vient."
+                detail={
+                  <div className="flex flex-wrap gap-1.5">
+                    {OPTIONS.map((o) => (
+                      <span
+                        key={o.id}
+                        className="rounded-md border border-trait bg-fond px-2 py-1 font-mono text-[11.5px] text-encre-2"
+                      >
+                        {o.nom}
+                      </span>
+                    ))}
+                  </div>
+                }
               />
               <Etape
                 numero="2"
                 titre="Régler les paramètres"
-                texte="Les valeurs de l'article sont pré-remplies. Vous ne changez que ce que vous voulez éprouver."
+                texte="Les valeurs de référence du modèle sont pré-remplies, et seuls les champs qu'il consomme apparaissent. Vous ne changez que ce que vous voulez éprouver."
                 detail={
                   groupes.length > 0 ? (
                     <div className="flex flex-wrap gap-1.5">
@@ -188,7 +203,7 @@ export default function LandingPage({ geo }: { geo: GeoRegions }) {
               <Etape
                 numero="3"
                 titre="Lire les indicateurs"
-                texte="Pic infectieux, incidence, taux d'attaque, risque des 65 ans et plus, matrice de contacts. Chaque chiffre indique d'où il vient."
+                texte="Chaque modèle rend ses propres sorties : trajectoires et indicateurs pour les uns, matrice ou force d'infection pour les autres. Chaque chiffre indique d'où il vient."
                 detail={
                   <div className="flex flex-wrap gap-1.5">
                     <span className="rounded bg-accent-pale px-2 py-1 font-mono text-[11.5px] text-accent">
