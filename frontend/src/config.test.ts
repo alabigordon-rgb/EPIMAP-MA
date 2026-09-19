@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { ECHELLE_REGIONALE_DISPONIBLE, porteeUtilisable } from './config'
+import { ECHELLE_REGIONALE_DISPONIBLE } from './config'
+import { porteeUtilisable } from './catalogue'
 
 /**
  * L'échelle régionale est désactivée, pas retirée. Ces tests fixent les deux
@@ -15,6 +16,14 @@ describe('portées lançables', () => {
 
   it("laisse toujours l'échelle nationale", () => {
     expect(porteeUtilisable('national')).toBe(true)
+  })
+
+  it('laisse les trois options qui ne sont pas des échelles', () => {
+    // La règle vivait en double et la copie n'avait pas suivi leur arrivée :
+    // le bouton « Continuer » restait grisé sur une option pourtant offerte.
+    expect(porteeUtilisable('network')).toBe(true)
+    expect(porteeUtilisable('contacts')).toBe(true)
+    expect(porteeUtilisable('lambda')).toBe(true)
   })
 })
 

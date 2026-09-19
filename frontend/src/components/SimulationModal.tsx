@@ -2,8 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AlertTriangle, ArrowLeft, ArrowRight, Loader2, RotateCcw, X } from 'lucide-react'
 import { useSimulation } from '../state/useSimulation'
-import { porteeUtilisable } from '../config'
-import { CATALOGUE, FICHE_PAR_ID } from '../catalogue'
+import { CATALOGUE, FICHE_PAR_ID, porteeUtilisable } from '../catalogue'
 import FicheModele from './FicheModele'
 import type {
   ContactSet,
@@ -367,7 +366,9 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
       // L'étape 1 est courte : on la centre. L'étape 2 est longue : on l'ancre
       // en haut pour qu'elle défile normalement sur les petits écrans.
       className={`fixed inset-0 z-50 flex justify-center overflow-y-auto bg-encre/35 p-4 backdrop-blur-sm sm:p-8 ${
-        etape === 'portee' ? 'items-center' : 'items-start'
+        // Les deux étapes sont hautes désormais : ancrées en haut, elles
+        // défilent normalement au lieu de déborder de part et d'autre.
+        'items-start'
       }`}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !enCalcul) onClose()
@@ -377,9 +378,7 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="titre-simulation"
-        className={`w-full rounded-xl border border-trait bg-surface shadow-2xl ${
-          etape === 'portee' ? 'max-w-xl' : 'max-w-3xl'
-        }`}
+        className={`w-full rounded-xl border border-trait bg-surface shadow-2xl ${'max-w-4xl'}`}
       >
         {/* En-tête */}
         <header className="flex items-start justify-between gap-4 border-b border-trait px-6 py-4">
@@ -389,8 +388,8 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
             </h2>
             <p className="mt-0.5 font-mono text-[12.5px] text-encre-3">
               {etape === 'portee'
-                ? 'Étape 1 sur 2 — portée'
-                : `Étape 2 sur 2 — paramètres · ${portee === 'regional' ? '12 régions' : 'national'}`}
+                ? 'Étape 1 sur 2 — modèle'
+                : `Étape 2 sur 2 — paramètres · ${FICHE_PAR_ID[portee]?.nom ?? portee}`}
             </p>
           </div>
           <button
@@ -936,7 +935,7 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
             </button>
           ) : (
             <span className="font-mono text-[12.5px] text-encre-3">
-              Choisissez l'étendue de la simulation
+              Choisissez ce que vous voulez calculer
             </span>
           )}
 

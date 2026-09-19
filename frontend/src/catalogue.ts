@@ -160,3 +160,14 @@ export function aUneTrajectoire(
 ): resultat is SimulationResult {
   return 'kpis' in resultat
 }
+
+/**
+ * Une option que l'utilisateur peut effectivement lancer aujourd'hui.
+ *
+ * Lue dans le catalogue plutôt que réécrite : cette règle vivait en double, et
+ * la copie n'avait pas suivi l'arrivée des trois dernières options — le bouton
+ * « Continuer » restait grisé alors qu'elles étaient disponibles.
+ */
+export function porteeUtilisable(portee: Portee): boolean {
+  return FICHE_PAR_ID[portee]?.disponible ?? false
+}

@@ -1,5 +1,3 @@
-import type { Portee } from './api/types'
-
 /**
  * L'échelle régionale est-elle proposée à l'utilisateur ?
  *
@@ -19,8 +17,3 @@ import type { Portee } from './api/types'
  * qu'on a cessé d'en proposer de nouvelles.
  */
 export const ECHELLE_REGIONALE_DISPONIBLE: boolean = false
-
-/** Une portée que l'utilisateur peut effectivement lancer aujourd'hui. */
-export function porteeUtilisable(portee: Portee): boolean {
-  return portee === 'national' || ECHELLE_REGIONALE_DISPONIBLE
-}
