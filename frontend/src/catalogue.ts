@@ -23,6 +23,8 @@ export interface FicheOption {
   sorties: string[]
   /** Comment lire le résultat — et ce qu'il ne dit pas. */
   interpretation: string
+  /** D'où vient ce modèle. Ce qui se cite en soutenance. */
+  source: string
   /** Fausse pour ce qui n'est pas proposé aujourd'hui. */
   disponible: boolean
   /** Renseigné quand l'option est indisponible : pourquoi. */
@@ -34,8 +36,9 @@ export interface FicheOption {
 export const CATALOGUE: FicheOption[] = [
   {
     id: 'national',
-    nom: 'Échelle nationale',
-    resume: 'SEIR structuré par âge, sur une population unique.',
+    nom: 'SEIR structuré par âge',
+    resume:
+      'Le modèle de l’article, sur une population unique : 16 classes d’âge, à l’échelle du pays.',
     formule: 'dS/dt = −λᵢSᵢ,  dEᵢ/dt = λᵢSᵢ − γE·Eᵢ,  λᵢ = β Σⱼ Cᵢⱼ Iⱼ/Nⱼ',
     entrees: [
       'β, γE, γI — transmission et transitions',
@@ -50,26 +53,31 @@ export const CATALOGUE: FicheOption[] = [
     ],
     interpretation:
       'Une projection du modèle, pas une observation. Les courbes décrivent ce que produisent les paramètres fournis, pas ce qui a été constaté.',
+    source:
+      'Lamghari et al. (2024), Math. Biosci. Eng. 21(3) — DOI 10.3934/mbe.2024193, Eq. (2.1).',
     disponible: true,
     trajectoire: true,
   },
   {
     id: 'regional',
-    nom: 'Échelle régionale',
-    resume: 'Le même modèle répliqué sur les 12 régions, couplées par les déplacements.',
+    nom: 'SEIR métapopulation',
+    resume:
+      'Les mêmes équations répliquées sur les 12 régions, couplées par les déplacements de personnes.',
     formule: 'λ_ri = β_r Σⱼ Cᵢⱼ I_rj/N_rj,  + transport entre régions',
     entrees: [
-      'Tous les paramètres de l’échelle nationale',
+      'Tous les paramètres du SEIR structuré par âge',
       'Intensité de mobilité interrégionale et décroissance avec la distance',
       'Région du foyer initial',
       'β local et restriction de déplacement, région par région',
     ],
     sorties: [
-      'Les mêmes indicateurs qu’à l’échelle nationale, sur l’agrégat',
+      'Les mêmes indicateurs que le SEIR structuré par âge, sur l’agrégat',
       'Par région : taux d’attaque, pic, jour d’arrivée de l’épidémie',
     ],
     interpretation:
       'Chaque région reçoit la pyramide des âges nationale, faute de pyramide régionale dans le paquet scientifique.',
+    source:
+      'Extension du modèle de Lamghari et al. aux 12 régions ; mobilité par modèle de gravité sur les distances réelles entre centroïdes.',
     disponible: ECHELLE_REGIONALE_DISPONIBLE,
     indisponible_car:
       'Le modèle repose sur des hypothèses que les données disponibles ne permettent pas encore de lever.',
@@ -77,8 +85,8 @@ export const CATALOGUE: FicheOption[] = [
   },
   {
     id: 'network',
-    nom: 'Réseau des contextes sociaux',
-    resume: 'Compare huit scénarios d’intervention sur cinq lieux de contact.',
+    nom: 'SEIR multi-contextes',
+    resume: 'Les mêmes équations sur cinq lieux de contact, pour comparer huit interventions.',
     formule:
       'Le même SEIR par contexte, + flux F entre ménages, écoles, travail, public, commerces',
     entrees: [
@@ -92,6 +100,8 @@ export const CATALOGUE: FicheOption[] = [
     ],
     interpretation:
       'Ce qui se lit ici est l’écart entre interventions, pas une trajectoire isolée. Les occupations de contextes viennent d’une répartition par âge normalisée, à remplacer par des données observées.',
+    source:
+      'Mode réseau du paquet scientifique fourni ; occupations dérivées du Tableau 7 de l’article.',
     disponible: true,
     trajectoire: true,
   },
@@ -111,6 +121,8 @@ export const CATALOGUE: FicheOption[] = [
     ],
     interpretation:
       'Une matrice de contacts est une entrée des modèles, pas un résultat de simulation. Il n’y a ici ni temps, ni épidémie : seulement la structure des contacts.',
+    source:
+      'Matrices SFM du paquet fourni, et POLYMOD Maroc (Prem, Cook & Jit 2017 — DOI 10.1371/journal.pcbi.1005697).',
     disponible: true,
     trajectoire: false,
   },
@@ -131,6 +143,8 @@ export const CATALOGUE: FicheOption[] = [
     ],
     interpretation:
       'C’est le terme que les modèles SEIR intègrent dans le temps, regardé ici figé. Une photographie de l’exposition, pas une trajectoire : elle ne dit pas ce qui se passe ensuite.',
+    source:
+      'Terme λ de l’Eq. (2.1) de Lamghari et al. ; documentation fournie avec le code de calcul.',
     disponible: true,
     trajectoire: false,
   },

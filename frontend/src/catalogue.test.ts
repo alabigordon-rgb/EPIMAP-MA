@@ -28,7 +28,16 @@ describe('catalogue', () => {
       expect(fiche.entrees.length, fiche.id).toBeGreaterThan(0)
       expect(fiche.sorties.length, fiche.id).toBeGreaterThan(0)
       expect(fiche.interpretation, fiche.id).toBeTruthy()
+      expect(fiche.source, fiche.id).toBeTruthy()
     }
+  })
+
+  it('nomme chaque option par son modèle, pas par son échelle', () => {
+    // Trois options sont le même modèle appliqué à des découpages différents :
+    // les nommer « nationale » et « régionale » masquait précisément cela.
+    const noms = CATALOGUE.map((f) => f.nom)
+    expect(noms.filter((n) => n.startsWith('SEIR'))).toHaveLength(3)
+    expect(noms.some((n) => n.toLowerCase().includes('échelle'))).toBe(false)
   })
 
   it('dit pourquoi une option indisponible ne l’est pas', () => {

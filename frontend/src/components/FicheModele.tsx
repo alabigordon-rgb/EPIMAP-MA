@@ -52,8 +52,11 @@ export default function FicheModele({ fiche }: { fiche: FicheOption }) {
         </Rubrique>
       </div>
 
-      <div className="mt-4 border-t border-trait pt-3">
+      <div className="mt-4 space-y-3 border-t border-trait pt-3">
         <Rubrique titre="Interprétation">{fiche.interpretation}</Rubrique>
+        <Rubrique titre="Source">
+          <span className="text-[13px] text-encre-3">{fiche.source}</span>
+        </Rubrique>
       </div>
     </div>
   )

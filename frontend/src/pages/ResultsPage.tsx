@@ -268,7 +268,7 @@ export default function ResultsPage({
       <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8">
         <div className="mb-6">
           <h2 className="text-[24px] font-semibold tracking-tight">
-            Résultats — {regional ? 'échelle régionale' : 'vue nationale'}
+            Résultats — {FICHE_PAR_ID[scenario.scope]?.nom ?? 'simulation'}
           </h2>
 
           <p className="mt-1 font-mono text-[12.5px] text-encre-3">{sousTitre}</p>
@@ -320,7 +320,7 @@ export default function ResultsPage({
           />
         </div>
 
-        {/* Lecture synthétique uniquement pour la vue nationale. */}
+        {/* Lecture synthétique uniquement pour le modèle à population unique. */}
         {!regional && (
           <LectureGuidee
             rEffectifFinal={kpis.r_effective_final_derived}
