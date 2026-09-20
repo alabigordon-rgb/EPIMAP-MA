@@ -419,7 +419,7 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
           {/* ── Étape 1 : choisir l'option et lire ce qu'elle calcule ── */}
           {metadonnees && etape === 'portee' && (
             <div className="space-y-4">
-              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
                 {OPTIONS.map((fiche) => {
                   const choisie = portee === fiche.id
                   return (
