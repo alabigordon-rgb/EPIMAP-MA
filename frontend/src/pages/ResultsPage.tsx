@@ -279,7 +279,7 @@ export default function ResultsPage({
         <BandeauRemarques remarques={remarques} />
 
         {/* ── 4 indicateurs principaux ── */}
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatTile
             label="R effectif dérivé"
             nature="dérivé"
@@ -336,12 +336,12 @@ export default function ResultsPage({
         {/* ── Où l'épidémie passe, et quand ── */}
         {regional && (
           <Section titre="Répartition régionale">
-            <div className="grid gap-5 xl:grid-cols-3">
-              <div className="xl:col-span-1">
+            <div className="grid gap-5 lg:grid-cols-3">
+              <div className="lg:col-span-1">
                 <CarteRegions detail={regional} />
               </div>
 
-              <div className="xl:col-span-2">
+              <div className="lg:col-span-2">
                 <TableauRegions detail={regional} />
 
                 <p className="mt-3 text-[13px] leading-snug text-encre-3">
@@ -356,8 +356,8 @@ export default function ResultsPage({
         )}
 
         {/* ── Courbes ── */}
-        <div className="mt-5 grid gap-5 xl:grid-cols-3">
-          <div className="xl:col-span-2">
+        <div className="mt-5 grid gap-5 lg:grid-cols-3">
+          <div className="lg:col-span-2">
             <PanneauGraphique
               titre="Trajectoire nationale"
               sous="S, E, I et R agrégés sur les 16 classes d'âge."
@@ -415,7 +415,7 @@ export default function ResultsPage({
           </PanneauGraphique>
         </div>
 
-        <div className="mt-5 grid gap-5 xl:grid-cols-2">
+        <div className="mt-5 grid gap-5 lg:grid-cols-2">
           <PanneauGraphique
             titre="Matrice de contacts par âge"
             sous={
