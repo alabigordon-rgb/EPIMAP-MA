@@ -1,6 +1,22 @@
 import { requete } from './http'
-import type { EtatTacheReponse, RegionalSimulationRequest, SimulationRequest } from './types'
-import type { Portee } from './types'
+import type {
+  ContactMatrixRequest,
+  EtatTacheReponse,
+  ForceOfInfectionRequest,
+  NetworkSimulationRequest,
+  Portee,
+  RegionalSimulationRequest,
+  SimulationRequest,
+} from './types'
+import { CHEMIN_API } from '../catalogue'
+
+/** Le corps attendu, quelle que soit l'option choisie. */
+export type CorpsDeCalcul =
+  | SimulationRequest
+  | RegionalSimulationRequest
+  | NetworkSimulationRequest
+  | ContactMatrixRequest
+  | ForceOfInfectionRequest
 
 /**
  * Dépôt d'une simulation et suivi de son avancement.
@@ -15,9 +31,11 @@ const enTetesJson = { 'Content-Type': 'application/json' }
 
 export function deposerSimulation(
   portee: Portee,
-  payload: SimulationRequest | RegionalSimulationRequest,
+  payload: CorpsDeCalcul,
 ): Promise<EtatTacheReponse> {
-  return requete<EtatTacheReponse>(`/api/v1/${portee}/simulate`, {
+  // Toutes les options ne s'appellent pas « simulate » : deux d'entre elles
+  // n'en sont pas. Le chemin vient du catalogue plutôt que d'une concaténation.
+  return requete<EtatTacheReponse>(CHEMIN_API[portee], {
     method: 'POST',
     headers: enTetesJson,
     body: JSON.stringify(payload),

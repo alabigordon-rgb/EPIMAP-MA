@@ -1,13 +1,11 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, Clock, Loader2, MapPin, Trash2 } from 'lucide-react'
+import { ArrowRight, Loader2, MapPin, Trash2 } from 'lucide-react'
 import AppShell from '../components/shell/AppShell'
 import Etoile from '../components/Etoile'
 import { useAuth } from '../auth/useAuth'
 import { useSimulation } from '../state/useSimulation'
 import type { Portee } from '../api/types'
-import { compact, nombre, pourcent } from '../utils/format'
-import StatTile from '../components/results/StatTile'
-import { SERIE } from '../viz/palette'
+import { compact } from '../utils/format'
 
 const horodatage = new Intl.DateTimeFormat('fr-FR', {
   day: '2-digit',
@@ -57,15 +55,13 @@ export default function DashboardPage({
   onNouvelleSimulation: () => void
 }) {
   const { compte } = useAuth()
-  const { historique, courante, statutHistorique, selectionner, supprimer, metadonnees } =
-    useSimulation()
+  const { historique, statutHistorique, selectionner, supprimer, metadonnees } = useSimulation()
 
   const chargement = statutHistorique === 'chargement'
   // L'écran de bienvenue ne s'affiche que sur un historique réellement vide :
   // le montrer parce que le réseau n'a pas répondu ferait croire à quelqu'un
   // qu'il a perdu ses simulations.
   const premiereVisite = statutHistorique === 'pret' && historique.length === 0
-  const derniere = courante
 
   return (
     <AppShell
@@ -112,135 +108,57 @@ export default function DashboardPage({
           </section>
         )}
 
-        {/* ── Compte avec historique : la dernière simulation, directement ── */}
-        {!premiereVisite && derniere && (
-          <>
-            <section>
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <p className="font-mono text-[12px] tracking-[0.12em] text-encre-3 uppercase">
-                    Dernière simulation
-                  </p>
-                  <h2 className="mt-1 flex flex-wrap items-center gap-2 text-[24px] font-semibold tracking-tight">
-                    {derniere.resultat.scenario.contact_set_label} ·{' '}
-                    {derniere.resultat.scenario.context_label}
-                    <EtiquettePortee portee={derniere.portee} />
-                  </h2>
-                  <p className="mt-1 flex items-center gap-1.5 font-mono text-[12.5px] text-encre-3">
-                    <Clock size={11} />
-                    {horodatage.format(derniere.date)} · {derniere.resultat.scenario.horizon_days}{' '}
-                    jours · solveur {derniere.resultat.scenario.solver}
-                  </p>
-                </div>
+        {/* Historique. Rien d'autre : la trajectoire d'une exécution se lit
+            sur sa page de résultats, pas ici. */}
+        {statutHistorique === 'pret' && historique.length > 0 && (
+          <section>
+            <h2 className="text-[24px] font-semibold tracking-tight">Vos simulations</h2>
+            <p className="mt-1 text-[14.5px] text-encre-2">
+              {historique.length} exécution{historique.length > 1 ? 's' : ''} enregistrée
+              {historique.length > 1 ? 's' : ''}. Ouvrez celle que vous voulez revoir.
+            </p>
 
-                <Link
-                  to="/resultats"
-                  onClick={() => selectionner(derniere.id)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-accent bg-accent-pale px-3.5 py-2 text-[14.5px] font-medium text-accent transition-colors hover:bg-accent hover:text-white"
-                >
-                  Voir les résultats détaillés <ArrowRight size={14} />
-                </Link>
-              </div>
-
-              <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <StatTile
-                  label="R effectif dérivé"
-                  nature="dérivé"
-                  accent={SERIE.S}
-                  valeur={
-                    derniere.resultat.kpis.r_effective_final_derived != null
-                      ? nombre(derniere.resultat.kpis.r_effective_final_derived)
-                      : '—'
-                  }
-                  serie={derniere.resultat.curves.R_effective_derived}
-                />
-                <StatTile
-                  label="Incidence 7 jours"
-                  nature="simulé"
-                  accent={SERIE.E}
-                  valeur={nombre(derniere.resultat.kpis.incidence_7d_per_100k)}
-                  unite="/100 000"
-                  serie={derniere.resultat.curves.E.map((e) => e * derniere.resultat.inputs.gammaE)}
-                />
-                <StatTile
-                  label="Pic infectieux"
-                  nature="simulé"
-                  accent={SERIE.I}
-                  valeur={compact(derniere.resultat.kpis.peak_infectious)}
-                  serie={derniere.resultat.curves.I}
-                  sous={`Atteint au jour ${Math.round(derniere.resultat.kpis.peak_day)}.`}
-                />
-                <StatTile
-                  label="Risque 65+"
-                  nature="dérivé"
-                  accent={SERIE.I}
-                  valeur={pourcent(derniere.resultat.kpis.attack_rate_65plus_percent / 100, 1)}
-                  jauge={derniere.resultat.kpis.attack_rate_65plus_percent / 100}
-                />
-              </div>
-            </section>
-
-            {/* Relance bien visible, sans occuper tout l'écran */}
-            <section className="mt-8 flex flex-col items-center gap-4 rounded-2xl border border-trait bg-surface px-6 py-9 text-center">
-              <h3 className="text-[19px] font-semibold tracking-tight">
-                Comparer avec d'autres paramètres
-              </h3>
-              <p className="max-w-md text-[14.5px] text-encre-2">
-                La valeur d'un simulateur tient dans l'écart entre deux scénarios, pas dans une
-                courbe isolée.
-              </p>
-              <BoutonSimuler onClick={onNouvelleSimulation} libelle="Nouvelle simulation" />
-            </section>
-
-            {/* Historique */}
-            {historique.length > 1 && (
-              <section className="mt-9">
-                <h3 className="font-mono text-[12px] tracking-[0.12em] text-encre-3 uppercase">
-                  Simulations précédentes
-                </h3>
-                <ul className="mt-3 divide-y divide-trait overflow-hidden rounded-lg border border-trait bg-surface">
-                  {historique.slice(1).map((e) => (
-                    <li key={e.id} className="flex items-center transition-colors hover:bg-fond">
-                      <Link
-                        to="/resultats"
-                        onClick={() => selectionner(e.id)}
-                        className="flex min-w-0 flex-1 items-center justify-between gap-4 py-3 pl-4"
-                      >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="truncate text-[15px] font-medium">
-                              {e.contactSetLabel} · {e.contexteLabel}
-                            </span>
-                            <EtiquettePortee portee={e.portee} />
-                          </div>
-                          <div className="font-mono text-[12px] text-encre-3">
-                            {horodatage.format(e.date)} · {e.horizonJours} jours
-                          </div>
+            <ul className="mt-4 divide-y divide-trait overflow-hidden rounded-lg border border-trait bg-surface">
+              {historique.map((e) => (
+                <li key={e.id} className="flex items-center transition-colors hover:bg-fond">
+                  <Link
+                    to="/resultats"
+                    onClick={() => selectionner(e.id)}
+                    className="flex min-w-0 flex-1 items-center justify-between gap-4 py-3 pl-4"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="truncate text-[15px] font-medium">
+                          {e.contactSetLabel} · {e.contexteLabel}
+                        </span>
+                        <EtiquettePortee portee={e.portee} />
+                      </div>
+                      <div className="font-mono text-[12px] text-encre-3">
+                        {horodatage.format(e.date)} · {e.horizonJours} jours
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-4">
+                      <div className="text-right">
+                        <div className="font-mono text-[11px] text-encre-3 uppercase">Pic</div>
+                        <div className="text-[14.5px] font-semibold">
+                          {e.picInfectieux == null ? '—' : compact(e.picInfectieux)}
                         </div>
-                        <div className="flex shrink-0 items-center gap-4">
-                          <div className="text-right">
-                            <div className="font-mono text-[11px] text-encre-3 uppercase">Pic</div>
-                            <div className="text-[14.5px] font-semibold">
-                              {compact(e.picInfectieux)}
-                            </div>
-                          </div>
-                          <ArrowRight size={15} className="text-encre-3" />
-                        </div>
-                      </Link>
-                      <button
-                        onClick={() => supprimer(e.id)}
-                        aria-label={`Supprimer la simulation du ${horodatage.format(e.date)}`}
-                        title="Supprimer"
-                        className="mr-2 ml-1 rounded-md p-2 text-encre-3 transition-colors hover:bg-rouge-pale hover:text-rouge"
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-          </>
+                      </div>
+                      <ArrowRight size={15} className="text-encre-3" />
+                    </div>
+                  </Link>
+                  <button
+                    onClick={() => supprimer(e.id)}
+                    aria-label={`Supprimer la simulation du ${horodatage.format(e.date)}`}
+                    title="Supprimer"
+                    className="mr-2 ml-1 rounded-md p-2 text-encre-3 transition-colors hover:bg-rouge-pale hover:text-rouge"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
 
         {/* L'historique n'a pas pu être lu : on ne prétend pas qu'il est vide. */}

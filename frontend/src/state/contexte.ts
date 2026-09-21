@@ -1,11 +1,15 @@
 import { createContext } from 'react'
 import type {
+  ContactMatrixRequest,
   EtatTacheReponse,
+  ForceOfInfectionRequest,
   ModelMetadata,
+  NetworkSimulationRequest,
   Portee,
   ReferenceRegions,
   RegionalSimulationRequest,
   SimulationRequest,
+  ResultatSansTrajectoire,
   SimulationResult,
 } from '../api/types'
 
@@ -26,6 +30,9 @@ export type StatutHistorique = 'chargement' | 'pret' | 'echec'
 export type RequeteSimulation =
   | { portee: 'national'; payload: SimulationRequest }
   | { portee: 'regional'; payload: RegionalSimulationRequest }
+  | { portee: 'network'; payload: NetworkSimulationRequest }
+  | { portee: 'contacts'; payload: ContactMatrixRequest }
+  | { portee: 'lambda'; payload: ForceOfInfectionRequest }
 
 /**
  * Une ligne d'historique.
@@ -45,8 +52,13 @@ export interface ResumeExecution {
 
 /** Une exécution complète, telle qu'elle a été lancée et telle qu'elle a été vue. */
 export interface Execution extends ResumeExecution {
-  requete: SimulationRequest | RegionalSimulationRequest
-  resultat: SimulationResult
+  requete: unknown
+  /**
+   * `SimulationResult` pour les options qui déroulent une trajectoire ;
+   * `ResultatSansTrajectoire` pour la matrice de contacts et la force
+   * d'infection, qui n'ont ni courbes ni indicateurs.
+   */
+  resultat: SimulationResult | ResultatSansTrajectoire
 }
 
 export interface ContexteSimulation {
@@ -66,7 +78,7 @@ export interface ContexteSimulation {
   courante: Execution | null
   historique: ResumeExecution[]
   statutHistorique: StatutHistorique
-  lancer: (requete: RequeteSimulation) => Promise<SimulationResult | null>
+  lancer: (requete: RequeteSimulation) => Promise<SimulationResult | ResultatSansTrajectoire | null>
   /** Relance le chargement des référentiels après une panne de l'API. */
   reessayer: () => void
   selectionner: (id: number) => void

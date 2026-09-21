@@ -88,6 +88,22 @@ def plafonds_remis_a_zero():
     yield
 
 
+@pytest.fixture
+def compte_neuf(client: TestClient):
+    """Un compte à l'historique vierge, propre à chaque test qui en demande un."""
+    compteur = compte_neuf.compteur = getattr(compte_neuf, "compteur", 0) + 1
+    response = client.post(
+        "/api/v1/auth/signup",
+        json={
+            "name": f"Historique {compteur}",
+            "email": f"historique{compteur}@epimap.test",
+            "password": "un-mot-de-passe-solide",
+        },
+    )
+    assert response.status_code == 201, response.text
+    return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+
 @pytest.fixture(scope="session")
 def client() -> TestClient:
     return TestClient(app)

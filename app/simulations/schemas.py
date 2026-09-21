@@ -20,11 +20,13 @@ class SimulationSummary(BaseModel):
     scope: str
     contact_set_label: str
     context_label: str
-    horizon_days: float
-    solver: str
-    peak_infectious: float
-    peak_day: float
-    attack_rate_percent: float
+    #: Absents pour les calculs instantanés — matrice de contacts, force
+    #: d'infection — qui n'ont pas d'axe temporel.
+    horizon_days: float | None = None
+    solver: str | None = None
+    peak_infectious: float | None = None
+    peak_day: float | None = None
+    attack_rate_percent: float | None = None
 
 
 class SimulationDetail(SimulationSummary):
