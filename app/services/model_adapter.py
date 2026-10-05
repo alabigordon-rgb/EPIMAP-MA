@@ -125,7 +125,7 @@ def model_metadata() -> dict[str, Any]:
             "regional_geometry": False,
             "hospital_pressure": False,
             "observed_case_surveillance": False,
-            "network_scenarios": False,
+            "network_scenarios": True,
         },
         "scientific_notes": [
             "Le modèle fourni est national et ne contient pas de géométrie/données régionales.",
@@ -190,7 +190,9 @@ def validate_request(request: NationalSimulationRequest) -> None:
     conditions initiales dépassent la population serait une mauvaise façon de
     dire non. Ce qui peut être refusé tout de suite l'est tout de suite.
     """
-    _validate_initial_population(request, get_project_data())
+    data = get_project_data()
+    _contact_matrix(data, request.contact_set, request.context)
+    _validate_initial_population(request, data)
 
 
 def _validate_initial_population(request: NationalSimulationRequest, data: ProjectData) -> None:

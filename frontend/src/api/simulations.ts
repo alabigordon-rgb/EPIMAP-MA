@@ -33,11 +33,25 @@ export async function listerSimulations(limite = 20): Promise<ResumeExecution[]>
   return liste.map(versResume)
 }
 
-export async function chargerSimulation(id: number): Promise<Execution> {
+export async function chargerSimulation(id: number, signal?: AbortSignal): Promise<Execution> {
   const detail = await requete<DetailSimulationApi>(`/api/v1/simulations/${id}`, {
     authentifie: true,
+    signal,
   })
   return versExecution(detail)
+}
+
+export async function chargerPageSimulations(
+  cursor?: string,
+  signal?: AbortSignal,
+): Promise<{ items: ResumeExecution[]; nextCursor: string | null }> {
+  const params = new URLSearchParams({ limit: '20' })
+  if (cursor) params.set('cursor', cursor)
+  const page = await requete<{ items: ResumeSimulationApi[]; next_cursor: string | null }>(
+    `/api/v1/simulations/page?${params}`,
+    { authentifie: true, signal },
+  )
+  return { items: page.items.map(versResume), nextCursor: page.next_cursor }
 }
 
 export function supprimerSimulation(id: number): Promise<void> {

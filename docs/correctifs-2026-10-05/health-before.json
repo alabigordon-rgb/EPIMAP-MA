@@ -1,0 +1,28 @@
+{
+  "healthStatus": 200,
+  "health": {
+    "status": "ok",
+    "queue": "ok",
+    "workers": "ok",
+    "database": "ok"
+  },
+  "depositStatus": 422,
+  "deposit": {
+    "detail": [
+      {
+        "type": "value_error",
+        "loc": [
+          "body"
+        ],
+        "msg": "Value error, Le calcul est limité à 20000 points de sortie. Augmentez le pas de sortie ou réduisez l'horizon.",
+        "input": {
+          "t_end": 3650,
+          "output_step_days": 1e-9
+        },
+        "ctx": {
+          "error": {}
+        }
+      }
+    ]
+  }
+}

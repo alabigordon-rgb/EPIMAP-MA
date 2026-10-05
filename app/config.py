@@ -98,6 +98,10 @@ JOB_TIMEOUT_SECONDS = _read_int("EPIMAP_JOB_TIMEOUT_SECONDS", 300)
 #: Durée pendant laquelle le résultat d'une tâche reste lisible dans Redis. Il
 #: n'a pas à être long : ce qui compte est écrit en base, pas dans la file.
 RESULT_TTL_SECONDS = _read_int("EPIMAP_RESULT_TTL_SECONDS", 900)
+QUEUE_TTL_SECONDS = _read_int("EPIMAP_QUEUE_TTL_SECONDS", 600)
+MAX_ACTIVE_JOBS = _read_int("EPIMAP_MAX_ACTIVE_JOBS", 100)
+MAX_ACCOUNT_JOBS = _read_int("EPIMAP_MAX_ACCOUNT_JOBS", 3)
+SUBMISSIONS_PER_HOUR = _read_int("EPIMAP_SUBMISSIONS_PER_HOUR", 20)
 
 SECRET_KEY = _read_secret_key()
 TOKEN_TTL_HOURS = _read_token_ttl_hours()

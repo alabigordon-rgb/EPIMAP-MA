@@ -2,8 +2,9 @@
 
 [![CI](https://github.com/alabigordon-rgb/EPIMAP-MA/actions/workflows/ci.yml/badge.svg)](https://github.com/alabigordon-rgb/EPIMAP-MA/actions/workflows/ci.yml)
 
-Simulateur SEIR structuré par âge pour le Maroc, aux échelles nationale et
-régionale. L'interface est une application React ; le calcul scientifique reste
+Simulateur SEIR structuré par âge pour le Maroc, avec calcul national,
+réseau multi-contextes, matrices de contacts et force d'infection.
+Le moteur régional est présent mais reste désactivé dans l'application. L'interface est une application React ; le calcul scientifique reste
 isolé derrière une API FastAPI, et n'est jamais importé par l'interface.
 
 ## Architecture
@@ -94,7 +95,7 @@ de développement n'est utile que pour travailler sur l'interface.
 | Adresse | Sert |
 | --- | --- |
 | `/` et toute route inconnue | l'interface React |
-| `/api/v1/…`, `/health`, `/docs` | l'API |
+| `/api/v1/…`, `/health`, `/live`, `/docs` | l'API |
 | `/assets/…` | les fichiers du build React |
 
 Les adresses réservées sont exclues explicitement du repli : sans cela,
@@ -246,8 +247,24 @@ reste de la pile. Sur huit cœurs, quatre est un bon compromis.
 docker compose logs -f worker    # ce que le worker exécute
 ```
 
-`/health` rapporte l'état de la file — une API qui accepte des simulations sans
-pouvoir les mettre en file mentirait à ses utilisateurs.
+`/health` répond **200** lorsque Redis, la base et au moins un worker de la file
+répondent ; **503** sinon. `/live` vérifie seulement que l'API répond et sert aux
+sondes sans services de calcul. Les dépôts sont refusés si aucun worker n'est disponible.
+
+Les limites par défaut sont 100 tâches actives globalement, 3 par compte et
+20 dépôts par heure et par compte. Les réservations sont atomiques dans Redis,
+partagées entre les API. Les variables `EPIMAP_MAX_ACTIVE_JOBS`,
+`EPIMAP_MAX_ACCOUNT_JOBS` et `EPIMAP_SUBMISSIONS_PER_HOUR` les configurent.
+Une tâche peut attendre 600 secondes en file (`EPIMAP_QUEUE_TTL_SECONDS`) ; son
+résultat RQ reste disponible 900 secondes (`EPIMAP_RESULT_TTL_SECONDS`). Le résultat
+persisté en base reste accessible par `/api/v1/simulations/{id}`.
+
+Les sorties sont plafonnées à 20 000 points au national et 5 000 pour le réseau
+et le régional. Une requête dépassant ce budget reçoit une erreur 422 avant dépôt.
+
+Docker et la CI installent les versions figées de `requirements.lock` et
+`requirements-dev.lock`, validées sur CPython 3.13 Linux. Les fichiers `.txt`
+conservent les plages de versions pour les autres environnements.
 
 Une tâche est tuée au bout de `EPIMAP_JOB_TIMEOUT_SECONDS` (cinq minutes par
 défaut) : sans ce plafond, un calcul parti en vrille immobiliserait un worker
@@ -267,7 +284,8 @@ Chaque exécution réussie est conservée côté serveur, rattachée au compte q
 l'a lancée.
 
 ```http
-GET    /api/v1/simulations?limit=20    → la liste, sans les payloads
+GET    /api/v1/simulations/page?limit=20&cursor=… → items et next_cursor
+GET    /api/v1/simulations?limit=20    → ancienne liste, sans les payloads
 GET    /api/v1/simulations/{id}        → une exécution complète
 DELETE /api/v1/simulations/{id}        → la retire définitivement
 ```
@@ -465,6 +483,10 @@ sont perdues au redémarrage — un symptôme visible plutôt qu'un trou silenci
 
 ## Échelle régionale
 
+**Disponibilité :** ce moteur expérimental reste désactivé dans le frontend.
+Les paragraphes suivants décrivent son fonctionnement scientifique, pas une
+option accessible aux utilisateurs de cette version.
+
 Le paquet scientifique est national. L'échelle régionale reprend **les mêmes
 équations** — Eq. (2.1), 16 classes d'âge, aucun compartiment ajouté — répliquées
 sur les 12 régions administratives et couplées par les déplacements de personnes :
@@ -599,3 +621,11 @@ image qui se construit mais ne sert rien passerait sans cela pour un succès.
 ## Référence scientifique
 
 Lamghari et al. (2024), *Mathematical Biosciences and Engineering*, 21(3), 4370–4396. DOI : `10.3934/mbe.2024193`.
+
+## Correctifs de l'audit du 5 octobre 2026
+
+Le [rapport de vérification](docs/correctifs-2026-10-05/RAPPORT.md) détaille
+les correctifs, les tests et les points restant à traiter. Les résultats possèdent
+une URL `/resultats/{id}`, l'historique est paginé et les nouveaux résultats
+incluent une empreinte du moteur et des données ainsi que la matrice utilisée.
+Les anciennes simulations ne reçoivent pas rétroactivement ces informations.

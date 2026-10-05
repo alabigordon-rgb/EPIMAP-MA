@@ -99,7 +99,7 @@ export function PanneauGraphique({
   const tableauDisponible = Boolean(lignes?.length && colonnes?.length)
 
   return (
-    <section className="rounded-xl border border-trait bg-surface p-5">
+    <section className="min-w-0 rounded-xl border border-trait bg-surface p-5">
       <header className="mb-4 flex items-start justify-between gap-4">
         <div>
           <h2 className="text-[16.5px] font-semibold tracking-tight">{titre}</h2>
@@ -220,6 +220,7 @@ export function CourbeSEIR({ courbes }: { courbes: Courbes }) {
             type="monotone"
             dataKey={LIBELLE_SERIE[cle]}
             stroke={SERIE[cle]}
+            strokeDasharray={cle === 'E' ? '6 3' : cle === 'R' ? '2 3' : undefined}
             strokeWidth={2}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -391,7 +392,11 @@ export function HeatmapContacts({ matrice }: { matrice: MatriceContacts }) {
 
   return (
     <div>
-      <div className="overflow-x-auto">
+      <div
+        className="max-w-full min-w-0 overflow-x-auto"
+        tabIndex={0}
+        aria-label="Matrice de contacts, défilement horizontal"
+      >
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="block h-auto w-full min-w-[460px]"

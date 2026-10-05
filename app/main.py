@@ -5,16 +5,19 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from redis import Redis
+from rq import Queue
+from sqlalchemy import text
+from starlette.middleware.gzip import GZipMiddleware
 
 from app.api.routes_calculs import router as calculs_router
 from app.api.routes_national import router as national_router
 from app.api.routes_regional import router as regional_router
 from app.auth.routes import router as auth_router
-from app.db import run_migrations
-from app.jobs.queue import get_redis
+from app.db import engine, run_migrations
+from app.jobs.queue import get_queue, get_redis, workers_available
 from app.jobs.routes import router as jobs_router
 from app.simulations.routes import router as simulations_router
 
@@ -55,6 +58,32 @@ app = FastAPI(
     description="API du simulateur EPIMAP·MA, isolée du moteur scientifique.",
     lifespan=lifespan,
 )
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+
+
+@app.middleware("http")
+async def response_headers(request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    if request.url.path.startswith("/assets/") and response.status_code == 200:
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif request.url.path.startswith("/api/v1/"):
+        response.headers["Cache-Control"] = "no-store"
+    elif "text/html" in response.headers.get("content-type", "") and request.url.path not in {
+        "/docs",
+        "/redoc",
+    }:
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; script-src 'self'; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            "font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; "
+            "object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+        )
+    return response
+
+
 app.include_router(national_router)
 app.include_router(regional_router)
 app.include_router(calculs_router)
@@ -64,7 +93,7 @@ app.include_router(jobs_router)
 
 
 @app.get("/health")
-def health(redis: Redis = Depends(get_redis)):
+def health(redis: Redis = Depends(get_redis), queue: Queue = Depends(get_queue)):
     """Santé du service, file comprise.
 
     Sans le test de Redis, l'API répondrait « ok » tout en étant incapable
@@ -74,10 +103,31 @@ def health(redis: Redis = Depends(get_redis)):
         file_joignable = bool(redis.ping())
     except Exception:
         file_joignable = False
-    return {
-        "status": "ok" if file_joignable else "degraded",
-        "queue": "ok" if file_joignable else "unreachable",
-    }
+    try:
+        workers = file_joignable and workers_available(queue)
+    except Exception:
+        workers = False
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+        database = True
+    except Exception:
+        database = False
+    ready = file_joignable and workers and database
+    return JSONResponse(
+        {
+            "status": "ok" if ready else "degraded",
+            "queue": "ok" if file_joignable else "unreachable",
+            "workers": "ok" if workers else "unavailable",
+            "database": "ok" if database else "unreachable",
+        },
+        status_code=200 if ready else 503,
+    )
+
+
+@app.get("/live")
+def live():
+    return {"status": "ok"}
 
 
 # ── Interface React, servie à la racine ──────────────────────────────────────
@@ -87,7 +137,7 @@ FRONTEND_DIST = BASE_DIR.parent / "frontend" / "dist"
 #: qui reçoit 200 text/html au lieu d'un 404 JSON croit que l'endpoint existe,
 #: et l'erreur ressort beaucoup plus loin.
 RESERVED_PREFIXES = ("api/",)
-RESERVED_PATHS = {"health", "docs", "redoc", "openapi.json"}
+RESERVED_PATHS = {"health", "live", "docs", "redoc", "openapi.json"}
 
 
 def _is_reserved(path: str) -> bool:

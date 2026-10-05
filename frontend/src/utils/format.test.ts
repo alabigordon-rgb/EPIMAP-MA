@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { compact, nombre, pourcent } from './format'
+import { compact, decimal, nombre, pourcent } from './format'
+
+describe('précision des indicateurs', () => {
+  it('préserve la lecture du seuil de R et des incidences faibles', () => {
+    expect(decimal(0.6)).toBe('0,6')
+    expect(decimal(1.04)).toBe('1,04')
+    expect(decimal(0.00001)).not.toBe('0')
+    expect(decimal(null)).toBe('—')
+  })
+})
 
 /**
  * Ces trois fonctions écrivent tous les chiffres que l'utilisateur lit. Une

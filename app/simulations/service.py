@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+from base64 import urlsafe_b64decode, urlsafe_b64encode
+from datetime import datetime
 from typing import Any
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy import and_, or_, select
+from sqlalchemy.orm import Session, load_only
 
 from app.auth.models import User
 from app.simulations.models import Simulation
@@ -57,16 +59,52 @@ def record(
     return simulation
 
 
-def list_for(session: Session, user: User, limit: int = DEFAULT_LIMIT) -> list[Simulation]:
+def list_for(
+    session: Session, user: User, limit: int = DEFAULT_LIMIT, cursor: str | None = None
+) -> list[Simulation]:
     """Most recent first."""
     limite = max(1, min(limit, MAX_LIMIT))
     requete = (
         select(Simulation)
+        .options(
+            load_only(
+                Simulation.id,
+                Simulation.created_at,
+                Simulation.scope,
+                Simulation.contact_set_label,
+                Simulation.context_label,
+                Simulation.horizon_days,
+                Simulation.solver,
+                Simulation.peak_infectious,
+                Simulation.peak_day,
+                Simulation.attack_rate_percent,
+            )
+        )
         .where(Simulation.user_id == user.id)
         .order_by(Simulation.created_at.desc(), Simulation.id.desc())
         .limit(limite)
     )
+    if cursor:
+        try:
+            date, identifiant = urlsafe_b64decode(cursor.encode()).decode().rsplit("|", 1)
+            before_date, before_id = datetime.fromisoformat(date), int(identifiant)
+            if not 1 <= before_id <= 2**63 - 1:
+                raise ValueError("Identifiant de curseur hors limites.")
+        except (ValueError, UnicodeError) as exc:
+            raise ValueError("Curseur d'historique invalide.") from exc
+        requete = requete.where(
+            or_(
+                Simulation.created_at < before_date,
+                and_(Simulation.created_at == before_date, Simulation.id < before_id),
+            )
+        )
     return list(session.scalars(requete))
+
+
+def encode_cursor(simulation: Simulation) -> str:
+    return urlsafe_b64encode(
+        f"{simulation.created_at.isoformat()}|{simulation.id}".encode()
+    ).decode()
 
 
 def get_for(session: Session, user: User, simulation_id: int) -> Simulation | None:

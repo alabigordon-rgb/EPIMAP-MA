@@ -79,7 +79,7 @@ function MenuCompte() {
     <div className="relative" onClick={(e) => e.stopPropagation()}>
       <button
         onClick={() => setOuvert((v) => !v)}
-        aria-haspopup="menu"
+        aria-controls="menu-compte"
         aria-expanded={ouvert}
         aria-label={`Compte de ${compte.nom}`}
         title={compte.nom}
@@ -92,7 +92,7 @@ function MenuCompte() {
 
       {ouvert && (
         <div
-          role="menu"
+          id="menu-compte"
           className="absolute right-0 z-40 mt-2 w-60 rounded-lg border border-trait bg-surface p-1 shadow-lg"
         >
           <div className="border-b border-trait px-3 py-2.5">
@@ -129,15 +129,15 @@ export default function AppShell({
   }, [titre])
 
   return (
-    <div className="fond-zellige min-h-screen text-encre">
+    <div className="min-h-screen bg-fond text-encre">
       {/* Filet et barre solidaires, pour que le filet ne file pas au défilement. */}
       <div className="sticky top-0 z-40">
         <div className="filet-maroc h-1 w-full" />
 
         <header className="border-b border-trait bg-surface/90 backdrop-blur-md">
-          <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6">
+          <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6">
             {/* Identité EPIMAP·MA + navigation principale. */}
-            <div className="flex min-w-0 items-center gap-6">
+            <div className="flex min-w-0 items-center gap-2 md:gap-6">
               <Link to="/" className="flex shrink-0 items-center gap-2.5">
                 <span className="flex h-8 w-8 items-center justify-center rounded-md bg-rouge text-[15px] font-bold text-white">
                   E
@@ -152,7 +152,7 @@ export default function AppShell({
             </div>
 
             {/* Action principale, puis le compte : le profil ferme la barre. */}
-            <div className="flex shrink-0 items-center gap-3">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
               {actions}
 
               {!masquerNouvelleSimulation && (

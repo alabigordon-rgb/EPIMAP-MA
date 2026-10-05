@@ -12,3 +12,11 @@ export function compact(v: number | null | undefined): string {
   if (x >= 1e3) return `${nf0.format((v ?? 0) / 1e3)} k`
   return nf0.format(v ?? 0)
 }
+
+const nfDecimal = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 })
+export const decimal = (v: number | null | undefined): string =>
+  v == null || !Number.isFinite(v)
+    ? '—'
+    : v !== 0 && Math.abs(v) < 0.001
+      ? v.toExponential(2).replace('.', ',')
+      : nfDecimal.format(v)

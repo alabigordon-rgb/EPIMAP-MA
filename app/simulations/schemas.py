@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 
 
 class SimulationSummary(BaseModel):
@@ -28,9 +28,19 @@ class SimulationSummary(BaseModel):
     peak_day: float | None = None
     attack_rate_percent: float | None = None
 
+    @field_validator("created_at")
+    @classmethod
+    def utc_timestamp(cls, value: datetime) -> datetime:
+        return value if value.tzinfo else value.replace(tzinfo=UTC)
+
 
 class SimulationDetail(SimulationSummary):
     """One run, as it was run and as it was shown."""
 
     request: dict[str, Any]
     result: dict[str, Any]
+
+
+class SimulationPage(BaseModel):
+    items: list[SimulationSummary]
+    next_cursor: str | None = None

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react'
 import { ApiError } from '../api/http'
@@ -18,6 +18,10 @@ export default function AuthPage() {
   const [email, setEmail] = useState('')
   const [motDePasse, setMotDePasse] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
+
+  useEffect(() => {
+    document.title = `${mode === 'connexion' ? 'Connexion' : 'Inscription'} — EPIMAP·MA`
+  }, [mode])
 
   if (compte) return <Navigate to="/tableau-de-bord" replace />
 

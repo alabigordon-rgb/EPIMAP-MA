@@ -4,6 +4,7 @@ import AppShell from '../components/shell/AppShell'
 import Etoile from '../components/Etoile'
 import { useAuth } from '../auth/useAuth'
 import { useSimulation } from '../state/useSimulation'
+import { FICHE_PAR_ID } from '../catalogue'
 import type { Portee } from '../api/types'
 import { compact } from '../utils/format'
 
@@ -44,7 +45,7 @@ function EtiquettePortee({ portee }: { portee: Portee }) {
       }`}
     >
       {regional && <MapPin size={10} />}
-      {regional ? '12 régions' : 'national'}
+      {regional ? '12 régions' : (FICHE_PAR_ID[portee]?.nom ?? portee)}
     </span>
   )
 }
@@ -55,7 +56,20 @@ export default function DashboardPage({
   onNouvelleSimulation: () => void
 }) {
   const { compte } = useAuth()
-  const { historique, statutHistorique, selectionner, supprimer, metadonnees } = useSimulation()
+  const {
+    historique,
+    statutHistorique,
+    supprimer,
+    metadonnees,
+    suiteHistorique,
+    chargementSuite,
+    chargerSuite,
+    reessayer,
+    erreurHistorique,
+    etat,
+    avancement,
+    erreur,
+  } = useSimulation()
 
   const chargement = statutHistorique === 'chargement'
   // L'écran de bienvenue ne s'affiche que sur un historique réellement vide :
@@ -72,6 +86,25 @@ export default function DashboardPage({
       onNouvelleSimulation={onNouvelleSimulation}
     >
       <div className="mx-auto max-w-[1600px] px-4 py-8 sm:px-6">
+        {etat === 'calcul' && (
+          <p role="status" className="mb-4 rounded-lg border border-trait bg-surface p-4">
+            {avancement?.status === 'en_cours' ? 'Calcul en cours…' : 'Calcul en attente…'} Le
+            résultat apparaîtra ici une fois enregistré.
+          </p>
+        )}
+        {erreur && (
+          <p role="alert" className="mb-4 text-rouge">
+            {erreur}{' '}
+            <button onClick={reessayer} className="underline">
+              Reprendre le suivi
+            </button>
+          </p>
+        )}
+        {erreurHistorique && statutHistorique !== 'echec' && (
+          <p role="alert" className="mb-4 text-rouge">
+            {erreurHistorique}
+          </p>
+        )}
         {/* ── Historique en route ── */}
         {chargement && (
           <div className="flex flex-col items-center gap-3 py-24 text-encre-3">
@@ -114,6 +147,7 @@ export default function DashboardPage({
           <section>
             <h2 className="text-[24px] font-semibold tracking-tight">Vos simulations</h2>
             <p className="mt-1 text-[14.5px] text-encre-2">
+              {suiteHistorique ? 'Au moins ' : ''}
               {historique.length} exécution{historique.length > 1 ? 's' : ''} enregistrée
               {historique.length > 1 ? 's' : ''}. Ouvrez celle que vous voulez revoir.
             </p>
@@ -122,19 +156,21 @@ export default function DashboardPage({
               {historique.map((e) => (
                 <li key={e.id} className="flex items-center transition-colors hover:bg-fond">
                   <Link
-                    to="/resultats"
-                    onClick={() => selectionner(e.id)}
-                    className="flex min-w-0 flex-1 items-center justify-between gap-4 py-3 pl-4"
+                    to={`/resultats/${e.id}`}
+                    className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2 py-3 pl-4 sm:gap-4"
                   >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2">
                         <span className="truncate text-[15px] font-medium">
                           {e.contactSetLabel} · {e.contexteLabel}
                         </span>
                         <EtiquettePortee portee={e.portee} />
                       </div>
                       <div className="font-mono text-[12px] text-encre-3">
-                        {horodatage.format(e.date)} · {e.horizonJours} jours
+                        {horodatage.format(e.date)}
+                        {e.horizonJours != null
+                          ? ` · ${e.horizonJours} jours`
+                          : ' · Calcul instantané'}
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-4">
@@ -158,6 +194,15 @@ export default function DashboardPage({
                 </li>
               ))}
             </ul>
+            {suiteHistorique && (
+              <button
+                onClick={chargerSuite}
+                disabled={chargementSuite}
+                className="btn-secondaire mt-4 rounded-lg px-4 py-2"
+              >
+                {chargementSuite ? 'Chargement…' : 'Afficher les simulations précédentes'}
+              </button>
+            )}
           </section>
         )}
 
@@ -165,10 +210,12 @@ export default function DashboardPage({
         {statutHistorique === 'echec' && (
           <div className="flex flex-col items-center gap-4 py-16 text-center">
             <p className="max-w-md text-[14.5px] text-encre-2">
-              Vos simulations enregistrées n'ont pas pu être chargées. Elles ne sont pas perdues —
-              réessayez depuis la bannière ci-dessus une fois le service rétabli.
+              Vos simulations enregistrées n'ont pas pu être chargées. Réessayez une fois le service
+              rétabli.
             </p>
-            <BoutonSimuler onClick={onNouvelleSimulation} libelle="Lancer une simulation" />
+            <button onClick={reessayer} className="btn-secondaire rounded-lg px-4 py-2">
+              Réessayer
+            </button>
           </div>
         )}
       </div>

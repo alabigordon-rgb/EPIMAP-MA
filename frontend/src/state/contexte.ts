@@ -46,8 +46,8 @@ export interface ResumeExecution {
   portee: Portee
   contactSetLabel: string
   contexteLabel: string
-  horizonJours: number
-  picInfectieux: number
+  horizonJours: number | null
+  picInfectieux: number | null
 }
 
 /** Une exécution complète, telle qu'elle a été lancée et telle qu'elle a été vue. */
@@ -78,6 +78,11 @@ export interface ContexteSimulation {
   courante: Execution | null
   historique: ResumeExecution[]
   statutHistorique: StatutHistorique
+  detail: { id: number; statut: StatutHistorique; erreur?: string } | null
+  suiteHistorique: string | null
+  chargementSuite: boolean
+  erreurHistorique: string | null
+  chargerSuite: () => Promise<void>
   lancer: (requete: RequeteSimulation) => Promise<SimulationResult | ResultatSansTrajectoire | null>
   /** Relance le chargement des référentiels après une panne de l'API. */
   reessayer: () => void
