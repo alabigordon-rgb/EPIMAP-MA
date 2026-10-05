@@ -10,8 +10,13 @@ import os
 import tempfile
 from pathlib import Path
 
-_DB = Path(tempfile.gettempdir()) / "epimap-tests.db"
-_DB.unlink(missing_ok=True)
+# pytest et les imports tests.conftest peuvent charger ce fichier sous deux noms.
+# Réutiliser le même chemin sans supprimer une base dont le pool est déjà ouvert.
+if "EPIMAP_TEST_DATABASE_PATH" not in os.environ:
+    os.environ["EPIMAP_TEST_DATABASE_PATH"] = str(
+        Path(tempfile.mkdtemp(prefix="epimap-tests-")) / "tests.db"
+    )
+_DB = Path(os.environ["EPIMAP_TEST_DATABASE_PATH"])
 
 os.environ["EPIMAP_DB_URL"] = f"sqlite:///{_DB}"
 # 32 bytes minimum, as HMAC-SHA256 expects -- a short key makes PyJWT warn.
@@ -85,6 +90,9 @@ def plafonds_remis_a_zero():
     qui le sollicitent délibérément.
     """
     reinitialiser_les_plafonds()
+    redis = app.dependency_overrides[get_queue]().connection
+    for key in list(redis.scan_iter("epimap:admission:*")):
+        redis.delete(key)
     yield
 
 

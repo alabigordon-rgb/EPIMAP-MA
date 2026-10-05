@@ -1,3 +1,4 @@
+import geoBrut from '../data/regions.json'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ExternalLink, Play } from 'lucide-react'
 import PuzzleMapMorocco, { type GeoRegions } from '../components/PuzzleMapMorocco'
@@ -43,7 +44,9 @@ function Etape({
   )
 }
 
-export default function LandingPage({ geo }: { geo: GeoRegions }) {
+const geo = geoBrut as unknown as GeoRegions
+
+export default function LandingPage() {
   const { metadonnees } = useSimulation()
 
   const population = metadonnees ? compact(metadonnees.population_total) : '36,9 M'
@@ -142,7 +145,7 @@ export default function LandingPage({ geo }: { geo: GeoRegions }) {
                 <Chiffre valeur={population} label="habitants modélisés" />
                 <Chiffre valeur={nbClasses} label="classes d'âge" />
                 <Chiffre valeur={nbJeux} label="jeux de matrices" />
-                <Chiffre valeur={String(REGIONS.length)} label="régions couvertes" />
+                <Chiffre valeur={String(REGIONS.length)} label="régions représentées" />
               </dl>
             </div>
 

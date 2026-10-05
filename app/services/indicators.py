@@ -23,10 +23,10 @@ def incidence_last_days(t: np.ndarray, E: np.ndarray, gammaE: float, days: float
     Incidence is the flow out of E, ``gammaE * E``, integrated over the window.
     """
     lower = max(float(t[0]), float(t[-1]) - days)
-    mask = t >= lower - 1e-12
-    if int(mask.sum()) < 2:
-        return 0.0
-    return float(trapezoid(gammaE * E[mask], t[mask]))
+    mask = t > lower
+    times = np.concatenate(([lower], t[mask]))
+    exposed = np.concatenate(([np.interp(lower, t, E)], E[mask]))
+    return float(trapezoid(gammaE * exposed, times))
 
 
 def build_kpis(

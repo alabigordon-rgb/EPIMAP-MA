@@ -1,15 +1,37 @@
 from __future__ import annotations
 
-from typing import Literal
+from typing import ClassVar, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 InitialState = float | list[float]
 ContactSet = Literal["normal", "id_045m", "pd_122m", "sd_200m", "polymod"]
 Solver = Literal["BDF", "RK45", "Radau", "LSODA"]
 
 
-class NationalSimulationRequest(BaseModel):
+class ValidatedRequest(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+    max_output_points: ClassVar[int] = 20_000
+
+    @model_validator(mode="after")
+    def validate_budget_and_contacts(self):
+        if (
+            hasattr(self, "t_end")
+            and self.t_end / self.output_step_days + 2 > self.max_output_points
+        ):
+            raise ValueError(
+                f"Le calcul est limité à {self.max_output_points} points de sortie. "
+                "Augmentez le pas de sortie ou réduisez l'horizon."
+            )
+        if hasattr(self, "contact_set"):
+            contexts = {"all", "home", "school", "work"}
+            contexts |= {"other"} if self.contact_set == "polymod" else {"public", "shop"}
+            if self.context not in contexts:
+                raise ValueError(f"Context '{self.context}' is unavailable for {self.contact_set}.")
+        return self
+
+
+class NationalSimulationRequest(ValidatedRequest):
     """Inputs accepted by the national simulation endpoint.
 
     A scalar initial value means "the same value in each of the 16 age classes".
@@ -24,8 +46,8 @@ class NationalSimulationRequest(BaseModel):
     t_end: float = Field(180.0, gt=0, le=3650)
     output_step_days: float = Field(1.0, gt=0, le=30)
     beta: float = Field(0.0962, ge=0, le=1)
-    gammaE: float = Field(1.0 / 14.0, gt=0)
-    gammaI: float = Field(6.19e-4, ge=0)
+    gammaE: float = Field(1.0 / 14.0, gt=0, le=10)
+    gammaI: float = Field(6.19e-4, ge=0, le=10)
     initial_exposed_per_age: InitialState = 0.0
     initial_infectious_per_age: InitialState = 1.0
     initial_recovered_per_age: InitialState = 0.0
@@ -59,7 +81,7 @@ class NationalSimulationRequest(BaseModel):
         return value
 
 
-class RegionOverride(BaseModel):
+class RegionOverride(ValidatedRequest):
     """What a user may correct for one region before launching.
 
     The scientific package carries no regional transmission estimate, and the
@@ -83,6 +105,8 @@ class RegionalSimulationRequest(NationalSimulationRequest):
     keeps one definition. What is added describes only the coupling between
     regions and where the epidemic starts.
     """
+
+    max_output_points: ClassVar[int] = 5_000
 
     #: Daily share of the national population changing region. 0 runs the 12
     #: regions side by side without any contact between them.
@@ -117,7 +141,7 @@ class RegionalSimulationRequest(NationalSimulationRequest):
 # que deux d'entre elles n'ont pas.
 
 
-class ContactMatrixRequest(BaseModel):
+class ContactMatrixRequest(ValidatedRequest):
     """Quelle matrice de contacts regarder.
 
     Deux familles seulement, comme demandé : les contacts normaux, et ceux
@@ -159,7 +183,7 @@ class ForceOfInfectionRequest(ContactMatrixRequest):
         return value
 
 
-class NetworkSimulationRequest(BaseModel):
+class NetworkSimulationRequest(ValidatedRequest):
     """Le mode réseau du paquet : cinq contextes sociaux, huit scénarios.
 
     Le solveur n'est pas un choix de l'utilisateur. Mesuré : les trois solveurs
@@ -168,11 +192,13 @@ class NetworkSimulationRequest(BaseModel):
     reviendrait à proposer une option qui bloque.
     """
 
+    max_output_points: ClassVar[int] = 5_000
+
     t_end: float = Field(180.0, gt=0, le=3650)
     output_step_days: float = Field(1.0, gt=0, le=30)
     beta: float = Field(0.0962, ge=0, le=1)
-    gammaE: float = Field(1.0 / 14.0, gt=0)
-    gammaI: float = Field(6.19e-4, ge=0)
+    gammaE: float = Field(1.0 / 14.0, gt=0, le=10)
+    gammaI: float = Field(6.19e-4, ge=0, le=10)
     #: Jeu de contacts appliqué aux scénarios de distanciation.
     distancing_contact_set: Literal["id_045m", "pd_122m", "sd_200m"] = "sd_200m"
     #: Part de chaque classe d'âge qui change de contexte par jour.

@@ -113,6 +113,8 @@ export interface RisqueParAge {
 }
 
 export interface SimulationResult {
+  contact_matrix?: MatriceContacts
+  provenance?: { engine_sha256: string; data_sha256: string }
   scenario: {
     contact_set: ContactSet
     contact_set_label: string

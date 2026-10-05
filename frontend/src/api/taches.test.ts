@@ -47,6 +47,13 @@ async function laisserTourner(tours: number) {
 }
 
 describe('attendreLaTache', () => {
+  it('cesse le suivi après le délai maximal', async () => {
+    reponses = Array.from({ length: 10 }, () => etat('en_attente'))
+    const promise = attendreLaTache('j1', () => {}, undefined, 1600)
+    const assertion = expect(promise).rejects.toThrow('délai de suivi')
+    await laisserTourner(3)
+    await assertion
+  })
   it('rend la main quand la tâche aboutit', async () => {
     reponses = [etat('en_attente'), etat('en_cours'), etat('terminee', { simulation_id: 7 })]
 

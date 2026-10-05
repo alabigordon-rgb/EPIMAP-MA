@@ -32,6 +32,7 @@ const enTetesJson = { 'Content-Type': 'application/json' }
 export function deposerSimulation(
   portee: Portee,
   payload: CorpsDeCalcul,
+  signal?: AbortSignal,
 ): Promise<EtatTacheReponse> {
   // Toutes les options ne s'appellent pas « simulate » : deux d'entre elles
   // n'en sont pas. Le chemin vient du catalogue plutôt que d'une concaténation.
@@ -40,11 +41,12 @@ export function deposerSimulation(
     headers: enTetesJson,
     body: JSON.stringify(payload),
     authentifie: true,
+    signal,
   })
 }
 
-export function suivreTache(jobId: string): Promise<EtatTacheReponse> {
-  return requete<EtatTacheReponse>(`/api/v1/jobs/${jobId}`, { authentifie: true })
+export function suivreTache(jobId: string, signal?: AbortSignal): Promise<EtatTacheReponse> {
+  return requete<EtatTacheReponse>(`/api/v1/jobs/${jobId}`, { authentifie: true, signal })
 }
 
 /** Intervalle entre deux interrogations, en millisecondes. */
@@ -63,15 +65,31 @@ export async function attendreLaTache(
   jobId: string,
   onEtat: (etat: EtatTacheReponse) => void,
   signal?: AbortSignal,
+  maxWaitMs = 16 * 60 * 1000,
 ): Promise<EtatTacheReponse> {
+  const started = Date.now()
   for (;;) {
-    const etat = await suivreTache(jobId)
+    signal?.throwIfAborted()
+    if (Date.now() - started >= maxWaitMs) {
+      throw new Error(
+        'Le délai de suivi est dépassé. Consultez votre historique pour retrouver le résultat.',
+      )
+    }
+    const etat = await suivreTache(jobId, signal)
     onEtat(etat)
 
     if (etat.status === 'terminee' || etat.status === 'echouee') return etat
     if (signal?.aborted) return etat
 
-    await new Promise<void>((resoudre) => setTimeout(resoudre, CADENCE_MS))
+    await new Promise<void>((resolve) => {
+      const done = () => {
+        clearTimeout(timer)
+        signal?.removeEventListener('abort', done)
+        resolve()
+      }
+      const timer = setTimeout(done, CADENCE_MS)
+      signal?.addEventListener('abort', done, { once: true })
+    })
     if (signal?.aborted) return etat
   }
 }

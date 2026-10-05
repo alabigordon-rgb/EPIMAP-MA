@@ -26,10 +26,10 @@ function Bloc({
   children: React.ReactNode
 }) {
   return (
-    <section className="mt-6 rounded-xl border border-trait bg-surface p-4">
+    <section className="mt-6 min-w-0 rounded-xl border border-trait bg-surface p-4">
       <h2 className="text-[15.5px] font-semibold">{titre}</h2>
       {sous && <p className="mt-0.5 text-[13px] leading-snug text-encre-2">{sous}</p>}
-      <div className="mt-3">{children}</div>
+      <div className="mt-3 min-w-0">{children}</div>
     </section>
   )
 }
@@ -78,7 +78,7 @@ function SortiesDeMatrice({ o }: { o: SortiesMatrice }) {
         titre="Matrice 16 × 16"
         sous="Nombre moyen de contacts quotidiens entre une personne de la classe en ligne et les personnes de la classe en colonne."
       >
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0} aria-label="Tableau défilant horizontalement">
           <table className="border-collapse text-[11px]">
             <thead>
               <tr>
@@ -105,7 +105,7 @@ function SortiesDeMatrice({ o }: { o: SortiesMatrice }) {
                       className="px-1 py-1 text-center text-encre"
                       style={{ backgroundColor: teinte(v, max) }}
                     >
-                      {v >= 0.05 ? v.toFixed(1) : ''}
+                      {v >= 0.05 ? v.toFixed(1).replace('.', ',') : ''}
                     </td>
                   ))}
                 </tr>
@@ -226,7 +226,18 @@ function SortiesDeReseau({ o }: { o: SortiesReseau }) {
         <Chiffre
           label="Contextes"
           valeur={String(o.context_labels.length)}
-          sous={o.context_labels.join(', ')}
+          sous={o.context_labels
+            .map(
+              (label) =>
+                ({
+                  'Residential areas / households': 'Domiciles',
+                  Schools: 'Écoles',
+                  Workplaces: 'Lieux de travail',
+                  'Public spaces': 'Espaces publics',
+                  'Shopping centres': 'Commerces',
+                })[label] ?? label,
+            )
+            .join(', ')}
         />
         {reference && (
           <Chiffre
@@ -241,7 +252,7 @@ function SortiesDeReseau({ o }: { o: SortiesReseau }) {
         titre="Effet de chaque intervention"
         sous="Chaque scénario est rapporté aux contacts normaux, qui servent de référence."
       >
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0} aria-label="Tableau défilant horizontalement">
           <table className="w-full border-collapse text-[14px]">
             <thead className="bg-fond-creux">
               <tr className="font-mono text-[11.5px] tracking-wide text-encre-2 uppercase">

@@ -51,6 +51,12 @@ services:
       EPIMAP_REDIS_URL: redis://file:6379/0
       EPIMAP_SECRET_KEY: ${EPIMAP_SECRET_KEY:?Générez-la - voir .env.example}
       EPIMAP_TOKEN_HOURS: ${EPIMAP_TOKEN_HOURS:-12}
+      EPIMAP_JOB_TIMEOUT_SECONDS: ${EPIMAP_JOB_TIMEOUT_SECONDS:-300}
+      EPIMAP_QUEUE_TTL_SECONDS: ${EPIMAP_QUEUE_TTL_SECONDS:-600}
+      EPIMAP_RESULT_TTL_SECONDS: ${EPIMAP_RESULT_TTL_SECONDS:-900}
+      EPIMAP_MAX_ACTIVE_JOBS: ${EPIMAP_MAX_ACTIVE_JOBS:-100}
+      EPIMAP_MAX_ACCOUNT_JOBS: ${EPIMAP_MAX_ACCOUNT_JOBS:-3}
+      EPIMAP_SUBMISSIONS_PER_HOUR: ${EPIMAP_SUBMISSIONS_PER_HOUR:-20}
     ports:
       - '${EPIMAP_PORT:-8000}:8000'
     depends_on:
@@ -98,7 +104,7 @@ services:
           'CMD',
           'python',
           '-c',
-          'import sys; from redis import Redis; from rq import Worker; sys.exit(0 if Worker.count(connection=Redis.from_url("redis://file:6379/0")) else 1)',
+          'import sys; from app.jobs.queue import file, workers_available; sys.exit(0 if workers_available(file()) else 1)',
         ]
       interval: 30s
       timeout: 5s

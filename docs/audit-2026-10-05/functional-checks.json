@@ -1,0 +1,38 @@
+[
+  {
+    "name": "contacts",
+    "ready": true,
+    "text": "E\nEPIMAP·MA\nTableau de bord\nAnalyses\nNouvelle simulation\nAU\nMatrice de contacts\n\nNormal (SFM) · Tous les contextes\n\nCONTACTS AU TOTAL\n855\nsomme de la matrice\nMOYENNE PAR CLASSE\n53,5\ncontacts quotidiens\nCLASSE LA PLUS EXPOSÉE\n15-19\nans\nMatrice 16 × 16\n\nNombre moyen de contacts quotidiens entre une personne de la classe en ligne et les personnes de la classe en colonne.\n\nans\t0-4\t5-9\t10-14\t15-19\t20-24\t25-29\t30-34\t35-39\t40-44\t45-49\t50-54\t55-59\t60-64\t65-69\t70-74\t75-79\n0-4\t0.1\t0.2\t0.1\t0.1\t\t0.2\t\t\t\t\t\t\t\t\t\t\n5-9\t\t3.2\t2.2\t0.9\t0.3\t0.4\t1.4\t0.4\t0.1\t0.2\t0.2\t0.6\t0.1\t\t\t\n10-14\t0.1\t2.0\t13.9\t9.2\t1.9\t2.0\t2.2\t4.6\t1.",
+    "overflow": false
+  },
+  {
+    "name": "lambda",
+    "ready": true,
+    "text": "E\nEPIMAP·MA\nTableau de bord\nAnalyses\nNouvelle simulation\nAU\nForce d’infection\n\nNormal (SFM) · Tous les contextes\n\n1 note méthodologique sur ce scénario\nAfficher\nΛ MAXIMAL\n0,08303\nΛ MOYEN\n0,05144\nCLASSE LA PLUS EXPOSÉE\n15-19\nans\nForce d'infection par classe d'âge\n\nComparée au jeu « Distance 2,00 m (SFM) », à prévalence identique.\n\nCLASSE\tΛ\tΛ COMPARÉ\tÉCART\n0-4\t\n0,00074\n\t0,00000\t100,0 %\n5-9\t\n0,00974\n\t0,00018\t98,1 %\n10-14\t\n0,04035\n\t0,00086\t97,9 %\n15-19\t\n0,08303\n\t0,00432\t94,8 %\n20-24\t\n0,06575\n\t0,00319\t95,1 %\n25-29\t\n0,06636\n\t0,00455\t93,1 %\n30-34\t\n0,07743\n\t0,00493\t93,6 %\n35-39\t\n0,07543\n\t0,00586\t92,2 ",
+    "overflow": false
+  },
+  {
+    "name": "network",
+    "ready": true,
+    "text": "E\nEPIMAP·MA\nTableau de bord\nAnalyses\nNouvelle simulation\nAU\nSEIR multi-contextes\n\nNormal (SFM) · Cinq contextes sociaux\n\n2 notes méthodologiques sur ce scénario\nAfficher\nSCÉNARIOS COMPARÉS\n8\nCONTEXTES\n5\nResidential areas / households, Schools, Workplaces, Public spaces, Shopping centres\nPIC DE RÉFÉRENCE\n32,1 M\njour 107\nEffet de chaque intervention\n\nChaque scénario est rapporté aux contacts normaux, qui servent de référence.\n\nSCÉNARIO\tPIC INFECTIEUX\tJOUR DU PIC\tRÉDUCTION DU PIC\tRÉDUCTION INCIDENCE\nContacts normauxréférence\t32,1 M\t107\t—\t—\nDistanciation\t1,2 M\t180\t96,3 %\t96,7 %\nRestriction des dép",
+    "overflow": false
+  },
+  {
+    "name": "historique-panne-partielle",
+    "text": "E\nEPIMAP·MA\nTableau de bord\nAnalyses\nNouvelle simulation\nAU\n\nVos simulations enregistrées n'ont pas pu être chargées. Elles ne sont pas perdues — réessayez depuis la bannière ci-dessus une fois le service rétabli.\n\nLancer une simulation",
+    "retryButton": false
+  },
+  {
+    "name": "contraste-encre3",
+    "ratio": 3.6878123932302604
+  },
+  {
+    "name": "selection-avant-reponse",
+    "heading": "Force d’infection",
+    "text": "E\nEPIMAP·MA\nTableau de bord\nAnalyses\nNouvelle simulation\nAU\nForce d’infection\n\nNormal (SFM) · Tous les contextes\n\n1 note méthodologique sur ce scénario\nAfficher\nΛ MAXIMAL\n0,08303\nΛ MOYEN\n0,05144\nCLASSE LA PLUS EXPOSÉE\n15-19\nans\nForce d'infection par classe d'âge\n\nComparée au jeu « Distance 2,00 m (SFM) », à prévalence identique.\n\nCLASSE\tΛ\tΛ COMPARÉ\tÉCART\n0-4\t\n0,00074\n\t0,00000\t100,0 %\n5-9\t\n0,00974\n"
+  },
+  {
+    "name": "selection-apres-reponse",
+    "text": "E\nEPIMAP·MA\nTableau de bord\nAnalyses\nExporter\nNouvelle simulation\nAU\nRésultats — SEIR structuré par âge\n\nNormal (SFM) · Tous les contextes · 180 jours · solveur BDF · β = 0.0962\n\n2 alertes sur ce scénario\nAfficher\nR EFFECTIF DÉRIVÉ\ndérivé\n0\n\nValeur au terme de l'horizon · diagnostic de plateforme.\n\nINCIDENCE 7 JOURS\nsimulé\n3\n/100 000\n\nNouveaux passages E → I sur les 7 derniers jours simulés.\n\nPIC "
+  }
+]

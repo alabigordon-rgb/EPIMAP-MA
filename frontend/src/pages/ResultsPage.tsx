@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import { Download, Loader2 } from 'lucide-react'
 import { useSimulation } from '../state/useSimulation'
 import { chargerMatriceContacts } from '../api/client'
 import type { MatriceContacts } from '../api/types'
-import { compact, nombre, pourcent } from '../utils/format'
+import { compact, decimal, nombre, pourcent } from '../utils/format'
 import { normaliserRemarques } from '../utils/remarques'
 import AppShell from '../components/shell/AppShell'
 import StatTile from '../components/results/StatTile'
@@ -77,16 +77,25 @@ export default function ResultsPage({
 }: {
   onNouvelleSimulation: () => void
 }) {
-  const { courante, statutHistorique } = useSimulation()
+  const { id: rawId } = useParams()
+  const id = rawId ? Number(rawId) : null
+  const { courante, historique, statutHistorique, detail, selectionner } = useSimulation()
+  useEffect(() => {
+    if (id && Number.isSafeInteger(id) && id > 0) selectionner(id)
+  }, [id, selectionner])
   const [matrice, setMatrice] = useState<MatriceContacts | null>(null)
 
   const contactSet = courante?.resultat.scenario.contact_set
   const contexte = courante?.resultat.scenario.context
+  const snapshot =
+    courante?.resultat && 'contact_matrix' in courante.resultat
+      ? courante.resultat.contact_matrix
+      : undefined
 
   // La heatmap montre la matrice réellement utilisée par la simulation ; elle
   // n'est pas explorable indépendamment, pour ne jamais contredire les courbes.
   useEffect(() => {
-    if (!contactSet || !contexte) return
+    if (!contactSet || !contexte || snapshot) return
 
     let annule = false
 
@@ -101,12 +110,13 @@ export default function ResultsPage({
     return () => {
       annule = true
     }
-  }, [contactSet, contexte])
+  }, [contactSet, contexte, snapshot])
 
   // La matrice chargée peut dater du scénario précédent : on la confronte au
   // scénario courant pendant le rendu, plutôt que de la vider dans l'effet.
   const matriceCourante =
-    matrice && matrice.contact_set === contactSet && matrice.context === contexte ? matrice : null
+    snapshot ??
+    (matrice && matrice.contact_set === contactSet && matrice.context === contexte ? matrice : null)
 
   const resultat = courante?.resultat
   // Rétréci une fois pour toutes : les hooks doivent s'exécuter avant tout
@@ -166,14 +176,40 @@ export default function ResultsPage({
     }))
   }, [matriceCourante])
 
+  if (id !== null && (!Number.isSafeInteger(id) || id <= 0))
+    return <Navigate to="/tableau-de-bord" replace />
+  if (id === null && statutHistorique !== 'chargement') {
+    const target = courante?.id ?? historique[0]?.id
+    return <Navigate to={target ? `/resultats/${target}` : '/tableau-de-bord'} replace />
+  }
+  if (id && detail?.id === id && detail.statut === 'echec') {
+    return (
+      <AppShell titre="Résultats" onNouvelleSimulation={onNouvelleSimulation}>
+        <div className="mx-auto max-w-lg px-4 py-12">
+          <p role="alert">{detail.erreur}</p>
+          <button
+            className="btn-secondaire mt-4 rounded-lg px-4 py-2"
+            onClick={() => selectionner(id)}
+          >
+            Réessayer
+          </button>
+          <Link className="ml-4 text-accent underline" to="/tableau-de-bord">
+            Retour à l'historique
+          </Link>
+        </div>
+      </AppShell>
+    )
+  }
   // Un rechargement direct de /resultats arrive avant que l'historique du
   // compte ait répondu : attendre plutôt que rediriger, sinon la page rebondit
   // vers le tableau de bord à chaque F5.
-  if (statutHistorique === 'chargement') {
+  if (id === null || detail?.id !== id || detail.statut === 'chargement' || courante?.id !== id) {
     return (
-      <div className="fond-zellige flex min-h-screen items-center justify-center text-encre-3">
-        <Loader2 size={22} className="animate-spin" />
-      </div>
+      <AppShell titre="Résultats" onNouvelleSimulation={onNouvelleSimulation}>
+        <div role="status" className="flex items-center justify-center gap-3 py-16 text-encre-2">
+          <Loader2 size={22} className="animate-spin" /> Chargement du résultat…
+        </div>
+      </AppShell>
     )
   }
 
@@ -182,11 +218,37 @@ export default function ResultsPage({
     return <Navigate to="/tableau-de-bord" replace />
   }
 
+  const exporterResultat = () => {
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(resultat, null, 2)], { type: 'application/json' }),
+    )
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `epimap-${id}.json`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+  const exportAction = (
+    <button
+      onClick={exporterResultat}
+      aria-label="Exporter le résultat JSON"
+      title="Exporter"
+      className="btn-secondaire inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm"
+    >
+      <Download size={15} />
+      <span className="hidden sm:inline">Exporter</span>
+    </button>
+  )
+
   // Les options sans trajectoire ont leur propre page : chercher un pic ou des
   // courbes là où il n'y a pas d'axe temporel n'aurait pas de sens.
   if (sansCourbes) {
     return (
-      <AppShell titre="Résultats" onNouvelleSimulation={onNouvelleSimulation}>
+      <AppShell
+        titre="Résultats"
+        onNouvelleSimulation={onNouvelleSimulation}
+        actions={exportAction}
+      >
         <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8">
           <div className="mb-4">
             <h2 className="text-[24px] font-semibold tracking-tight">
@@ -216,22 +278,6 @@ export default function ResultsPage({
 
   const remarques = normaliserRemarques(warnings)
 
-  const exporter = () => {
-    const blob = new Blob([JSON.stringify(resultat, null, 2)], {
-      type: 'application/json',
-    })
-
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-
-    a.href = url
-    a.download = `epimap-${scenario.scope}-${scenario.contact_set}-${scenario.context}.json`
-
-    a.click()
-
-    URL.revokeObjectURL(url)
-  }
-
   const foyer = regional?.seed_region
     ? regional.regions.find((r) => r.id === regional.seed_region)?.nom
     : null
@@ -252,19 +298,7 @@ export default function ResultsPage({
   ].join(' · ')
 
   return (
-    <AppShell
-      titre="Résultats"
-      onNouvelleSimulation={onNouvelleSimulation}
-      actions={
-        <button
-          onClick={exporter}
-          className="btn-secondaire inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[14.5px]"
-        >
-          <Download size={13} />
-          Exporter
-        </button>
-      }
-    >
+    <AppShell titre="Résultats" onNouvelleSimulation={onNouvelleSimulation} actions={exportAction}>
       <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8">
         <div className="mb-6">
           <h2 className="text-[24px] font-semibold tracking-tight">
@@ -285,7 +319,7 @@ export default function ResultsPage({
             nature="dérivé"
             accent={SERIE.S}
             valeur={
-              kpis.r_effective_final_derived != null ? nombre(kpis.r_effective_final_derived) : '—'
+              kpis.r_effective_final_derived != null ? decimal(kpis.r_effective_final_derived) : '—'
             }
             serie={curves.R_effective_derived}
             sous="Valeur au terme de l'horizon · diagnostic de plateforme."
@@ -295,7 +329,7 @@ export default function ResultsPage({
             label="Incidence 7 jours"
             nature="simulé"
             accent={SERIE.E}
-            valeur={nombre(kpis.incidence_7d_per_100k)}
+            valeur={decimal(kpis.incidence_7d_per_100k)}
             unite="/100 000"
             serie={incidence}
             sous="Nouveaux passages E → I sur les 7 derniers jours simulés."
@@ -311,7 +345,7 @@ export default function ResultsPage({
           />
 
           <StatTile
-            label="Risque 65+"
+            label="Taux d’attaque 65–79 ans"
             nature="dérivé"
             accent={SERIE.I}
             valeur={pourcent(kpis.attack_rate_65plus_percent / 100, 1)}
@@ -419,7 +453,9 @@ export default function ResultsPage({
           <PanneauGraphique
             titre="Matrice de contacts par âge"
             sous={
-              matrice ? `${matrice.contact_set_label} · ${matrice.context_label}` : 'Chargement…'
+              matriceCourante
+                ? `${matriceCourante.contact_set_label} · ${matriceCourante.context_label}${snapshot ? '' : ' · Référentiel actuel'}`
+                : 'Chargement…'
             }
             lignes={lignesContacts}
             colonnes={[
@@ -521,13 +557,13 @@ export default function ResultsPage({
                 [
                   'R effectif initial dérivé',
                   kpis.r_effective_initial_derived != null
-                    ? nombre(kpis.r_effective_initial_derived)
+                    ? decimal(kpis.r_effective_initial_derived)
                     : '—',
                 ],
                 [
                   'R effectif max dérivé',
                   kpis.r_effective_peak_derived != null
-                    ? nombre(kpis.r_effective_peak_derived)
+                    ? decimal(kpis.r_effective_peak_derived)
                     : '—',
                 ],
                 ['Solveur', scenario.solver],

@@ -8,7 +8,7 @@ def test_health(client: TestClient):
     assert response.status_code == 200
     # La santé inclut la file : une API qui accepte des simulations sans
     # pouvoir les mettre en file ment à ses utilisateurs.
-    assert response.json() == {"status": "ok", "queue": "ok"}
+    assert response.json() == {"status": "ok", "queue": "ok", "workers": "ok", "database": "ok"}
 
 
 def test_metadata_contract(client: TestClient):

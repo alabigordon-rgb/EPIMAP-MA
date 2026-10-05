@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import lru_cache
+from hashlib import sha256
+from pathlib import Path
 from typing import Any
 
 from app.auth.models import User
@@ -13,7 +16,7 @@ from app.schemas import (
     RegionalSimulationRequest,
 )
 from app.services.contacts_adapter import run_contact_matrix, run_force_of_infection
-from app.services.model_adapter import run_national_simulation
+from app.services.model_adapter import contact_matrix_payload, run_national_simulation
 from app.services.network_adapter import run_network_simulation
 from app.services.regional_adapter import run_regional_simulation
 from app.simulations import service as historique
@@ -35,6 +38,23 @@ CALCULS: dict[str, tuple[type, Callable[[Any], Resultat]]] = {
 }
 
 
+@lru_cache(maxsize=1)
+def provenance() -> dict[str, str]:
+    root = Path(__file__).resolve().parents[2]
+    engine = sha256()
+    data = sha256()
+    for path in sorted((root / "model").rglob("*.py")) + sorted(
+        (root / "app" / "services").glob("*.py")
+    ):
+        engine.update(str(path.relative_to(root)).encode())
+        engine.update(path.read_bytes())
+    for path in sorted((root / "model" / "data").rglob("*")):
+        if path.is_file():
+            data.update(str(path.relative_to(root)).encode())
+            data.update(path.read_bytes())
+    return {"engine_sha256": engine.hexdigest(), "data_sha256": data.hexdigest()}
+
+
 def _executer(portee: str, payload: dict[str, Any], user_id: int) -> Resultat:
     """Corps commun à toutes les portées.
 
@@ -54,6 +74,12 @@ def _executer(portee: str, payload: dict[str, Any], user_id: int) -> Resultat:
         # d'afficher la vraie raison à l'utilisateur plutôt qu'un message
         # générique, et de ne pas polluer la file des tâches en échec.
         return {"ok": False, "reason": str(exc)}
+
+    resultat["provenance"] = provenance()
+    if portee in {"national", "regional"}:
+        resultat["contact_matrix"] = contact_matrix_payload(
+            payload["contact_set"], payload["context"]
+        )
 
     with SessionLocal() as session:
         user = session.get(User, user_id)

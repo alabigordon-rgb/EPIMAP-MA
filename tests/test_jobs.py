@@ -89,22 +89,32 @@ def test_one_account_cannot_follow_another_s_job(client: TestClient, auth_header
 # ── Les échecs ──────────────────────────────────────────────────────────────
 
 
-def test_a_refusal_by_the_model_gives_its_reason(client: TestClient, auth_headers: dict):
+def test_a_refusal_by_the_model_gives_its_reason(
+    client: TestClient, auth_headers: dict, monkeypatch
+):
     """Un refus attendu est un résultat, pas une panne.
 
     Le modèle n'accepte pas ce contexte pour ce jeu de matrices. L'utilisateur
     peut corriger : il faut donc lui dire quoi.
     """
+    from app.jobs import tasks
+
+    schema, _ = tasks.CALCULS["national"]
+
+    def refusal(_request):
+        raise ValueError("Paramètres refusés par le modèle.")
+
+    monkeypatch.setitem(tasks.CALCULS, "national", (schema, refusal))
     depot = client.post(
         "/api/v1/national/simulate",
-        json={**COURT, "contact_set": "polymod", "context": "public"},
+        json=COURT,
         headers=auth_headers,
     )
     assert depot.status_code == 202
 
     etat = client.get(f"/api/v1/jobs/{depot.json()['job_id']}", headers=auth_headers).json()
     assert etat["status"] == "echouee"
-    assert "public" in etat["error"]
+    assert "Paramètres refusés" in etat["error"]
     assert etat["simulation_id"] is None
 
 

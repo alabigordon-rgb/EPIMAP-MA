@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from functools import lru_cache
 
 from redis import Redis
-from rq import Queue
+from rq import Queue, Worker
 
-from app.config import JOB_TIMEOUT_SECONDS, REDIS_URL, RESULT_TTL_SECONDS
+from app.config import JOB_TIMEOUT_SECONDS, REDIS_URL
 
 #: Une seule file. On pourrait en avoir plusieurs (« urgent », « long »), que
 #: des workers différents serviraient en priorité ; à une poignée
@@ -20,7 +21,7 @@ def connexion() -> Redis:
     `redis-py` gère lui-même un pool : rouvrir une connexion par requête
     coûterait un aller-retour réseau pour rien.
     """
-    return Redis.from_url(REDIS_URL)
+    return Redis.from_url(REDIS_URL, socket_connect_timeout=2, socket_timeout=2)
 
 
 @lru_cache(maxsize=1)
@@ -39,7 +40,17 @@ def file() -> Queue:
         NOM_FILE,
         connection=connexion(),
         default_timeout=JOB_TIMEOUT_SECONDS,
-        result_ttl=RESULT_TTL_SECONDS,
+    )
+
+
+def workers_available(queue: Queue) -> bool:
+    """Les files synchrones n'ont pas besoin d'un processus worker."""
+    if not queue.is_async:
+        return True
+    now = datetime.now(UTC)
+    return any(
+        worker.last_heartbeat and (now - worker.last_heartbeat).total_seconds() < worker.worker_ttl
+        for worker in Worker.all(queue=queue)
     )
 
 

@@ -1,0 +1,13 @@
+{
+  "healthStatus": 503,
+  "health": {
+    "status": "degraded",
+    "queue": "ok",
+    "workers": "unavailable",
+    "database": "ok"
+  },
+  "depositStatus": 503,
+  "deposit": {
+    "detail": "Le service de calcul est momentanément indisponible."
+  }
+}

@@ -33,40 +33,46 @@ function messageDErreur(detail: unknown, status: number): string {
 interface Options extends RequestInit {
   /** Joint le jeton de session ; un 401 en réponse met fin à la session locale. */
   authentifie?: boolean
+  timeoutMs?: number
 }
 
 export async function requete<T>(url: string, options: Options = {}): Promise<T> {
-  const { authentifie = false, headers, ...init } = options
+  const { authentifie = false, headers, timeoutMs = 15000, signal, ...init } = options
+  const controller = new AbortController()
+  const onAbort = () => controller.abort(signal?.reason)
+  if (signal?.aborted) onAbort()
+  else signal?.addEventListener('abort', onAbort, { once: true })
+  const timeout = setTimeout(() => controller.abort(), timeoutMs)
 
-  let reponse: Response
   try {
-    reponse = await fetch(url, {
+    const reponse = await fetch(url, {
       ...init,
+      signal: controller.signal,
       headers: { ...headers, ...(authentifie ? enTeteAuth() : {}) },
     })
-  } catch {
+    if (!reponse.ok) {
+      let detail: unknown = null
+      try {
+        detail = (await reponse.json())?.detail
+      } catch {
+        /* réponse non JSON */
+      }
+      if (reponse.status === 401 && authentifie) signalerSessionExpiree()
+      throw new ApiError(messageDErreur(detail, reponse.status), reponse.status)
+    }
+    if (reponse.status === 204) return undefined as T
+    return (await reponse.json()) as T
+  } catch (e) {
+    if (signal?.aborted) throw new DOMException('Requête interrompue', 'AbortError')
+    if (e instanceof ApiError) throw e
     throw new ApiError(
-      "Impossible de joindre le serveur. Vérifiez que l'API est démarrée (uvicorn app.main:app).",
+      controller.signal.aborted
+        ? 'Le serveur met trop de temps à répondre. Réessayez.'
+        : 'Impossible de lire la réponse du serveur. Vérifiez votre connexion et réessayez.',
       0,
     )
+  } finally {
+    clearTimeout(timeout)
+    signal?.removeEventListener('abort', onAbort)
   }
-
-  if (!reponse.ok) {
-    let detail: unknown = null
-    try {
-      detail = (await reponse.json())?.detail
-    } catch {
-      /* corps non JSON : on garde le message générique */
-    }
-    // Un 401 sur un appel authentifié signifie que le jeton conservé ne vaut
-    // plus rien : on repasse en visiteur sans attendre le prochain chargement.
-    if (reponse.status === 401 && authentifie) signalerSessionExpiree()
-    throw new ApiError(messageDErreur(detail, reponse.status), reponse.status)
-  }
-
-  // Un 204 n'a pas de corps : appeler .json() dessus lèverait. C'est la
-  // réponse normale d'une suppression réussie.
-  if (reponse.status === 204) return undefined as T
-
-  return (await reponse.json()) as T
 }
