@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from app.auth.models import User
 from app.config import ALGORITHM, SECRET_KEY
 from app.db import SessionLocal
+from tests.accounts import create_test_account
 
 NEW_ACCOUNT = {
     "name": "Amina Benali",
@@ -24,12 +25,12 @@ NEW_ACCOUNT = {
 
 @pytest.fixture(scope="module")
 def compte(client: TestClient) -> dict:
-    response = client.post("/api/v1/auth/signup", json=NEW_ACCOUNT)
-    assert response.status_code == 201, response.text
+    response = create_test_account(client, json=NEW_ACCOUNT)
+    assert response.status_code == 200, response.text
     return response.json()
 
 
-def test_signup_returns_a_token_and_the_account(compte: dict):
+def test_login_returns_a_token_and_the_account(compte: dict):
     assert compte["token_type"] == "bearer"
     assert compte["expires_in"] > 0
     # The address is normalised, so "Amina.Benali@..." and "amina.benali@..."
@@ -51,23 +52,15 @@ def test_the_response_never_carries_the_password(compte: dict):
     assert NEW_ACCOUNT["password"] not in str(compte)
 
 
-def test_duplicate_email_is_refused(client: TestClient, compte: dict):
-    response = client.post("/api/v1/auth/signup", json={**NEW_ACCOUNT, "name": "Quelqu'un"})
-    assert response.status_code == 409
-
-
-def test_short_password_is_refused(client: TestClient):
-    response = client.post(
-        "/api/v1/auth/signup",
-        json={"name": "Court", "email": "court@epimap.test", "password": "court"},
-    )
-    assert response.status_code == 422
+def test_public_signup_is_closed(client: TestClient):
+    response = client.post("/api/v1/auth/signup", json=NEW_ACCOUNT)
+    assert response.status_code == 403
 
 
 def test_malformed_email_is_refused(client: TestClient):
     response = client.post(
-        "/api/v1/auth/signup",
-        json={"name": "Faux", "email": "pas-une-adresse", "password": "un-mot-de-passe"},
+        "/api/v1/auth/access-requests",
+        json={"first_name": "Faux", "last_name": "Nom", "email": "pas-une-adresse"},
     )
     assert response.status_code == 422
 

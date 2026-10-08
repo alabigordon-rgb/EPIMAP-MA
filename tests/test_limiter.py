@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 
 from app.auth.limiter import SlidingWindow
 from app.config import LOGIN_ATTEMPTS_PER_ACCOUNT, SIGNUPS_PER_IP
+from tests.accounts import create_test_account
 
 # ── la mécanique ────────────────────────────────────────────────────────────
 
@@ -73,8 +74,8 @@ def test_expired_keys_are_purged() -> None:
 
 
 def test_repeated_failed_logins_are_eventually_refused(client: TestClient) -> None:
-    client.post(
-        "/api/v1/auth/signup",
+    create_test_account(
+        client,
         json={"name": "Cible", "email": "cible@epimap.test", "password": "un-mot-de-passe-solide"},
     )
 
@@ -103,7 +104,7 @@ def test_the_refusal_says_when_to_retry(client: TestClient) -> None:
 def test_a_successful_login_clears_the_penalty(client: TestClient) -> None:
     """Retrouver son mot de passe au quatrième essai ne doit pas pénaliser."""
     identifiants = {"email": "revenant@epimap.test", "password": "un-mot-de-passe-solide"}
-    client.post("/api/v1/auth/signup", json={"name": "Revenant", **identifiants})
+    create_test_account(client, json={"name": "Revenant", **identifiants})
 
     for _ in range(LOGIN_ATTEMPTS_PER_ACCOUNT - 1):
         client.post("/api/v1/auth/login", json={**identifiants, "password": "faux"})
@@ -114,19 +115,20 @@ def test_a_successful_login_clears_the_penalty(client: TestClient) -> None:
     assert rate.status_code == 401
 
 
-def test_account_creation_is_capped(client: TestClient) -> None:
+def test_access_requests_are_capped(client: TestClient) -> None:
     codes = [
         client.post(
-            "/api/v1/auth/signup",
+            "/api/v1/auth/access-requests",
             json={
-                "name": f"Spam {n}",
+                "first_name": "Spam",
+                "last_name": str(n),
                 "email": f"spam{n}@epimap.test",
                 "password": "un-mot-de-passe-solide",
             },
         ).status_code
         for n in range(SIGNUPS_PER_IP + 2)
     ]
-    assert codes[0] == 201
+    assert codes[0] == 202
     assert codes[-1] == 429
 
 

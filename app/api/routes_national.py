@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from rq import Queue
 
 from app.api.deposer import deposer
 from app.auth.dependencies import current_user
 from app.auth.models import User
-from app.jobs.queue import get_queue
+from app.jobs.queue import File, get_queue
 from app.jobs.schemas import TacheAcceptee
 from app.jobs.tasks import executer_simulation_nationale
 from app.schemas import NationalSimulationRequest
@@ -43,7 +42,7 @@ def get_contact_matrix(
 def simulate_national(
     payload: NationalSimulationRequest,
     user: User = Depends(current_user),
-    file: Queue = Depends(get_queue),
+    file: File = Depends(get_queue),
 ) -> TacheAcceptee:
     """Déposer une simulation nationale en file.
 

@@ -1,6 +1,6 @@
 import geoBrut from '../data/regions.json'
 import { Link } from 'react-router-dom'
-import { ArrowRight, ExternalLink, Play } from 'lucide-react'
+import { ExternalLink, LogIn } from 'lucide-react'
 import PuzzleMapMorocco, { type GeoRegions } from '../components/PuzzleMapMorocco'
 import Etoile from '../components/Etoile'
 import { useSimulation } from '../state/useSimulation'
@@ -63,7 +63,7 @@ export default function LandingPage() {
 
         {/* ── BARRE ─────────────────────────────────────────── */}
         <header className="border-b border-trait bg-surface">
-          <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-4 px-5 sm:px-8">
+          <div className="mx-auto flex min-h-16 max-w-[1400px] flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-8">
             <div className="flex items-center gap-2.5">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-rouge text-[15.5px] font-bold text-white">
                 E
@@ -78,7 +78,7 @@ export default function LandingPage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-3">
               <a
                 href={ARTICLE_URL}
                 target="_blank"
@@ -90,10 +90,16 @@ export default function LandingPage() {
               </a>
 
               <Link
+                to="/demander-acces"
+                className="btn-primaire rounded-lg px-4 py-2 text-[14.5px] font-medium"
+              >
+                Demander un accès
+              </Link>
+              <Link
                 to="/connexion"
                 className="btn-primaire inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-[14.5px] font-medium"
               >
-                <Play size={13} /> Simuler
+                <LogIn size={13} /> Connexion
               </Link>
             </div>
           </div>
@@ -127,17 +133,17 @@ export default function LandingPage() {
 
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <Link
-                  to="/connexion"
+                  to="/demander-acces"
                   className="bouton-relief inline-flex items-center gap-2.5 rounded-xl px-6 py-3.5 text-[16px] font-semibold text-white"
                 >
-                  <Play size={17} /> Simuler
+                  Demander un accès
                 </Link>
-                <a
-                  href="#fonctionnement"
+                <Link
+                  to="/connexion"
                   className="btn-secondaire inline-flex items-center gap-1.5 rounded-xl px-5 py-3.5 text-[15px]"
                 >
-                  Comment ça marche <ArrowRight size={15} />
-                </a>
+                  <LogIn size={17} /> Connexion
+                </Link>
               </div>
 
               {/* Chiffres réels du modèle chargé */}

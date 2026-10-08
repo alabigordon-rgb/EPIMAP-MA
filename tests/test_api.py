@@ -6,9 +6,9 @@ from tests.conftest import resultat_simulation
 def test_health(client: TestClient):
     response = client.get("/health")
     assert response.status_code == 200
-    # La santé inclut la file : une API qui accepte des simulations sans
-    # pouvoir les mettre en file ment à ses utilisateurs.
-    assert response.json() == {"status": "ok", "queue": "ok", "workers": "ok", "database": "ok"}
+    # La file vit dans ce processus : si l'API répond, elle existe. Reste la
+    # base — sans elle, rien ne serait enregistré.
+    assert response.json() == {"status": "ok", "database": "ok"}
 
 
 def test_metadata_contract(client: TestClient):

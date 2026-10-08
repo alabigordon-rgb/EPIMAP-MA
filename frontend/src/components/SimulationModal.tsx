@@ -351,7 +351,8 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
     })
 
   const onLancer = async () => {
-    if (!form || !refForm.current?.reportValidity()) return
+    if (etape !== 'parametres' || etat === 'calcul' || !form || !refForm.current?.reportValidity())
+      return
     const maxPoints = portee === 'regional' || portee === 'network' ? 5000 : 20000
     if (montre.temps && form.t_end / form.output_step_days + 2 > maxPoints) {
       setErreurSaisie(`Ce calcul est limité à ${maxPoints} points. Augmentez le pas de sortie.`)
@@ -1020,6 +1021,8 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
 
           {etape === 'portee' ? (
             <button
+              // Ne pas réutiliser ce nœud en bouton submit pendant le clic.
+              key="continuer"
               type="button"
               onClick={() => setEtape('parametres')}
               disabled={
@@ -1031,6 +1034,7 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
             </button>
           ) : (
             <button
+              key="lancer"
               type="submit"
               form="form-simulation"
               disabled={enCalcul || !form}

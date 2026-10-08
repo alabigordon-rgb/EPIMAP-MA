@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { inscrire, recupererCompte, seConnecter } from '../api/auth'
+import { recupererCompte, seConnecter } from '../api/auth'
 import { lireJeton, poserJeton, surSessionExpiree } from './jeton'
 import { Contexte, ecrireSession, lireSession, type Compte } from './contexte'
 
@@ -64,14 +64,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [ouvrir],
   )
 
-  const inscription = useCallback(
-    (nom: string, email: string, motDePasse: string) => ouvrir(inscrire(nom, email, motDePasse)),
-    [ouvrir],
-  )
-
   const valeur = useMemo(
-    () => ({ compte, enCours, connexion, inscription, deconnexion: oublier }),
-    [compte, enCours, connexion, inscription, oublier],
+    () => ({ compte, enCours, connexion, deconnexion: oublier }),
+    [compte, enCours, connexion, oublier],
   )
 
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>

@@ -10,6 +10,7 @@ frontend/dist
 venv
 data/
 *.db
+backups/
 
 # Ce qui n'y sert à rien
 .git

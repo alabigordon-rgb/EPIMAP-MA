@@ -17,9 +17,9 @@ Interface React  —  servie à la racine
    │ JSON
    ▼
 FastAPI — /api/v1/...
-   │ dépose en file (Redis)
+   │ dépose en file (pool de threads, même processus)
    ▼
-Worker RQ
+Tâche de calcul
    │
    ▼
 app/services/  model_adapter · regional_adapter · indicators
@@ -146,46 +146,61 @@ la commande n'écrit que le numéro de version.
 
 ## File de tâches
 
-Les simulations ne sont plus calculées dans la requête HTTP. Elles sont
-déposées dans une file, et un worker les exécute.
+Les simulations ne sont pas calculées dans la requête HTTP. Elles sont déposées
+dans une file et exécutées dans un pool de threads du **même processus** que
+l'API — ni Redis, ni worker séparé.
 
 ```text
-Navigateur ──POST /simulate──▶ API ──enqueue──▶ Redis ──▶ Worker
-     │                          │                            │
-     │◀────202 {job_id}─────────┘                            │ calcule
-     │                                                       │
-     ├──GET /jobs/{id}──▶ « en attente, 2e position »         │ écrit en base
-     ├──GET /jobs/{id}──▶ « en cours »                        │
-     └──GET /jobs/{id}──▶ « terminée, simulation #42 » ◀──────┘
+Navigateur ──POST /simulate──▶ API ──▶ pool de threads
+     │                          │              │
+     │◀────202 {job_id}─────────┘              │ calcule
+     │                                         │
+     ├──GET /jobs/{id}──▶ « en attente, 2e position »
+     ├──GET /jobs/{id}──▶ « en cours »         │ écrit en base
+     └──GET /jobs/{id}──▶ « terminée, simulation #42 » ◀──┘
 ```
 
-### Pourquoi
+### Pourquoi une file
 
 À l'échelle régionale, selon le solveur et l'horizon, un calcul prend de 0,3 à
 22 secondes. Le problème n'est pas tant la durée que ce qu'elle consomme : une
 requête synchrone occupe un cœur, et plusieurs simultanées ralentissent tout le
-reste — connexion, tableau de bord, chargement des pages. Le nombre de workers
-plafonne désormais le CPU que les simulations peuvent prendre.
+reste — connexion, tableau de bord, chargement des pages. `EPIMAP_WORKERS`
+plafonne le CPU que les simulations peuvent prendre.
 
-### Ce que RQ met réellement dans Redis
+### Pourquoi en mémoire, et ce que ça coûte
 
-**Une référence de fonction et ses arguments**, sérialisés. Le worker les relit,
-importe la fonction par son chemin, et l'appelle. Deux conséquences expliquent
-presque tout le reste :
+Le projet est passé de RQ + Redis à une file en mémoire pour une raison
+d'exploitation : la pile doit pouvoir se déployer là où tourne Python, sans
+service annexe à installer ni à surveiller. Ce que ce choix coûte, et qu'il faut
+savoir avant de le reprendre :
 
-- le worker doit pouvoir importer cette fonction, donc tourner sur **le même
-  code** que l'API — c'est pourquoi `docker-compose` lui donne la même image
-  avec une commande différente ;
-- les arguments doivent être sérialisables, donc **jamais** un objet SQLAlchemy
-  attaché à une session qui n'existe plus. On passe un identifiant de compte, et
-  la tâche ouvre sa propre session.
+- **les tâches ne survivent pas au processus.** Un redémarrage perd ce qui
+  attendait ou calculait ; l'interface reçoit un 404 et affiche un échec. Les
+  simulations déjà enregistrées ne sont pas concernées, elles sont en base.
+- **une seule instance d'API.** Deux processus auraient deux registres
+  distincts, et un sondage tombant sur le mauvais ne trouverait pas sa tâche.
+  D'où `uvicorn` sans `--workers` dans le `Dockerfile`, et `replicas: 1`.
+- **pas de délai maximum.** On ne peut pas tuer un thread Python : un calcul
+  parti en vrille occupe sa place jusqu'à la fin du processus. RQ le tuait au
+  bout de cinq minutes. À reprendre avec un pool de *processus* si le cas se
+  présente.
 
-### Ce qui ne passe pas par la file
+Pour encaisser plusieurs instances d'API, il faudrait ressortir la file du
+processus — Redis, ou une table de la base. Le contrat HTTP (`202 {job_id}`
+puis sondage) ne changerait pas.
 
-Le résultat. Il pèse de 70 à 250 ko et il est déjà écrit en base ; le faire
-aussi transiter par Redis le stockerait deux fois, avec le risque que les deux
-copies divergent. La tâche ne renvoie que l'identifiant de la simulation
-enregistrée, et l'interface va la lire sur `/api/v1/simulations/{id}`.
+### Ce que la tâche reçoit, et ce qu'elle rend
+
+Elle reçoit **un dictionnaire et un identifiant de compte**, jamais un objet
+vivant : elle ouvre sa propre session de base de données et la referme. Cette
+discipline vient de l'époque du worker séparé ; elle est gardée parce qu'elle
+garantit qu'aucune tâche ne s'appuie sur l'état de la requête qui l'a déposée.
+
+Elle rend **l'identifiant de la simulation enregistrée**, pas le résultat :
+celui-ci pèse de 70 à 250 ko, il est déjà en base, et le garder aussi dans le
+registre le stockerait deux fois avec le risque que les deux copies divergent.
+L'interface va le lire sur `/api/v1/simulations/{id}`.
 
 ### Échec attendu contre panne
 
@@ -208,28 +223,26 @@ GET  /api/v1/jobs/{job_id}       → {status, position?, simulation_id?, error?}
 ```
 
 Un identifiant de tâche est un UUID, donc difficile à deviner — mais « difficile
-à deviner » n'est pas un contrôle d'accès. Le propriétaire est inscrit dans les
-métadonnées au dépôt et vérifié au suivi ; une tâche qui n'est pas la vôtre
-répond 404, jamais 403.
+à deviner » n'est pas un contrôle d'accès. Le propriétaire est inscrit au dépôt
+et vérifié au suivi ; une tâche qui n'est pas la vôtre répond 404, jamais 403.
 
-### Combien de workers
+### Combien de calculs en parallèle
 
 `EPIMAP_WORKERS` dans `.env`, deux par défaut. C'est **le seul réglage qui
 décide combien de CPU les simulations peuvent prendre**.
 
-Ce nombre est **fixe, et c'est voulu**. RQ ne sait pas s'adapter tout seul, et
-c'est heureux : un pool qui grossirait avec la demande déferait précisément ce
-qu'on est venu chercher — dix tâches en attente donneraient dix calculs
-simultanés, et la contention que la file devait empêcher. La mise à l'échelle
-automatique a du sens quand on peut ajouter des *machines*, pas quand on se
-partage la seule qu'on ait.
+Ce nombre est **fixe, et c'est voulu** : un pool qui grossirait avec la demande
+déferait précisément ce qu'on est venu chercher — dix tâches en attente
+donneraient dix calculs simultanés, et la contention que la file devait
+empêcher. La mise à l'échelle automatique a du sens quand on peut ajouter des
+*machines*, pas quand on se partage la seule qu'on ait.
 
 Le bon nombre se règle sur les cœurs, pas sur la longueur de la file : une
 simulation utilise exactement un cœur — SuperLU est mono-thread — et il en faut
-quelques-uns de libres pour l'API, PostgreSQL et Redis.
+un ou deux de libres pour l'API et la base.
 
-Mesuré sur huit cœurs, six simulations régionales de ~2,3 s, de bout en bout
-(sondage compris, donc ce qu'un utilisateur ressent) :
+Mesuré **à l'époque des workers RQ** sur huit cœurs, six simulations régionales
+de ~2,3 s, de bout en bout (sondage compris, donc ce qu'un utilisateur ressent) :
 
 | workers | durée | accélération |
 | --- | --- | --- |
@@ -238,26 +251,27 @@ Mesuré sur huit cœurs, six simulations régionales de ~2,3 s, de bout en bout
 | 4 | 13,6 s | 2,7× |
 | 6 | 9,9 s | 3,7× |
 
-Le rendement décroît : passé quatre, les workers se disputent les cœurs avec le
-reste de la pile. Sur huit cœurs, quatre est un bon compromis.
+Le rendement décroît : passé quatre, les calculs se disputent les cœurs avec le
+reste de la pile. Ces chiffres portent sur des *processus* ; avec des threads,
+la part du calcul qui tient le GIL ne se parallélise pas, et l'accélération
+réelle est nécessairement moindre. Non remesuré.
 
 ### Exploitation
 
 ```bash
-docker compose logs -f worker    # ce que le worker exécute
+docker compose logs -f api    # dépôts, exécutions et échecs
 ```
 
-`/health` répond **200** lorsque Redis, la base et au moins un worker de la file
-répondent ; **503** sinon. `/live` vérifie seulement que l'API répond et sert aux
-sondes sans services de calcul. Les dépôts sont refusés si aucun worker n'est disponible.
+`/health` répond **200** si la base répond, **503** sinon : la file vivant dans
+ce processus, si l'API répond, elle existe. `/live` vérifie seulement que le
+processus répond.
 
 Les limites par défaut sont 100 tâches actives globalement, 3 par compte et
-20 dépôts par heure et par compte. Les réservations sont atomiques dans Redis,
-partagées entre les API. Les variables `EPIMAP_MAX_ACTIVE_JOBS`,
-`EPIMAP_MAX_ACCOUNT_JOBS` et `EPIMAP_SUBMISSIONS_PER_HOUR` les configurent.
-Une tâche peut attendre 600 secondes en file (`EPIMAP_QUEUE_TTL_SECONDS`) ; son
-résultat RQ reste disponible 900 secondes (`EPIMAP_RESULT_TTL_SECONDS`). Le résultat
-persisté en base reste accessible par `/api/v1/simulations/{id}`.
+20 dépôts par heure et par compte, vérifiées sous un verrou au moment du dépôt.
+Les variables `EPIMAP_MAX_ACTIVE_JOBS`, `EPIMAP_MAX_ACCOUNT_JOBS` et
+`EPIMAP_SUBMISSIONS_PER_HOUR` les configurent. L'état d'une tâche terminée reste
+lisible 900 secondes (`EPIMAP_RESULT_TTL_SECONDS`) ; le résultat persisté en base
+reste accessible indéfiniment par `/api/v1/simulations/{id}`.
 
 Les sorties sont plafonnées à 20 000 points au national et 5 000 pour le réseau
 et le régional. Une requête dépassant ce budget reçoit une erreur 422 avant dépôt.
@@ -266,17 +280,12 @@ Docker et la CI installent les versions figées de `requirements.lock` et
 `requirements-dev.lock`, validées sur CPython 3.13 Linux. Les fichiers `.txt`
 conservent les plages de versions pour les autres environnements.
 
-Une tâche est tuée au bout de `EPIMAP_JOB_TIMEOUT_SECONDS` (cinq minutes par
-défaut) : sans ce plafond, un calcul parti en vrille immobiliserait un worker
-indéfiniment.
-
 ### En test
 
-La suite éprouve la chaîne entière — dépôt, exécution, enregistrement, suivi —
-sans Redis ni worker : `fakeredis` fournit un Redis en mémoire, et une file en
-mode synchrone exécute la tâche sur place. C'est le mode de test de RQ, pas un
-contournement ; le code de production n'en sait rien, il reçoit sa file par
-injection de dépendance.
+La suite éprouve la chaîne entière — dépôt, quotas, exécution, enregistrement,
+suivi — avec une file en mode **synchrone** : le dépôt exécute la tâche sur
+place, sans thread en vol, donc de façon déterministe. Le code de production
+n'en sait rien, il reçoit sa file par injection de dépendance.
 
 ## Historique des simulations
 
@@ -419,10 +428,42 @@ tout d'épidémiologie.
 | Jeton de session | JWT signé HS256 (`PyJWT`), 12 h par défaut |
 | Stockage | SQLite via SQLAlchemy — un fichier, `data/epimap.db` |
 
-Le mot de passe n'est jamais conservé en clair, ne figure dans aucune réponse et
-n'apparaît pas dans les journaux. `POST /api/v1/auth/login` renvoie le même
+Le mot de passe n'est jamais conservé en clair en base ni dans les journaux.
+Lors de la création ou de la réinitialisation, le nouveau mot de passe est
+retourné une seule fois à l'administrateur (réponse `Cache-Control: no-store`). `POST /api/v1/auth/login` renvoie le même
 message qu'une adresse soit inconnue ou le mot de passe faux, et prend le même
 temps dans les deux cas : autrement, l'endpoint dirait qui est inscrit.
+
+### Demandes d'accès et administration
+
+La page publique propose **Demander un accès** (`/demander-acces`) et
+**Connexion** (`/connexion`). Une demande contient le nom, le prénom et
+l'adresse e-mail ; elle ne crée pas de compte. L'ancienne inscription libre
+`POST /api/v1/auth/signup` est fermée (403).
+
+Les administrateurs consultent les demandes sur `/admin`, créent un compte
+utilisateur avec un mot de passe aléatoire, puis ouvrent leur application de
+messagerie avec un lien `mailto:` prérempli. Aucun service d'envoi n'est utilisé
+et l'application ne considère pas le message comme envoyé au simple clic.
+Le bouton de copie fournit une alternative si aucune messagerie n'est configurée.
+Les identifiants ne sont gardés qu'en mémoire dans la page admin. Après fermeture,
+l'administrateur doit confirmer la génération d'un nouveau mot de passe pour
+préparer un nouveau message ; cela remplace le mot de passe précédent.
+
+Le rôle `admin` est contrôlé en base sur chaque appel API, indépendamment du rôle
+affiché dans le navigateur. Les comptes existants restent des utilisateurs et
+conservent leurs simulations et leur mot de passe après migration.
+
+Pour créer le premier administrateur ou promouvoir un compte existant, depuis
+un environnement connecté à la bonne base :
+
+```sh
+python -m tools.admin_account --email administrateur@exemple.ma --name "Administrateur"
+```
+
+Cette commande affiche le mot de passe uniquement pour un nouveau compte.
+Conserver sa sortie de manière confidentielle. Une promotion ne change pas le
+mot de passe existant. Il n'existe pas de route publique pour attribuer ce rôle.
 
 ### Plafond des tentatives
 
@@ -436,7 +477,7 @@ un compteur remis à zéro périodiquement laisserait passer deux fois le plafon
 | --- | --- | --- |
 | Connexions par adresse | 20 / 5 min | beaucoup de comptes depuis un poste |
 | Connexions par compte | 8 / 15 min | un compte depuis beaucoup d'adresses |
-| Créations de compte par adresse | 5 / heure | l'inscription en masse |
+| Demandes d’accès par adresse | 5 / heure | les demandes en masse |
 
 Au-delà, l'API répond `429` avec un en-tête `Retry-After`. Une connexion
 réussie efface le compteur du compte : retrouver son mot de passe au quatrième

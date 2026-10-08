@@ -24,6 +24,7 @@ export interface Compte {
   id: number
   nom: string
   email: string
+  role: 'user' | 'admin'
 }
 
 export interface ContexteAuth {
@@ -31,7 +32,6 @@ export interface ContexteAuth {
   /** En cours d'appel réseau : la page de connexion désactive son bouton. */
   enCours: boolean
   connexion: (email: string, motDePasse: string) => Promise<Compte>
-  inscription: (nom: string, email: string, motDePasse: string) => Promise<Compte>
   deconnexion: () => void
 }
 
@@ -46,7 +46,12 @@ export function lireSession(): Compte | null {
     if (!brut) return null
     const c = JSON.parse(brut) as Partial<Compte>
     if (typeof c.id !== 'number' || !c.email) return null
-    return { id: c.id, email: c.email, nom: c.nom || c.email.split('@')[0] }
+    return {
+      id: c.id,
+      email: c.email,
+      nom: c.nom || c.email.split('@')[0],
+      role: c.role === 'admin' ? 'admin' : 'user',
+    }
   } catch {
     return null
   }

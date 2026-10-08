@@ -8,6 +8,8 @@ import { SimulationProvider } from './state/SimulationProvider'
 import { useSimulation } from './state/useSimulation'
 
 const LandingPage = lazy(() => import('./pages/LandingPage'))
+const AccessRequestPage = lazy(() => import('./pages/AccessRequestPage'))
+const AdminPage = lazy(() => import('./pages/AdminPage'))
 const AuthPage = lazy(() => import('./pages/AuthPage'))
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
 const ResultsPage = lazy(() => import('./pages/ResultsPage'))
@@ -21,9 +23,10 @@ const SimulationModal = lazy(() => import('./components/SimulationModal'))
 const RACINE = import.meta.env.BASE_URL.replace(/\/$/, '') || '/'
 
 /** Garde d'accès : la session est connue dès le premier rendu. */
-function Protege({ children }: { children: ReactNode }) {
+function Protege({ children, admin = false }: { children: ReactNode; admin?: boolean }) {
   const { compte } = useAuth()
   if (!compte) return <Navigate to="/connexion" replace />
+  if (admin && compte.role !== 'admin') return <Navigate to="/tableau-de-bord" replace />
   return <>{children}</>
 }
 
@@ -52,6 +55,15 @@ function Contenu() {
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/connexion" element={<AuthPage />} />
+          <Route path="/demander-acces" element={<AccessRequestPage />} />
+          <Route
+            path="/admin"
+            element={
+              <Protege admin>
+                <AdminPage />
+              </Protege>
+            }
+          />
           <Route
             path="/tableau-de-bord"
             element={

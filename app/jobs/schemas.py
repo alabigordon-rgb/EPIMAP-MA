@@ -6,10 +6,10 @@ from pydantic import BaseModel
 
 #: États possibles d'une tâche, tels que l'interface a besoin de les connaître.
 #:
-#: RQ en distingue davantage (``deferred``, ``scheduled``, ``canceled``…), mais
-#: les exposer tous obligerait l'interface à savoir ce qu'ils signifient. On
-#: les ramène à ce qui change quelque chose pour l'utilisateur : ça attend, ça
-#: calcule, c'est prêt, ou ça a échoué.
+#: Quatre états, et pas un de plus : ce qui change quelque chose pour
+#: l'utilisateur. Ça attend, ça calcule, c'est prêt, ou ça a échoué. Toute
+#: nuance interne supplémentaire obligerait l'interface à savoir ce qu'elle
+#: signifie.
 EtatTache = Literal["en_attente", "en_cours", "terminee", "echouee"]
 
 

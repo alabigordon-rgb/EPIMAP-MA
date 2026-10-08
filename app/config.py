@@ -86,19 +86,13 @@ ACCOUNT_WINDOW_SECONDS = _read_int("EPIMAP_ACCOUNT_WINDOW_SECONDS", 900)
 SIGNUPS_PER_IP = _read_int("EPIMAP_SIGNUPS_PER_IP", 5)
 SIGNUP_WINDOW_SECONDS = _read_int("EPIMAP_SIGNUP_WINDOW_SECONDS", 3600)
 
-#: File de tâches. En développement, un Redis local ; dans la pile Docker, le
-#: service `file`, qui n'est pas publié sur l'hôte.
-REDIS_URL = os.environ.get("EPIMAP_REDIS_URL") or "redis://127.0.0.1:6379/0"
+#: Nombre de calculs menés en parallèle. Une simulation occupe un cœur ; au-delà
+#: du nombre de cœurs disponibles, les tâches se gênent sans aller plus vite.
+WORKERS = _read_int("EPIMAP_WORKERS", 2)
 
-#: Au-delà, la tâche est tuée. Radau sur 720 jours prend une vingtaine de
-#: secondes ; cinq minutes laissent de la marge sans laisser un worker
-#: immobilisé indéfiniment par un calcul parti en vrille.
-JOB_TIMEOUT_SECONDS = _read_int("EPIMAP_JOB_TIMEOUT_SECONDS", 300)
-
-#: Durée pendant laquelle le résultat d'une tâche reste lisible dans Redis. Il
-#: n'a pas à être long : ce qui compte est écrit en base, pas dans la file.
+#: Durée pendant laquelle le résultat d'une tâche reste lisible dans le registre
+#: de la file. Il n'a pas à être long : ce qui compte est écrit en base.
 RESULT_TTL_SECONDS = _read_int("EPIMAP_RESULT_TTL_SECONDS", 900)
-QUEUE_TTL_SECONDS = _read_int("EPIMAP_QUEUE_TTL_SECONDS", 600)
 MAX_ACTIVE_JOBS = _read_int("EPIMAP_MAX_ACTIVE_JOBS", 100)
 MAX_ACCOUNT_JOBS = _read_int("EPIMAP_MAX_ACCOUNT_JOBS", 3)
 SUBMISSIONS_PER_HOUR = _read_int("EPIMAP_SUBMISSIONS_PER_HOUR", 20)

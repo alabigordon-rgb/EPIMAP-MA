@@ -18,4 +18,5 @@ frontend/dist/
 # contacts et le référentiel des régions — c'est exactement ce qui est arrivé,
 # et seule l'intégration continue l'a vu, le fichier existant en local.
 /data/
+/backups/
 .ruff_cache/

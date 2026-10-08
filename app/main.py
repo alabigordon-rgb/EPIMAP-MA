@@ -4,20 +4,18 @@ import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from redis import Redis
-from rq import Queue
 from sqlalchemy import text
 from starlette.middleware.gzip import GZipMiddleware
 
 from app.api.routes_calculs import router as calculs_router
 from app.api.routes_national import router as national_router
 from app.api.routes_regional import router as regional_router
+from app.auth.admin import router as admin_router
 from app.auth.routes import router as auth_router
 from app.db import engine, run_migrations
-from app.jobs.queue import get_queue, get_redis, workers_available
 from app.jobs.routes import router as jobs_router
 from app.simulations.routes import router as simulations_router
 
@@ -88,40 +86,31 @@ app.include_router(national_router)
 app.include_router(regional_router)
 app.include_router(calculs_router)
 app.include_router(auth_router)
+app.include_router(admin_router)
 app.include_router(simulations_router)
 app.include_router(jobs_router)
 
 
 @app.get("/health")
-def health(redis: Redis = Depends(get_redis), queue: Queue = Depends(get_queue)):
-    """Santé du service, file comprise.
+def health():
+    """Santé du service.
 
-    Sans le test de Redis, l'API répondrait « ok » tout en étant incapable
-    d'accepter la moindre simulation : les dépôts partiraient dans le vide.
+    La file de tâches vit dans ce processus : si l'API répond, elle existe. Il
+    ne reste donc que la base à vérifier — sans elle, les dépôts partiraient
+    dans le vide et rien ne serait enregistré.
     """
-    try:
-        file_joignable = bool(redis.ping())
-    except Exception:
-        file_joignable = False
-    try:
-        workers = file_joignable and workers_available(queue)
-    except Exception:
-        workers = False
     try:
         with engine.connect() as connection:
             connection.execute(text("SELECT 1"))
         database = True
     except Exception:
         database = False
-    ready = file_joignable and workers and database
     return JSONResponse(
         {
-            "status": "ok" if ready else "degraded",
-            "queue": "ok" if file_joignable else "unreachable",
-            "workers": "ok" if workers else "unavailable",
+            "status": "ok" if database else "degraded",
             "database": "ok" if database else "unreachable",
         },
-        status_code=200 if ready else 503,
+        status_code=200 if database else 503,
     )
 
 

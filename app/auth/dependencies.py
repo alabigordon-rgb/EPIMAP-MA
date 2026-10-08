@@ -40,3 +40,9 @@ def current_user(
         raise _refuse("Ce compte n'existe plus.")
 
     return user
+
+
+def admin_user(user: User = Depends(current_user)) -> User:
+    if user.role != "admin":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail="Accès réservé aux administrateurs.")
+    return user

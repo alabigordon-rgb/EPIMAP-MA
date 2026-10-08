@@ -1,8 +1,8 @@
 """La file de tâches : ce qu'elle promet, et ce qu'elle ne doit pas laisser passer.
 
-La suite l'éprouve en mode synchrone — `enqueue` exécute la tâche sur place —
-avec un Redis en mémoire. Ce mode fait partie de RQ ; le code de production
-n'en sait rien, il reçoit sa file par injection de dépendance.
+La suite l'éprouve en mode synchrone — le dépôt exécute la tâche sur place —
+sans thread en vol, donc de façon déterministe. Le code de production n'en sait
+rien : il reçoit sa file par injection de dépendance.
 """
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
+from tests.accounts import create_test_account
 from tests.conftest import executer_simulation
 
 COURT = {"t_end": 4, "output_step_days": 1, "solver": "RK45"}
@@ -76,8 +77,8 @@ def test_one_account_cannot_follow_another_s_job(client: TestClient, auth_header
     depot = client.post("/api/v1/national/simulate", json=COURT, headers=auth_headers)
     job_id = depot.json()["job_id"]
 
-    autre = client.post(
-        "/api/v1/auth/signup",
+    autre = create_test_account(
+        client,
         json={"name": "Autre", "email": "autre-tache@epimap.test", "password": "mot-de-passe-long"},
     ).json()
     entetes = {"Authorization": f"Bearer {autre['access_token']}"}
@@ -155,11 +156,11 @@ def test_a_crash_does_not_leak_the_traceback(client: TestClient, auth_headers: d
 # ── Santé ───────────────────────────────────────────────────────────────────
 
 
-def test_health_reports_the_queue(client: TestClient):
-    """Une API qui accepte des simulations sans pouvoir les mettre en file
+def test_health_reports_the_database(client: TestClient):
+    """Une API qui accepte des simulations sans pouvoir les enregistrer
     ment à ses utilisateurs."""
     corps = client.get("/health").json()
-    assert corps["queue"] == "ok"
+    assert corps["database"] == "ok"
     assert corps["status"] == "ok"
 
 

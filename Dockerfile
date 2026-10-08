@@ -15,9 +15,8 @@ RUN npm run build
 # ── 2. Service ───────────────────────────────────────────────────────────────
 FROM python:3.13-slim AS service
 
-# PYTHONPATH : le worker démarre par la commande `rq`, qui n'ajoute pas le
-# répertoire courant au chemin d'import comme le fait uvicorn. Sans lui, il ne
-# trouverait pas `app.jobs.tasks` et toutes les tâches échoueraient.
+# PYTHONPATH : pour qu'un `python -c` lancé ici (contrôle de santé, migration,
+# dépannage) trouve `app` sans dépendre du répertoire courant.
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
@@ -49,4 +48,8 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=20s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read()"
 
+# Un seul processus, délibérément : la file de tâches vit en mémoire dans ce
+# processus. Avec --workers 2, un sondage tombant sur le mauvais processus ne
+# trouverait pas sa tâche. Pour encaisser plus de trafic, il faut d'abord sortir
+# la file du processus (voir app/jobs/queue.py).
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

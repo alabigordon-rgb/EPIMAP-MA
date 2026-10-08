@@ -7,8 +7,8 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import current_user
 from app.auth.limiter import SlidingWindow
-from app.auth.models import User
-from app.auth.schemas import AccountResponse, LoginRequest, SignupRequest, TokenResponse
+from app.auth.models import AccessRequest, User
+from app.auth.schemas import AccessRequestInput, AccountResponse, LoginRequest, TokenResponse
 from app.auth.security import (
     create_token,
     hash_password,
@@ -68,7 +68,7 @@ def _refuser_si_trop_de_tentatives(delai: float | None, quoi: str) -> None:
 
 
 def _account(user: User) -> AccountResponse:
-    return AccountResponse(id=user.id, name=user.name, email=user.email)
+    return AccountResponse(id=user.id, name=user.name, email=user.email, role=user.role)
 
 
 def _issue(user: User) -> TokenResponse:
@@ -76,33 +76,28 @@ def _issue(user: User) -> TokenResponse:
     return TokenResponse(access_token=token, expires_in=expires_in, account=_account(user))
 
 
-@router.post("/signup", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
-def signup(
-    payload: SignupRequest,
-    request: Request,
-    session: Session = Depends(get_session),
-) -> TokenResponse:
-    _refuser_si_trop_de_tentatives(_inscriptions.verifier(_adresse(request)), "créations de compte")
+@router.post("/signup", include_in_schema=False)
+def signup_closed():
+    raise HTTPException(status.HTTP_403_FORBIDDEN, detail="Demandez un accès à un administrateur.")
 
-    user = User(
-        email=payload.email,
-        name=payload.name,
-        password_hash=hash_password(payload.password),
-    )
-    session.add(user)
-    try:
-        session.commit()
-    except IntegrityError as exc:
-        # The unique index is what actually decides, not a prior SELECT: two
-        # simultaneous signups would both pass such a check.
-        session.rollback()
-        raise HTTPException(
-            status.HTTP_409_CONFLICT,
-            detail="Un compte existe déjà pour cette adresse.",
-        ) from exc
 
-    session.refresh(user)
-    return _issue(user)
+@router.post("/access-requests", status_code=status.HTTP_202_ACCEPTED)
+def request_access(
+    payload: AccessRequestInput, request: Request, session: Session = Depends(get_session)
+):
+    _refuser_si_trop_de_tentatives(_inscriptions.verifier(_adresse(request)), "demandes d'accès")
+    # Même réponse pour une nouvelle demande, un doublon ou un compte existant.
+    if not session.scalar(select(User.id).where(User.email == payload.email)):
+        session.add(AccessRequest(**payload.model_dump()))
+        try:
+            session.commit()
+        except IntegrityError:
+            session.rollback()
+    return {
+        "message": (
+            "Votre demande a été prise en compte. Un administrateur vous contactera par e-mail."
+        )
+    }
 
 
 @router.post("/login", response_model=TokenResponse)

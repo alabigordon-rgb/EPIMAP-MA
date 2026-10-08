@@ -5,7 +5,9 @@
 #
 # L'application est alors sur http://localhost:8000
 #
-# Quatre services : la base, la file, l'API et le worker qui calcule.
+# Deux services : la base et l'API. Les simulations tournent dans un pool de
+# threads de l'API elle-même — ni Redis, ni worker séparé. Voir app/jobs/queue.py
+# pour ce que ce choix coûte : l'API doit rester en UN SEUL processus.
 
 services:
   base:
@@ -30,30 +32,16 @@ services:
       retries: 10
     restart: unless-stopped
 
-  # La file de tâches. Persistée : une simulation déposée puis attendue ne doit
-  # pas disparaître parce qu'on a redémarré la pile entre-temps.
-  file:
-    image: redis:8-alpine
-    command: ['redis-server', '--appendonly', 'yes']
-    volumes:
-      - file:/data
-    healthcheck:
-      test: ['CMD', 'redis-cli', 'ping']
-      interval: 5s
-      timeout: 3s
-      retries: 10
-    restart: unless-stopped
-
   api:
     build: .
-    environment: &environnement
+    environment:
       EPIMAP_DB_URL: postgresql+psycopg://epimap:${POSTGRES_PASSWORD}@base:5432/epimap
-      EPIMAP_REDIS_URL: redis://file:6379/0
       EPIMAP_SECRET_KEY: ${EPIMAP_SECRET_KEY:?Générez-la - voir .env.example}
       EPIMAP_TOKEN_HOURS: ${EPIMAP_TOKEN_HOURS:-12}
-      EPIMAP_JOB_TIMEOUT_SECONDS: ${EPIMAP_JOB_TIMEOUT_SECONDS:-300}
-      EPIMAP_QUEUE_TTL_SECONDS: ${EPIMAP_QUEUE_TTL_SECONDS:-600}
       EPIMAP_RESULT_TTL_SECONDS: ${EPIMAP_RESULT_TTL_SECONDS:-900}
+      # Calculs menés en parallèle. Fixe, et c'est voulu : une simulation prend
+      # un cœur, il en faut quelques-uns de libres pour l'API et la base.
+      EPIMAP_WORKERS: ${EPIMAP_WORKERS:-2}
       EPIMAP_MAX_ACTIVE_JOBS: ${EPIMAP_MAX_ACTIVE_JOBS:-100}
       EPIMAP_MAX_ACCOUNT_JOBS: ${EPIMAP_MAX_ACCOUNT_JOBS:-3}
       EPIMAP_SUBMISSIONS_PER_HOUR: ${EPIMAP_SUBMISSIONS_PER_HOUR:-20}
@@ -64,59 +52,7 @@ services:
         # Attendre le démarrage du conteneur ne suffit pas : PostgreSQL accepte
         # les connexions plusieurs secondes après. On attend qu'il soit sain.
         condition: service_healthy
-      file:
-        condition: service_healthy
-    restart: unless-stopped
-
-  # Le worker : même image que l'API, autre commande. C'est indispensable et
-  # non une commodité — RQ ne met dans Redis qu'une référence de fonction, que
-  # le worker doit pouvoir importer. Il lui faut donc exactement le même code.
-  #
-  # `worker-pool -n N` lance N processus, chacun prenant une tâche à la fois.
-  # Ce nombre est FIXE et c'est voulu : la file sert à plafonner le CPU que les
-  # simulations peuvent prendre. Un pool qui grossirait avec la demande
-  # défferait précisément ce qu'on est venu chercher — dix tâches en attente
-  # donneraient dix calculs simultanés, et la contention qu'on voulait éviter.
-  #
-  # Le bon nombre se règle sur les cœurs, pas sur la longueur de la file. Une
-  # simulation utilise exactement un cœur ; il en faut donc quelques-uns de
-  # libres pour l'API, PostgreSQL et Redis.
-  worker:
-    build: .
-    command:
-      [
-        'rq',
-        'worker-pool',
-        '--url',
-        'redis://file:6379/0',
-        '-n',
-        '${EPIMAP_WORKERS:-2}',
-        'simulations',
-      ]
-    environment: *environnement
-    # Le worker hérite sinon du contrôle de santé de l'image, qui interroge un
-    # serveur web qu'il n'a pas : il resterait « unhealthy » en permanence, ce
-    # qui apprend à ne plus regarder cette colonne. Le sien vérifie ce qui le
-    # concerne — au moins un worker inscrit auprès de la file.
-    healthcheck:
-      test:
-        [
-          'CMD',
-          'python',
-          '-c',
-          'import sys; from app.jobs.queue import file, workers_available; sys.exit(0 if workers_available(file()) else 1)',
-        ]
-      interval: 30s
-      timeout: 5s
-      start_period: 20s
-      retries: 3
-    depends_on:
-      base:
-        condition: service_healthy
-      file:
-        condition: service_healthy
     restart: unless-stopped
 
 volumes:
   donnees:
-  file:

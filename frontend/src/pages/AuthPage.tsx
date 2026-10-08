@@ -5,39 +5,25 @@ import { ApiError } from '../api/http'
 import { useAuth } from '../auth/useAuth'
 import Etoile from '../components/Etoile'
 
-type Mode = 'connexion' | 'inscription'
-
-/** Doit refléter MIN_PASSWORD_LENGTH côté API : le serveur reste seul juge. */
-const LONGUEUR_MIN = 10
-
 export default function AuthPage() {
-  const { compte, enCours, connexion, inscription } = useAuth()
+  const { compte, enCours, connexion } = useAuth()
   const navigate = useNavigate()
-  const [mode, setMode] = useState<Mode>('connexion')
-  const [nom, setNom] = useState('')
   const [email, setEmail] = useState('')
   const [motDePasse, setMotDePasse] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
 
   useEffect(() => {
-    document.title = `${mode === 'connexion' ? 'Connexion' : 'Inscription'} — EPIMAP·MA`
-  }, [mode])
+    document.title = 'Connexion — EPIMAP·MA'
+  }, [])
 
-  if (compte) return <Navigate to="/tableau-de-bord" replace />
-
-  const changerMode = () => {
-    setMode(mode === 'connexion' ? 'inscription' : 'connexion')
-    setErreur(null)
-  }
+  if (compte)
+    return <Navigate to={compte.role === 'admin' ? '/admin' : '/tableau-de-bord'} replace />
 
   // Ces contrôles évitent un aller-retour réseau sur une saisie manifestement
   // incomplète ; ils ne remplacent pas la validation de l'API, qui décide.
   const verifierLaSaisie = (): string | null => {
     if (!email.trim() || !email.includes('@')) return 'Saisissez une adresse e-mail valide.'
-    if (mode === 'inscription' && !nom.trim()) return 'Saisissez votre nom.'
     if (!motDePasse) return 'Saisissez un mot de passe.'
-    if (mode === 'inscription' && motDePasse.length < LONGUEUR_MIN)
-      return `Le mot de passe doit faire au moins ${LONGUEUR_MIN} caractères.`
     return null
   }
 
@@ -50,11 +36,10 @@ export default function AuthPage() {
     }
 
     try {
-      if (mode === 'inscription') await inscription(nom, email, motDePasse)
-      else await connexion(email, motDePasse)
+      const session = await connexion(email, motDePasse)
       // Le mot de passe quitte la mémoire dès que le serveur a répondu.
       setMotDePasse('')
-      navigate('/tableau-de-bord', { replace: true })
+      navigate(session.role === 'admin' ? '/admin' : '/tableau-de-bord', { replace: true })
     } catch (err: unknown) {
       setErreur(err instanceof ApiError ? err.message : 'Erreur inattendue. Réessayez.')
     }
@@ -85,33 +70,12 @@ export default function AuthPage() {
               <Etoile className="h-5 w-5 text-accent" />
             </div>
 
-            <h1 className="mt-4 text-[24px] font-semibold tracking-tight">
-              {mode === 'connexion' ? 'Connexion' : 'Créer un accès'}
-            </h1>
+            <h1 className="mt-4 text-[24px] font-semibold tracking-tight">Connexion</h1>
             <p className="mt-1 text-[14.5px] text-encre-2">
-              {mode === 'connexion'
-                ? 'Accédez à votre tableau de bord et à vos simulations.'
-                : 'Un compte suffit pour lancer des simulations et retrouver vos résultats.'}
+              Accédez à votre espace avec les identifiants transmis par un administrateur.
             </p>
 
             <form onSubmit={soumettre} className="mt-6 space-y-4">
-              {mode === 'inscription' && (
-                <label className="block">
-                  <span className="text-[14px] font-medium">Nom</span>
-                  <input
-                    className={champ}
-                    value={nom}
-                    onChange={(e) => {
-                      setNom(e.target.value)
-                      setErreur(null)
-                    }}
-                    autoComplete="name"
-                    placeholder="Sayouba"
-                    disabled={enCours}
-                  />
-                </label>
-              )}
-
               <label className="block">
                 <span className="text-[14px] font-medium">Adresse e-mail</span>
                 <input
@@ -138,15 +102,9 @@ export default function AuthPage() {
                     setMotDePasse(e.target.value)
                     setErreur(null)
                   }}
-                  autoComplete={mode === 'connexion' ? 'current-password' : 'new-password'}
+                  autoComplete="current-password"
                   disabled={enCours}
                 />
-                {mode === 'inscription' && (
-                  <span className="mt-1 block text-[13px] text-encre-3">
-                    {LONGUEUR_MIN} caractères minimum. Une phrase dont vous vous souvenez vaut mieux
-                    qu'un mot court et tordu.
-                  </span>
-                )}
               </label>
 
               {erreur && (
@@ -166,11 +124,11 @@ export default function AuthPage() {
                 {enCours ? (
                   <>
                     <Loader2 size={15} className="animate-spin" />
-                    {mode === 'connexion' ? 'Connexion…' : 'Création…'}
+                    Connexion…
                   </>
                 ) : (
                   <>
-                    {mode === 'connexion' ? 'Se connecter' : 'Créer mon accès'}
+                    Se connecter
                     <ArrowRight size={15} />
                   </>
                 )}
@@ -178,14 +136,13 @@ export default function AuthPage() {
             </form>
 
             <p className="mt-5 text-center text-[14.5px] text-encre-2">
-              {mode === 'connexion' ? "Pas encore d'accès ?" : 'Déjà un accès ?'}{' '}
-              <button
-                onClick={changerMode}
-                disabled={enCours}
-                className="font-medium text-accent underline underline-offset-2 hover:text-accent-vif disabled:opacity-60"
+              Pas encore d'accès ?{' '}
+              <Link
+                to="/demander-acces"
+                className="font-medium text-accent underline underline-offset-2"
               >
-                {mode === 'connexion' ? 'Créer un accès' : 'Se connecter'}
-              </button>
+                Demander un accès
+              </Link>
             </p>
           </div>
         </div>

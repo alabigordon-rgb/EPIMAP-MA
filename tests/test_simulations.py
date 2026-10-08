@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
+from tests.accounts import create_test_account
 from tests.conftest import executer_simulation
 
 COURT = {"t_end": 4, "output_step_days": 1, "solver": "RK45"}
@@ -64,8 +65,8 @@ def test_one_account_never_sees_another_s_runs(client: TestClient, compte_neuf: 
     """La séparation est la raison d'être d'un historique nominatif."""
     mienne = executer_simulation(client, compte_neuf, "national", COURT)
 
-    autre = client.post(
-        "/api/v1/auth/signup",
+    autre = create_test_account(
+        client,
         json={
             "name": "Autre",
             "email": "autre-historique@epimap.test",

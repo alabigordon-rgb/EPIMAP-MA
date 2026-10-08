@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, status
-from rq import Queue
 
 from app.api.deposer import deposer
 from app.auth.dependencies import current_user
 from app.auth.models import User
-from app.jobs.queue import get_queue
+from app.jobs.queue import File, get_queue
 from app.jobs.schemas import TacheAcceptee
 from app.jobs.tasks import (
     executer_force_infection,
@@ -30,7 +29,7 @@ router = APIRouter(prefix="/api/v1", tags=["calculs"])
 def lancer_matrice_de_contact(
     payload: ContactMatrixRequest,
     user: User = Depends(current_user),
-    file: Queue = Depends(get_queue),
+    file: File = Depends(get_queue),
 ) -> TacheAcceptee:
     """La matrice de contacts choisie, et ce qu'on en lit directement.
 
@@ -49,7 +48,7 @@ def lancer_matrice_de_contact(
 def lancer_force_infection(
     payload: ForceOfInfectionRequest,
     user: User = Depends(current_user),
-    file: Queue = Depends(get_queue),
+    file: File = Depends(get_queue),
 ) -> TacheAcceptee:
     """λᵢ = β · Σⱼ Cᵢⱼ · (Iⱼ/Nⱼ), pour la prévalence fournie."""
     return deposer(executer_force_infection, payload, user, file)
@@ -63,7 +62,7 @@ def lancer_force_infection(
 def lancer_simulation_reseau(
     payload: NetworkSimulationRequest,
     user: User = Depends(current_user),
-    file: Queue = Depends(get_queue),
+    file: File = Depends(get_queue),
 ) -> TacheAcceptee:
     """Compare huit scénarios d'intervention sur les cinq contextes sociaux.
 

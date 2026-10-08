@@ -1,21 +1,16 @@
 from base64 import urlsafe_b64encode
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime, timedelta
-from types import SimpleNamespace
+from threading import Event
 
-import fakeredis
 import numpy as np
 import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
-from rq import Queue
 from sqlalchemy import inspect
 
 from app.auth.models import User
 from app.db import SessionLocal
-from app.jobs import admission
-from app.jobs.queue import get_queue, get_redis, workers_available
-from app.main import app
+from app.jobs import queue as queues
 from app.schemas import ForceOfInfectionRequest, NationalSimulationRequest, NetworkSimulationRequest
 from app.services.indicators import incidence_last_days
 from app.simulations import service
@@ -62,80 +57,125 @@ def test_invalid_contacts_are_refused_before_enqueue(client, auth_headers):
     assert response.status_code == 422
 
 
-def test_job_retention_is_set_on_the_job(client, auth_headers):
-    from app.config import QUEUE_TTL_SECONDS, RESULT_TTL_SECONDS
+def _tache_bloquante(bloque: Event):
+    """Une tâche qui occupe sa place jusqu'à ce qu'on la libère.
 
-    response = client.post("/api/v1/national/simulate", headers=auth_headers, json={"t_end": 2})
-    queue = app.dependency_overrides[get_queue]()
-    job = queue.fetch_job(response.json()["job_id"])
-    assert job.result_ttl == RESULT_TTL_SECONDS
-    assert job.ttl == QUEUE_TTL_SECONDS
+    Les quotas comptent les tâches *vivantes*. Un calcul instantané serait déjà
+    terminé au moment de la vérification suivante, et ne prouverait rien.
+    """
+
+    def tache(_payload, _user_id):
+        assert bloque.wait(5), "la tâche n'a pas été libérée"
+        return {"ok": True}
+
+    return tache
+
+
+def _tache_immediate(_payload, _user_id):
+    return {"ok": True, "simulation_id": 1}
+
+
+def test_a_finished_result_is_forgotten_after_its_retention(monkeypatch):
+    """Sans purge, le registre grossirait tant que le processus vit."""
+    file = queues.File(synchrone=True)
+    file.deposer("ancienne", _tache_immediate, {}, 100)
+    assert file.etat("ancienne", 100) is not None
+
+    # La purge a lieu au dépôt suivant : une rétention négative rend toute
+    # tâche terminée expirée, quel que soit le temps réellement écoulé.
+    monkeypatch.setattr(queues, "RESULT_TTL_SECONDS", -1)
+    file.deposer("nouvelle", _tache_immediate, {}, 100)
+
+    assert file.etat("ancienne", 100) is None
+    # Celle du dépôt courant est inscrite après la purge : elle survit.
+    assert file.etat("nouvelle", 100) is not None
 
 
 def test_account_admission_is_atomic_under_concurrency(monkeypatch):
-    monkeypatch.setattr(admission, "MAX_ACCOUNT_JOBS", 2)
-    queue = Queue("atomic", connection=fakeredis.FakeStrictRedis())
+    """Huit dépôts simultanés, un plafond de deux : exactement deux passent.
 
-    def attempt(n):
+    Le verrou de la file couvre la vérification *et* la réservation ; sans lui,
+    huit threads liraient tous « une seule place prise » et entreraient tous.
+    """
+    monkeypatch.setattr(queues, "MAX_ACCOUNT_JOBS", 2)
+    bloque = Event()
+    file = queues.File(workers=8)
+    tache = _tache_bloquante(bloque)
+
+    def tenter(n):
         try:
-            admission.reserve(queue, 100, f"job-{n}")
+            file.deposer(f"job-{n}", tache, {}, 100)
             return 202
         except HTTPException as exc:
             return exc.status_code
 
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        results = list(pool.map(attempt, range(8)))
-    assert results.count(202) == 2
-    assert results.count(429) == 6
+    try:
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            resultats = list(pool.map(tenter, range(8)))
+    finally:
+        bloque.set()
+
+    assert resultats.count(202) == 2
+    assert resultats.count(429) == 6
 
 
-def test_global_and_hourly_admission_limits(monkeypatch):
-    queue = Queue("limits", connection=fakeredis.FakeStrictRedis())
-    monkeypatch.setattr(admission, "MAX_ACTIVE_JOBS", 1)
-    admission.reserve(queue, 100, "first")
-    with pytest.raises(HTTPException) as exc:
-        admission.reserve(queue, 101, "second")
+def test_the_global_limit_refuses_a_full_queue(monkeypatch):
+    monkeypatch.setattr(queues, "MAX_ACTIVE_JOBS", 1)
+    bloque = Event()
+    file = queues.File(workers=2)
+    tache = _tache_bloquante(bloque)
+    try:
+        file.deposer("premiere", tache, {}, 100)
+        with pytest.raises(HTTPException) as exc:
+            file.deposer("seconde", tache, {}, 101)
+    finally:
+        bloque.set()
     assert exc.value.status_code == 503
-    queue.connection.flushdb()
-    monkeypatch.setattr(admission, "SUBMISSIONS_PER_HOUR", 1)
-    member, _ = admission.reserve(queue, 100, "third")
-    queue.connection.zrem(admission.ACTIVE_KEY, member)
+
+
+def test_the_hourly_quota_counts_finished_runs(monkeypatch):
+    """Le quota horaire compte les dépôts, pas les places occupées.
+
+    En mode synchrone la première tâche est déjà terminée — elle ne tient donc
+    aucune place — et c'est bien le quota horaire qui refuse la seconde.
+    """
+    monkeypatch.setattr(queues, "SUBMISSIONS_PER_HOUR", 1)
+    file = queues.File(synchrone=True)
+    file.deposer("premiere", _tache_immediate, {}, 100)
+
     with pytest.raises(HTTPException) as exc:
-        admission.reserve(queue, 100, "fourth")
+        file.deposer("seconde", _tache_immediate, {}, 100)
     assert exc.value.status_code == 429
     assert int(exc.value.headers["Retry-After"]) > 0
 
 
-def test_health_and_deposit_refuse_a_queue_without_workers(client, auth_headers):
-    redis = fakeredis.FakeStrictRedis()
-    queue = Queue("no-worker", connection=redis)
-    old_queue = app.dependency_overrides[get_queue]
-    old_redis = app.dependency_overrides[get_redis]
-    try:
-        app.dependency_overrides[get_queue] = lambda: queue
-        app.dependency_overrides[get_redis] = lambda: redis
-        response = client.get("/health")
-        assert response.status_code == 503
-        assert response.json()["workers"] == "unavailable"
-        assert client.get("/live").status_code == 200
-        assert (
-            client.post("/api/v1/national/simulate", json={}, headers=auth_headers).status_code
-            == 503
-        )
-    finally:
-        app.dependency_overrides[get_queue] = old_queue
-        app.dependency_overrides[get_redis] = old_redis
+def test_a_refused_deposit_does_not_consume_the_quota(monkeypatch):
+    """Un refus ne doit pas pénaliser deux fois."""
+    monkeypatch.setattr(queues, "MAX_ACTIVE_JOBS", 0)
+    file = queues.File(synchrone=True)
+    with pytest.raises(HTTPException):
+        file.deposer("refusee", _tache_immediate, {}, 100)
+
+    monkeypatch.setattr(queues, "MAX_ACTIVE_JOBS", 100)
+    monkeypatch.setattr(queues, "SUBMISSIONS_PER_HOUR", 1)
+    # Si le refus avait été compté, ce dépôt serait rejeté.
+    file.deposer("admise", _tache_immediate, {}, 100)
+    assert file.etat("admise", 100) is not None
 
 
-def test_expired_heartbeat_is_not_a_ready_worker(monkeypatch):
-    from app.jobs import queue as queues
+def test_health_degrades_when_the_database_is_unreachable(client, monkeypatch):
+    """Une API qui répond « ok » sans base ment : rien ne serait enregistré."""
+    assert client.get("/health").status_code == 200
 
-    queue = Queue("heartbeats", connection=fakeredis.FakeStrictRedis())
-    worker = SimpleNamespace(last_heartbeat=datetime.now(UTC) - timedelta(hours=1), worker_ttl=420)
-    monkeypatch.setattr(queues.Worker, "all", lambda **_: [worker])
-    assert not workers_available(queue)
-    worker.last_heartbeat = datetime.now(UTC)
-    assert workers_available(queue)
+    def coupee():
+        raise OSError("base injoignable")
+
+    monkeypatch.setattr("app.main.engine.connect", coupee)
+    reponse = client.get("/health")
+    assert reponse.status_code == 503
+    assert reponse.json()["database"] == "unreachable"
+    # /live ne dit que « le processus répond » : il reste vert.
+    assert client.get("/live").status_code == 200
 
 
 def test_history_pagination_and_snapshot(client, compte_neuf):

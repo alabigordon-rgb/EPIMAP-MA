@@ -101,6 +101,14 @@ function MenuCompte() {
             <div className="truncate font-mono text-[12px] text-encre-3">{compte.email}</div>
           </div>
 
+          {compte.role === 'admin' && (
+            <Link
+              to="/admin"
+              className="block rounded-md px-3 py-2 text-[14.5px] text-accent hover:bg-fond"
+            >
+              Administration des accès
+            </Link>
+          )}
           <button
             onClick={() => {
               deconnexion()

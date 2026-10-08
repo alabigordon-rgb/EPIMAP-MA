@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 import re
+from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
-
-from app.config import MIN_PASSWORD_LENGTH
 
 # Voluntarily permissive: the address is an identifier here, nothing is ever
 # sent to it. The point is to reject an obvious typo, not to decide what RFC
@@ -19,25 +18,23 @@ def _normalise_email(value: str) -> str:
     return email
 
 
-class SignupRequest(BaseModel):
-    name: str = Field(min_length=1, max_length=120)
+class AccessRequestInput(BaseModel):
+    first_name: str = Field(min_length=1, max_length=50)
+    last_name: str = Field(min_length=1, max_length=50)
     email: str = Field(max_length=320)
-    # The upper bound is not cosmetic: Argon2 hashes whatever it is given, so an
-    # unbounded field lets a single request burn arbitrary CPU.
-    password: str = Field(min_length=MIN_PASSWORD_LENGTH, max_length=200)
 
     @field_validator("email")
     @classmethod
     def check_email(cls, value: str) -> str:
         return _normalise_email(value)
 
-    @field_validator("name")
+    @field_validator("first_name", "last_name")
     @classmethod
     def strip_name(cls, value: str) -> str:
-        name = value.strip()
-        if not name:
-            raise ValueError("Le nom ne peut pas être vide.")
-        return name
+        value = value.strip()
+        if not value or any(ord(c) < 32 or ord(c) == 127 for c in value):
+            raise ValueError("Renseignez un nom valide.")
+        return value
 
 
 class LoginRequest(BaseModel):
@@ -51,6 +48,7 @@ class LoginRequest(BaseModel):
 
 
 class AccountResponse(BaseModel):
+    role: Literal["user", "admin"]
     id: int
     name: str
     email: str

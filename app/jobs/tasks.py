@@ -22,8 +22,8 @@ from app.services.regional_adapter import run_regional_simulation
 from app.simulations import service as historique
 
 #: Ce que la tâche renvoie. Le résultat lui-même n'y figure pas : il pèse de
-#: 20 à 250 ko et il est déjà écrit en base. Le faire aussi transiter par Redis
-#: reviendrait à le stocker deux fois, avec le risque que les deux divergent.
+#: 20 à 250 ko et il est déjà écrit en base. Le garder aussi dans le registre de
+#: la file reviendrait à le stocker deux fois, avec le risque qu'ils divergent.
 Resultat = dict[str, Any]
 
 #: Chaque portée : comment valider son corps de requête, et quoi appeler.
@@ -58,11 +58,11 @@ def provenance() -> dict[str, str]:
 def _executer(portee: str, payload: dict[str, Any], user_id: int) -> Resultat:
     """Corps commun à toutes les portées.
 
-    Le worker est un processus séparé : il ne partage ni la session de base de
-    données de l'API, ni ses objets. On reçoit donc un identifiant de compte,
-    pas un ``User`` — un objet SQLAlchemy attaché à une session fermée ne
-    survivrait pas à la sérialisation — et on ouvre ici notre propre session,
-    refermée avant de rendre la main.
+    La tâche ne partage pas la session de base de données de la requête qui l'a
+    déposée : celle-ci est refermée bien avant. On reçoit donc un identifiant de
+    compte, pas un ``User`` — un objet SQLAlchemy attaché à une session fermée
+    serait inutilisable — et on ouvre ici notre propre session, refermée avant
+    de rendre la main.
     """
     schema, calculer = CALCULS[portee]
 

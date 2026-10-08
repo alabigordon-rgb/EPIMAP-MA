@@ -10,6 +10,7 @@ interface CompteApi {
   id: number
   name: string
   email: string
+  role: 'user' | 'admin'
 }
 
 interface JetonApi {
@@ -25,7 +26,7 @@ export interface SessionOuverte {
 }
 
 function versCompte(c: CompteApi): Compte {
-  return { id: c.id, nom: c.name, email: c.email }
+  return { id: c.id, nom: c.name, email: c.email, role: c.role }
 }
 
 function versSession(reponse: JetonApi): SessionOuverte {
@@ -33,19 +34,6 @@ function versSession(reponse: JetonApi): SessionOuverte {
 }
 
 const enTetesJson = { 'Content-Type': 'application/json' }
-
-export async function inscrire(
-  nom: string,
-  email: string,
-  motDePasse: string,
-): Promise<SessionOuverte> {
-  const reponse = await requete<JetonApi>('/api/v1/auth/signup', {
-    method: 'POST',
-    headers: enTetesJson,
-    body: JSON.stringify({ name: nom, email, password: motDePasse }),
-  })
-  return versSession(reponse)
-}
 
 export async function seConnecter(email: string, motDePasse: string): Promise<SessionOuverte> {
   const reponse = await requete<JetonApi>('/api/v1/auth/login', {

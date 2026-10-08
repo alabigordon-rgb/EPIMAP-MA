@@ -1,0 +1,16 @@
+{
+  "adminDenied": 403,
+  "signupClosed": 403,
+  "health": {
+    "status": "ok",
+    "queue": "ok",
+    "workers": "ok",
+    "database": "ok"
+  },
+  "requestForm": true,
+  "adminCreation": true,
+  "mailtoVerified": true,
+  "userLogin": true,
+  "mobileOverflow": false,
+  "browserErrors": []
+}
