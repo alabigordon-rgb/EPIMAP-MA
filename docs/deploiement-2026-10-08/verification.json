@@ -1,0 +1,16 @@
+{
+  "health": {
+    "status": "ok",
+    "queue": "ok",
+    "workers": "ok",
+    "database": "ok"
+  },
+  "continueDidNotSubmit": true,
+  "explicitLaunchSucceeded": true,
+  "submissions": 1,
+  "cleanup": {
+    "simulations": 1,
+    "accountId": 1,
+    "accountDeleted": true
+  }
+}

@@ -1,0 +1,177 @@
+{
+  "source_populations": "RGPH 2014 (HCP), parts remises à l'échelle du total du paquet scientifique",
+  "population_totale": 36910000,
+  "population_rgph_2014": 33848242,
+  "source_geometrie": "frontend/src/data/regions.json (centroïdes pondérés par les aires)",
+  "genere_par": "tools/derive_regions.py",
+  "regions": [
+    {
+      "id": "tanger-tetouan-al-hoceima",
+      "nom": "Tanger-Tétouan-Al Hoceïma",
+      "chef_lieu": "Tanger",
+      "population_rgph_2014": 3556729,
+      "densite_hab_km2": 174,
+      "urbanisation": 0.61,
+      "part_population": 0.105078692,
+      "population": 3878455,
+      "centroide": [
+        -5.17731,
+        35.14799
+      ]
+    },
+    {
+      "id": "oriental",
+      "nom": "L'Oriental",
+      "chef_lieu": "Oujda",
+      "population_rgph_2014": 2314346,
+      "densite_hab_km2": 25,
+      "urbanisation": 0.66,
+      "part_population": 0.068374186,
+      "population": 2523691,
+      "centroide": [
+        -2.66065,
+        33.52181
+      ]
+    },
+    {
+      "id": "fes-meknes",
+      "nom": "Fès-Meknès",
+      "chef_lieu": "Fès",
+      "population_rgph_2014": 4236892,
+      "densite_hab_km2": 95,
+      "urbanisation": 0.62,
+      "part_population": 0.125173177,
+      "population": 4620142,
+      "centroide": [
+        -4.49262,
+        33.75351
+      ]
+    },
+    {
+      "id": "rabat-sale-kenitra",
+      "nom": "Rabat-Salé-Kénitra",
+      "chef_lieu": "Rabat",
+      "population_rgph_2014": 4580866,
+      "densite_hab_km2": 249,
+      "urbanisation": 0.7,
+      "part_population": 0.135335419,
+      "population": 4995230,
+      "centroide": [
+        -6.20955,
+        34.06692
+      ]
+    },
+    {
+      "id": "beni-mellal-khenifra",
+      "nom": "Béni Mellal-Khénifra",
+      "chef_lieu": "Béni Mellal",
+      "population_rgph_2014": 2520776,
+      "densite_hab_km2": 85,
+      "urbanisation": 0.5,
+      "part_population": 0.074472878,
+      "population": 2748794,
+      "centroide": [
+        -6.29989,
+        32.46018
+      ]
+    },
+    {
+      "id": "casablanca-settat",
+      "nom": "Casablanca-Settat",
+      "chef_lieu": "Casablanca",
+      "population_rgph_2014": 6861739,
+      "densite_hab_km2": 353,
+      "urbanisation": 0.74,
+      "part_population": 0.202720691,
+      "population": 7482421,
+      "centroide": [
+        -7.77386,
+        33.00562
+      ]
+    },
+    {
+      "id": "marrakech-safi",
+      "nom": "Marrakech-Safi",
+      "chef_lieu": "Marrakech",
+      "population_rgph_2014": 4520569,
+      "densite_hab_km2": 110,
+      "urbanisation": 0.54,
+      "part_population": 0.133554026,
+      "population": 4929479,
+      "centroide": [
+        -8.45621,
+        31.70394
+      ]
+    },
+    {
+      "id": "draa-tafilalet",
+      "nom": "Drâa-Tafilalet",
+      "chef_lieu": "Errachidia",
+      "population_rgph_2014": 1635008,
+      "densite_hab_km2": 13,
+      "urbanisation": 0.36,
+      "part_population": 0.048304074,
+      "population": 1782903,
+      "centroide": [
+        -5.35408,
+        31.20244
+      ]
+    },
+    {
+      "id": "souss-massa",
+      "nom": "Souss-Massa",
+      "chef_lieu": "Agadir",
+      "population_rgph_2014": 2676847,
+      "densite_hab_km2": 50,
+      "urbanisation": 0.58,
+      "part_population": 0.079083782,
+      "population": 2918982,
+      "centroide": [
+        -8.33758,
+        29.91795
+      ]
+    },
+    {
+      "id": "guelmim-oued-noun",
+      "nom": "Guelmim-Oued Noun",
+      "chef_lieu": "Guelmim",
+      "population_rgph_2014": 433757,
+      "densite_hab_km2": 6,
+      "urbanisation": 0.65,
+      "part_population": 0.012814757,
+      "population": 472993,
+      "centroide": [
+        -9.95115,
+        28.34357
+      ]
+    },
+    {
+      "id": "laayoune-sakia-el-hamra",
+      "nom": "Laâyoune-Sakia El Hamra",
+      "chef_lieu": "Laâyoune",
+      "population_rgph_2014": 367758,
+      "densite_hab_km2": 3,
+      "urbanisation": 0.93,
+      "part_population": 0.010864907,
+      "population": 401024,
+      "centroide": [
+        -12.013,
+        26.31185
+      ]
+    },
+    {
+      "id": "dakhla-oued-ed-dahab",
+      "nom": "Dakhla-Oued Ed-Dahab",
+      "chef_lieu": "Dakhla",
+      "population_rgph_2014": 142955,
+      "densite_hab_km2": 1,
+      "urbanisation": 0.73,
+      "part_population": 0.00422341,
+      "population": 155886,
+      "centroide": [
+        -14.47548,
+        22.87462
+      ]
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "incidence_constant_step_1": {
+    "actual": 7.0,
+    "expected": 7
+  },
+  "incidence_constant_step_2": {
+    "actual": 6.0,
+    "expected": 7
+  },
+  "incidence_constant_step_10": {
+    "actual": 0.0,
+    "expected": 7
+  },
+  "NationalSimulationRequest_sample_bound": {
+    "accepted": true,
+    "samples": 3650000000001
+  },
+  "NetworkSimulationRequest_sample_bound": {
+    "accepted": true,
+    "samples": 3650000000001
+  },
+  "infinite_gammaE_accepted": true,
+  "nan_prevalence_accepted": true,
+  "unsupported_context_preflight": "accepted",
+  "result_ttl": {
+    "configured": 900,
+    "job_value": null,
+    "rq_default": 500
+  },
+  "health_redis_down": {
+    "status": 200,
+    "body": {
+      "status": "degraded",
+      "queue": "unreachable"
+    }
+  },
+  "metadata_redis_down": {
+    "status": 200,
+    "capabilities": {
+      "national_seir": true,
+      "contact_heatmap": true,
+      "context_scenarios": true,
+      "risk_by_age": true,
+      "regional_geometry": false,
+      "hospital_pressure": false,
+      "observed_case_surveillance": false,
+      "network_scenarios": false
+    }
+  },
+  "history_query_loads_result_json": true
+}

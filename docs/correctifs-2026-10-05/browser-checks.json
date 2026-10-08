@@ -1,0 +1,209 @@
+{
+  "checks": [
+    {
+      "name": "accueil-1440",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "title": "EPIMAP·MA — Modélisation épidémique du Maroc",
+      "text": "E\nEPIMAP·MA\nModélisation épidémique\nArticle MBE 2024\nSimuler\nLamghari et al., Math. Biosci. Eng. 2024\nLes modèles épidémiques\ndu Maroc, exécutables\n\n4 modèles, du SEIR structuré par âge à la force d'infection instantanée. Chacun annonce ce qu'il calcule — équations, entrées, sorties, source — avant d'être lancé. Vous réglez ses paramètres, il tourne côté serveur, et chaque chiffre indique d'où il vient.\n\nSimuler\nComment ça marche\n36,9 M\nhabitants modélisés\n16\nclasses d'âge\n5\njeux de matrices\n12\nrégions représentées\nTrois écrans, d'un bout à l'autre\n\nRien à installer, rien à programmer. Les moteurs scientifiques tournent côté serveur ; vous ne manipulez que leurs entrées et leurs sorties.\n\n1\nChoisir le modèle\n\nChaque option affiche sa fiche avant d'être lancée : ce qu'elle calcule, avec quelles entrées, et d'où elle vient.\n\nSEIR structuré par âge\nSEIR multi-contextes\nMatrice de contacts\nForce d’infection\n2\nRégler les paramètres\n\nLes valeurs de référence du modèle sont pré-remplies, et seuls les champs qu'il consomme apparaissent. Vous ne changez que ce que vous voulez éprouver.\n\nConditions initiales\nÉpidémiologie\nTemps\nContacts\n3\nLire les indicateurs\n\nChaque modèle rend ses propres "
+    },
+    {
+      "name": "accueil-390",
+      "width": 390,
+      "scrollWidth": 390,
+      "title": "EPIMAP·MA — Modélisation épidémique du Maroc",
+      "text": "E\nEPIMAP·MA\nModélisation épidémique\nSimuler\nLamghari et al., Math. Biosci. Eng. 2024\nLes modèles épidémiques\ndu Maroc, exécutables\n\n4 modèles, du SEIR structuré par âge à la force d'infection instantanée. Chacun annonce ce qu'il calcule — équations, entrées, sorties, source — avant d'être lancé. Vous réglez ses paramètres, il tourne côté serveur, et chaque chiffre indique d'où il vient.\n\nSimuler\nComment ça marche\n36,9 M\nhabitants modélisés\n16\nclasses d'âge\n5\njeux de matrices\n12\nrégions représentées\nTrois écrans, d'un bout à l'autre\n\nRien à installer, rien à programmer. Les moteurs scientifiques tournent côté serveur ; vous ne manipulez que leurs entrées et leurs sorties.\n\n1\nChoisir le modèle\n\nChaque option affiche sa fiche avant d'être lancée : ce qu'elle calcule, avec quelles entrées, et d'où elle vient.\n\nSEIR structuré par âge\nSEIR multi-contextes\nMatrice de contacts\nForce d’infection\n2\nRégler les paramètres\n\nLes valeurs de référence du modèle sont pré-remplies, et seuls les champs qu'il consomme apparaissent. Vous ne changez que ce que vous voulez éprouver.\n\nConditions initiales\nÉpidémiologie\nTemps\nContacts\n3\nLire les indicateurs\n\nChaque modèle rend ses propres sorties : traject"
+    },
+    {
+      "name": "connexion-390",
+      "width": 390,
+      "scrollWidth": 390,
+      "title": "Connexion — EPIMAP·MA",
+      "text": "Retour à l'accueil\nE\nConnexion\n\nAccédez à votre tableau de bord et à vos simulations.\n\nAdresse e-mail\nMot de passe\nSe connecter\n\nPas encore d'accès ? Créer un accès"
+    },
+    {
+      "name": "dashboard-vierge-390",
+      "width": 390,
+      "scrollWidth": 390,
+      "title": "Tableau de bord — EPIMAP·MA",
+      "text": "E\nAU\nBIENVENUE, AUDIT LOCAL\nAucune simulation pour l'instant\n\nChoisissez la portée, réglez les paramètres et lancez le modèle. Vos résultats seront conservés ici.\n\nLancer une simulation\n\nSEIR structuré par âge · 16 classes · 36,9 M habitants"
+    },
+    {
+      "name": "dashboard-vierge-320",
+      "width": 320,
+      "scrollWidth": 320,
+      "title": "Tableau de bord — EPIMAP·MA",
+      "text": "E\nAU\nBIENVENUE, AUDIT LOCAL\nAucune simulation pour l'instant\n\nChoisissez la portée, réglez les paramètres et lancez le modèle. Vos résultats seront conservés ici.\n\nLancer une simulation\n\nSEIR structuré par âge · 16 classes · 36,9 M habitants"
+    },
+    {
+      "name": "dashboard-vierge-1440",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "title": "Tableau de bord — EPIMAP·MA",
+      "text": "E\nEPIMAP·MA\nTableau de bord\nAnalyses\nAU\nBIENVENUE, AUDIT LOCAL\nAucune simulation pour l'instant\n\nChoisissez la portée, réglez les paramètres et lancez le modèle. Vos résultats seront conservés ici.\n\nLancer une simulation\n\nSEIR structuré par âge · 16 classes · 36,9 M habitants"
+    },
+    {
+      "name": "dashboard-vierge-390",
+      "width": 390,
+      "scrollWidth": 390,
+      "title": "Tableau de bord — EPIMAP·MA",
+      "text": "E\nAU\nBIENVENUE, AUDIT LOCAL\nAucune simulation pour l'instant\n\nChoisissez la portée, réglez les paramètres et lancez le modèle. Vos résultats seront conservés ici.\n\nLancer une simulation\n\nSEIR structuré par âge · 16 classes · 36,9 M habitants"
+    },
+    {
+      "name": "dashboard-vierge-320",
+      "width": 320,
+      "scrollWidth": 320,
+      "title": "Tableau de bord — EPIMAP·MA",
+      "text": "E\nAU\nBIENVENUE, AUDIT LOCAL\nAucune simulation pour l'instant\n\nChoisissez la portée, réglez les paramètres et lancez le modèle. Vos résultats seront conservés ici.\n\nLancer une simulation\n\nSEIR structuré par âge · 16 classes · 36,9 M habitants"
+    },
+    {
+      "name": "dashboard-vierge-1440",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "title": "Tableau de bord — EPIMAP·MA",
+      "text": "E\nEPIMAP·MA\nTableau de bord\nAnalyses\nAU\nBIENVENUE, AUDIT LOCAL\nAucune simulation pour l'instant\n\nChoisissez la portée, réglez les paramètres et lancez le modèle. Vos résultats seront conservés ici.\n\nLancer une simulation\n\nSEIR structuré par âge · 16 classes · 36,9 M habitants"
+    },
+    {
+      "name": "modale-choix-1440",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "title": "Tableau de bord — EPIMAP·MA",
+      "text": "E\nEPIMAP·MA\nTableau de bord\nAnalyses\nAU\nBIENVENUE, AUDIT LOCAL\nAucune simulation pour l'instant\n\nChoisissez la portée, réglez les paramètres et lancez le modèle. Vos résultats seront conservés ici.\n\nLancer une simulation\n\nSEIR structuré par âge · 16 classes · 36,9 M habitants\n\nNouvelle simulation\n\nÉtape 1 sur 2 — modèle\n\nSEIR structuré par âge\n\nLe modèle de l’article, sur une population unique : 16 classes d’âge, à l’échelle du pays.\n\nSEIR multi-contextes\n\nLes mêmes équations sur cinq lieux de contact, pour comparer huit interventions.\n\nMatrice de contacts\n\nConsulter une matrice de contacts et ce qu’on en lit directement.\n\nForce d’infection\n\nQui est le plus exposé, pour une prévalence donnée, à un instant.\n\nSEIR structuré par âge\nTRAJECTOIRE DANS LE TEMPS\n\ndS/dt = −λᵢSᵢ, dEᵢ/dt = λᵢSᵢ − γE·Eᵢ, λᵢ = β Σⱼ Cᵢⱼ Iⱼ/Nⱼ\n\nENTRÉES\nβ, γE, γI — transmission et transitions\nConditions initiales E₀, I₀, R₀, par classe d’âge ou globales\nJeu de matrices de contacts et contexte social\nHorizon et pas de sortie, solveur numérique\nSORTIES\nTrajectoires S, E, I, R agrégées sur les 16 classes\nPic infectieux et jour du pic, taux d’attaque, incidence\nRisque par classe d’âge, R effectif dérivé\nINTERPRÉTATIO"
+    },
+    {
+      "name": "modale-national-1440",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "title": "Tableau de bord — EPIMAP·MA",
+      "text": "E\nEPIMAP·MA\nTableau de bord\nAnalyses\nAU\nBIENVENUE, AUDIT LOCAL\nAucune simulation pour l'instant\n\nChoisissez la portée, réglez les paramètres et lancez le modèle. Vos résultats seront conservés ici.\n\nLancer une simulation\n\nSEIR structuré par âge · 16 classes · 36,9 M habitants\n\nNouvelle simulation\n\nÉtape 2 sur 2 — paramètres · SEIR structuré par âge\n\nCONTACTS\n\nJeu de matrices et contexte social utilisés par la simulation.\n\nJeu de matrices\nNormal (SFM)\nDistance 0,45 m (SFM)\nDistance 1,22 m (SFM)\nDistance 2,00 m (SFM)\nPOLYMOD Maroc\nContexte social\nTous les contextes\nMénages\nÉcoles\nTravail\nEspaces publics\nCentres commerciaux\nTEMPS\n\nHorizon de projection et pas de sortie.\n\nHorizon de projection\njours\nPas de sortie\njour\nÉPIDÉMIOLOGIE\n\nβ, γE et γI contrôlent la transmission et les transitions SEIR.\n\nβ\nTransmission par contact\nγE\nPassage E → I (jour⁻¹)\nγI\nRécupération (jour⁻¹)\nCONDITIONS INITIALES\n\nE₀, I₀ et R₀. S₀ est calculé par le modèle : Nᵢ − E₀ − I₀ − R₀.\n\nGlobal\n16 classes\nE₀ par classe\nI₀ par classe\nR₀ par classe\nNUMÉRIQUE\nSolveur\nBDF\nRK45\nRadau\nLSODA\nBDF reproduit ode15s du code MATLAB d'origine.\nPortée\nLancer la simulation"
+    },
+    {
+      "name": "modal-focus",
+      "active": "Lancer la simulation "
+    },
+    {
+      "name": "modal-tab",
+      "inside": true,
+      "element": "<button type=\"button\" aria-label=\"Fermer\" class=\"rounded-md border border-trait p-1.5 text-encre-2 transition-colors hover:bg-fond disabled:opacity-40\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1"
+    },
+    {
+      "name": "modale-national-390",
+      "width": 390,
+      "scrollWidth": 390,
+      "title": "Tableau de bord — EPIMAP·MA",
+      "text": "E\nAU\nBIENVENUE, AUDIT LOCAL\nAucune simulation pour l'instant\n\nChoisissez la portée, réglez les paramètres et lancez le modèle. Vos résultats seront conservés ici.\n\nLancer une simulation\n\nSEIR structuré par âge · 16 classes · 36,9 M habitants\n\nNouvelle simulation\n\nÉtape 2 sur 2 — paramètres · SEIR structuré par âge\n\nCONTACTS\n\nJeu de matrices et contexte social utilisés par la simulation.\n\nJeu de matrices\nNormal (SFM)\nDistance 0,45 m (SFM)\nDistance 1,22 m (SFM)\nDistance 2,00 m (SFM)\nPOLYMOD Maroc\nContexte social\nTous les contextes\nMénages\nÉcoles\nTravail\nEspaces publics\nCentres commerciaux\nTEMPS\n\nHorizon de projection et pas de sortie.\n\nHorizon de projection\njours\nPas de sortie\njour\nÉPIDÉMIOLOGIE\n\nβ, γE et γI contrôlent la transmission et les transitions SEIR.\n\nβ\nTransmission par contact\nγE\nPassage E → I (jour⁻¹)\nγI\nRécupération (jour⁻¹)\nCONDITIONS INITIALES\n\nE₀, I₀ et R₀. S₀ est calculé par le modèle : Nᵢ − E₀ − I₀ − R₀.\n\nGlobal\n16 classes\nE₀ par classe\nI₀ par classe\nR₀ par classe\nNUMÉRIQUE\nSolveur\nBDF\nRK45\nRadau\nLSODA\nBDF reproduit ode15s du code MATLAB d'origine.\nPortée\nLancer la simulation"
+    },
+    {
+      "name": "escape-pendant-calcul",
+      "dialogueOuvert": true
+    },
+    {
+      "name": "resultats-national-1440",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "title": "Résultats — EPIMAP·MA",
+      "text": "E\nEPIMAP·MA\nTableau de bord\nAnalyses\nExporter\nNouvelle simulation\nAU\nRésultats — SEIR structuré par âge\n\nNormal (SFM) · Tous les contextes · 180 jours · solveur BDF · β = 0.0962\n\n2 alertes sur ce scénario\nAfficher\nR EFFECTIF DÉRIVÉ\ndérivé\n0,001\n\nValeur au terme de l'horizon · diagnostic de plateforme.\n\nINCIDENCE 7 JOURS\nsimulé\n2,96\n/100 000\n\nNouveaux passages E → I sur les 7 derniers jours simulés.\n\nPIC INFECTIEUX\nsimulé\n32,3 M\n\nAtteint au jour 80.\n\nTAUX D’ATTAQUE 65–79 ANS\ndérivé\n100,0 %\n0 %\n100 %\n\nTaux d'attaque pondéré des classes 65–79 ans.\n\nLecture guidée\n\nSynthèse des principaux résultats de la simulation nationale. Ces indicateurs sont produits par le modèle et ne constituent pas des observations épidémiologiques réelles.\n\nTransmission\n\nÀ la fin de l’horizon simulé, le R effectif dérivé vaut 0.00. Il se situe donc sous le seuil de référence 1 dans le diagnostic du modèle.\n\nPic infectieux\n\nLe maximum simulé atteint environ 32 262 851 personnes infectieuses autour du jour 80, sur un horizon total de 180 jours.\n\nCirculation simulée\n\nL’incidence des 7 derniers jours simulés est de 3.0 pour 100 000 habitants. Le taux d’attaque national atteint 100.0 % à la fin de l’horizon.\n\nClas"
+    },
+    {
+      "name": "resultats-national-390",
+      "width": 390,
+      "scrollWidth": 390,
+      "title": "Résultats — EPIMAP·MA",
+      "text": "E\nSimuler\nAU\nRésultats — SEIR structuré par âge\n\nNormal (SFM) · Tous les contextes · 180 jours · solveur BDF · β = 0.0962\n\n2 alertes\nR EFFECTIF DÉRIVÉ\ndérivé\n0,001\n\nValeur au terme de l'horizon · diagnostic de plateforme.\n\nINCIDENCE 7 JOURS\nsimulé\n2,96\n/100 000\n\nNouveaux passages E → I sur les 7 derniers jours simulés.\n\nPIC INFECTIEUX\nsimulé\n32,3 M\n\nAtteint au jour 80.\n\nTAUX D’ATTAQUE 65–79 ANS\ndérivé\n100,0 %\n0 %\n100 %\n\nTaux d'attaque pondéré des classes 65–79 ans.\n\nLecture guidée\n\nSynthèse des principaux résultats de la simulation nationale. Ces indicateurs sont produits par le modèle et ne constituent pas des observations épidémiologiques réelles.\n\nTransmission\n\nÀ la fin de l’horizon simulé, le R effectif dérivé vaut 0.00. Il se situe donc sous le seuil de référence 1 dans le diagnostic du modèle.\n\nPic infectieux\n\nLe maximum simulé atteint environ 32 262 851 personnes infectieuses autour du jour 80, sur un horizon total de 180 jours.\n\nCirculation simulée\n\nL’incidence des 7 derniers jours simulés est de 3.0 pour 100 000 habitants. Le taux d’attaque national atteint 100.0 % à la fin de l’horizon.\n\nClasses 65–79 ans\n\nLe taux d’attaque pondéré simulé pour les classes 65–79 ans est de"
+    },
+    {
+      "name": "resultats-national-320",
+      "width": 320,
+      "scrollWidth": 320,
+      "title": "Résultats — EPIMAP·MA",
+      "text": "E\nSimuler\nAU\nRésultats — SEIR structuré par âge\n\nNormal (SFM) · Tous les contextes · 180 jours · solveur BDF · β = 0.0962\n\n2 alertes\nR EFFECTIF DÉRIVÉ\ndérivé\n0,001\n\nValeur au terme de l'horizon · diagnostic de plateforme.\n\nINCIDENCE 7 JOURS\nsimulé\n2,96\n/100 000\n\nNouveaux passages E → I sur les 7 derniers jours simulés.\n\nPIC INFECTIEUX\nsimulé\n32,3 M\n\nAtteint au jour 80.\n\nTAUX D’ATTAQUE 65–79 ANS\ndérivé\n100,0 %\n0 %\n100 %\n\nTaux d'attaque pondéré des classes 65–79 ans.\n\nLecture guidée\n\nSynthèse des principaux résultats de la simulation nationale. Ces indicateurs sont produits par le modèle et ne constituent pas des observations épidémiologiques réelles.\n\nTransmission\n\nÀ la fin de l’horizon simulé, le R effectif dérivé vaut 0.00. Il se situe donc sous le seuil de référence 1 dans le diagnostic du modèle.\n\nPic infectieux\n\nLe maximum simulé atteint environ 32 262 851 personnes infectieuses autour du jour 80, sur un horizon total de 180 jours.\n\nCirculation simulée\n\nL’incidence des 7 derniers jours simulés est de 3.0 pour 100 000 habitants. Le taux d’attaque national atteint 100.0 % à la fin de l’horizon.\n\nClasses 65–79 ans\n\nLe taux d’attaque pondéré simulé pour les classes 65–79 ans est de"
+    },
+    {
+      "name": "mobile-navigation",
+      "links": [
+        {
+          "text": "EEPIMAP·MA",
+          "href": "/"
+        },
+        {
+          "text": "Tableau de bord",
+          "href": "/tableau-de-bord"
+        },
+        {
+          "text": "Résultats de simulation",
+          "href": "/resultats"
+        }
+      ]
+    },
+    {
+      "name": "result-route",
+      "url": "/resultats/6"
+    },
+    {
+      "name": "resultats-reload-320",
+      "width": 320,
+      "scrollWidth": 320,
+      "title": "Résultats — EPIMAP·MA",
+      "text": "E\nSimuler\nAU\nRésultats — SEIR structuré par âge\n\nNormal (SFM) · Tous les contextes · 180 jours · solveur BDF · β = 0.0962\n\n2 alertes\nR EFFECTIF DÉRIVÉ\ndérivé\n0,001\n\nValeur au terme de l'horizon · diagnostic de plateforme.\n\nINCIDENCE 7 JOURS\nsimulé\n2,96\n/100 000\n\nNouveaux passages E → I sur les 7 derniers jours simulés.\n\nPIC INFECTIEUX\nsimulé\n32,3 M\n\nAtteint au jour 80.\n\nTAUX D’ATTAQUE 65–79 ANS\ndérivé\n100,0 %\n0 %\n100 %\n\nTaux d'attaque pondéré des classes 65–79 ans.\n\nLecture guidée\n\nSynthèse des principaux résultats de la simulation nationale. Ces indicateurs sont produits par le modèle et ne constituent pas des observations épidémiologiques réelles.\n\nTransmission\n\nÀ la fin de l’horizon simulé, le R effectif dérivé vaut 0.00. Il se situe donc sous le seuil de référence 1 dans le diagnostic du modèle.\n\nPic infectieux\n\nLe maximum simulé atteint environ 32 262 851 personnes infectieuses autour du jour 80, sur un horizon total de 180 jours.\n\nCirculation simulée\n\nL’incidence des 7 derniers jours simulés est de 3.0 pour 100 000 habitants. Le taux d’attaque national atteint 100.0 % à la fin de l’horizon.\n\nClasses 65–79 ans\n\nLe taux d’attaque pondéré simulé pour les classes 65–79 ans est de"
+    },
+    {
+      "name": "historique-320",
+      "width": 320,
+      "scrollWidth": 320,
+      "title": "Tableau de bord — EPIMAP·MA",
+      "text": "E\nSimuler\nAU\nVos simulations\n\n1 exécution enregistrée. Ouvrez celle que vous voulez revoir.\n\nNormal (SFM) · Tous les contextes\nSEIR STRUCTURÉ PAR ÂGE\n05 oct., 18:05 · 180 jours\nPIC\n32,3 M"
+    },
+    {
+      "name": "modeles-offerts",
+      "options": [
+        "SEIR structuré par âge\n\nLe modèle de l’article, sur une population unique : 16 classes d’âge, à l’échelle du pays.",
+        "SEIR multi-contextes\n\nLes mêmes équations sur cinq lieux de contact, pour comparer huit interventions.",
+        "Matrice de contacts\n\nConsulter une matrice de contacts et ce qu’on en lit directement.",
+        "Force d’infection\n\nQui est le plus exposé, pour une prévalence donnée, à un instant."
+      ]
+    },
+    {
+      "name": "resultats-contacts-1440",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "title": "Résultats — EPIMAP·MA",
+      "text": "E\nEPIMAP·MA\nTableau de bord\nAnalyses\nExporter\nNouvelle simulation\nAU\nMatrice de contacts\n\nNormal (SFM) · Tous les contextes\n\nCONTACTS AU TOTAL\n855\nsomme de la matrice\nMOYENNE PAR CLASSE\n53,5\ncontacts quotidiens\nCLASSE LA PLUS EXPOSÉE\n15-19\nans\nMatrice 16 × 16\n\nNombre moyen de contacts quotidiens entre une personne de la classe en ligne et les personnes de la classe en colonne.\n\nans\t0-4\t5-9\t10-14\t15-19\t20-24\t25-29\t30-34\t35-39\t40-44\t45-49\t50-54\t55-59\t60-64\t65-69\t70-74\t75-79\n0-4\t0,1\t0,2\t0,1\t0,1\t\t0,2\t\t\t\t\t\t\t\t\t\t\n5-9\t\t3,2\t2,2\t0,9\t0,3\t0,4\t1,4\t0,4\t0,1\t0,2\t0,2\t0,6\t0,1\t\t\t\n10-14\t0,1\t2,0\t13,9\t9,2\t1,9\t2,0\t2,2\t4,6\t1,4\t1,0\t0,7\t1,3\t1,2\t0,5\t\t\n15-19\t0,1\t1,5\t10,2\t29,3\t8,7\t6,2\t5,1\t5,2\t7,3\t3,7\t2,4\t2,2\t1,8\t1,9\t0,7\t\n20-24\t0,1\t0,8\t7,2\t17,6\t14,2\t7,3\t4,7\t3,6\t3,2\t4,6\t1,8\t1,2\t0,8\t0,6\t0,5\t0,1\n25-29\t0,3\t1,0\t4,4\t10,1\t6,7\t17,4\t9,5\t5,2\t3,2\t2,7\t4,4\t2,0\t0,8\t0,5\t0,4\t0,3\n30-34\t\t2,6\t6,5\t9,9\t4,4\t9,8\t18,4\t9,5\t4,9\t3,9\t3,2\t4,9\t1,2\t0,6\t0,3\t0,3\n35-39\t\t0,7\t8,7\t7,9\t3,7\t5,7\t10,1\t17,8\t8,9\t4,2\t3,0\t3,3\t3,0\t0,9\t0,3\t0,2\n40-44\t\t0,4\t3,9\t10,1\t3,8\t4,1\t6,1\t10,2\t17,7\t6,7\t4,0\t3,2\t1,9\t1,7\t0,4\t0,3\n45-49\t0,1\t0,8\t2,9\t6,8\t6,5\t4,2\t6,0\t6,6\t9,3\t12,2\t6,8\t4,7\t2,0\t1,3\t0,9\t0,2\n50-54\t0,1\t0,8\t2,4\t5,0\t2,9\t7,3\t5,7\t5,4\t6,1\t7,7\t11,5\t6,9\t3,4\t1,4\t0,7\t0,5\n55-59"
+    },
+    {
+      "name": "resultats-contacts-390",
+      "width": 390,
+      "scrollWidth": 390,
+      "title": "Résultats — EPIMAP·MA",
+      "text": "E\nSimuler\nAU\nMatrice de contacts\n\nNormal (SFM) · Tous les contextes\n\nCONTACTS AU TOTAL\n855\nsomme de la matrice\nMOYENNE PAR CLASSE\n53,5\ncontacts quotidiens\nCLASSE LA PLUS EXPOSÉE\n15-19\nans\nMatrice 16 × 16\n\nNombre moyen de contacts quotidiens entre une personne de la classe en ligne et les personnes de la classe en colonne.\n\nans\t0-4\t5-9\t10-14\t15-19\t20-24\t25-29\t30-34\t35-39\t40-44\t45-49\t50-54\t55-59\t60-64\t65-69\t70-74\t75-79\n0-4\t0,1\t0,2\t0,1\t0,1\t\t0,2\t\t\t\t\t\t\t\t\t\t\n5-9\t\t3,2\t2,2\t0,9\t0,3\t0,4\t1,4\t0,4\t0,1\t0,2\t0,2\t0,6\t0,1\t\t\t\n10-14\t0,1\t2,0\t13,9\t9,2\t1,9\t2,0\t2,2\t4,6\t1,4\t1,0\t0,7\t1,3\t1,2\t0,5\t\t\n15-19\t0,1\t1,5\t10,2\t29,3\t8,7\t6,2\t5,1\t5,2\t7,3\t3,7\t2,4\t2,2\t1,8\t1,9\t0,7\t\n20-24\t0,1\t0,8\t7,2\t17,6\t14,2\t7,3\t4,7\t3,6\t3,2\t4,6\t1,8\t1,2\t0,8\t0,6\t0,5\t0,1\n25-29\t0,3\t1,0\t4,4\t10,1\t6,7\t17,4\t9,5\t5,2\t3,2\t2,7\t4,4\t2,0\t0,8\t0,5\t0,4\t0,3\n30-34\t\t2,6\t6,5\t9,9\t4,4\t9,8\t18,4\t9,5\t4,9\t3,9\t3,2\t4,9\t1,2\t0,6\t0,3\t0,3\n35-39\t\t0,7\t8,7\t7,9\t3,7\t5,7\t10,1\t17,8\t8,9\t4,2\t3,0\t3,3\t3,0\t0,9\t0,3\t0,2\n40-44\t\t0,4\t3,9\t10,1\t3,8\t4,1\t6,1\t10,2\t17,7\t6,7\t4,0\t3,2\t1,9\t1,7\t0,4\t0,3\n45-49\t0,1\t0,8\t2,9\t6,8\t6,5\t4,2\t6,0\t6,6\t9,3\t12,2\t6,8\t4,7\t2,0\t1,3\t0,9\t0,2\n50-54\t0,1\t0,8\t2,4\t5,0\t2,9\t7,3\t5,7\t5,4\t6,1\t7,7\t11,5\t6,9\t3,4\t1,4\t0,7\t0,5\n55-59\t\t1,6\t3,2\t3,9\t2,0\t3,5\t7,4\t4,8\t4,4\t4,8\t6,5\t13,7\t5,0\t1,8\t0"
+    },
+    {
+      "name": "resultats-lambda-1440",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "title": "Résultats — EPIMAP·MA",
+      "text": "E\nEPIMAP·MA\nTableau de bord\nAnalyses\nExporter\nNouvelle simulation\nAU\nForce d’infection\n\nNormal (SFM) · Tous les contextes\n\n1 note méthodologique sur ce scénario\nAfficher\nΛ MAXIMAL\n0,08303\nΛ MOYEN\n0,05144\nCLASSE LA PLUS EXPOSÉE\n15-19\nans\nForce d'infection par classe d'âge\n\nComparée au jeu « Distance 2,00 m (SFM) », à prévalence identique.\n\nCLASSE\tΛ\tΛ COMPARÉ\tÉCART\n0-4\t\n0,00074\n\t0,00000\t100,0 %\n5-9\t\n0,00974\n\t0,00018\t98,1 %\n10-14\t\n0,04035\n\t0,00086\t97,9 %\n15-19\t\n0,08303\n\t0,00432\t94,8 %\n20-24\t\n0,06575\n\t0,00319\t95,1 %\n25-29\t\n0,06636\n\t0,00455\t93,1 %\n30-34\t\n0,07743\n\t0,00493\t93,6 %\n35-39\t\n0,07543\n\t0,00586\t92,2 %\n40-44\t\n0,07168\n\t0,00508\t92,9 %\n45-49\t\n0,06847\n\t0,00509\t92,6 %\n50-54\t\n0,06516\n\t0,00425\t93,5 %\n55-59\t\n0,06116\n\t0,00339\t94,5 %\n60-64\t\n0,05003\n\t0,00278\t94,4 %\n65-69\t\n0,03645\n\t0,00174\t95,2 %\n70-74\t\n0,02712\n\t0,00114\t95,8 %\n75-79\t\n0,02406\n\t0,00069\t97,1 %\n\nC’est le terme que les modèles SEIR intègrent dans le temps, regardé ici figé. Une photographie de l’exposition, pas une trajectoire : elle ne dit pas ce qui se passe ensuite."
+    },
+    {
+      "name": "resultats-lambda-390",
+      "width": 390,
+      "scrollWidth": 390,
+      "title": "Résultats — EPIMAP·MA",
+      "text": "E\nSimuler\nAU\nForce d’infection\n\nNormal (SFM) · Tous les contextes\n\n1 note méthodologique\nΛ MAXIMAL\n0,08303\nΛ MOYEN\n0,05144\nCLASSE LA PLUS EXPOSÉE\n15-19\nans\nForce d'infection par classe d'âge\n\nComparée au jeu « Distance 2,00 m (SFM) », à prévalence identique.\n\nCLASSE\tΛ\tΛ COMPARÉ\tÉCART\n0-4\t\n0,00074\n\t0,00000\t100,0 %\n5-9\t\n0,00974\n\t0,00018\t98,1 %\n10-14\t\n0,04035\n\t0,00086\t97,9 %\n15-19\t\n0,08303\n\t0,00432\t94,8 %\n20-24\t\n0,06575\n\t0,00319\t95,1 %\n25-29\t\n0,06636\n\t0,00455\t93,1 %\n30-34\t\n0,07743\n\t0,00493\t93,6 %\n35-39\t\n0,07543\n\t0,00586\t92,2 %\n40-44\t\n0,07168\n\t0,00508\t92,9 %\n45-49\t\n0,06847\n\t0,00509\t92,6 %\n50-54\t\n0,06516\n\t0,00425\t93,5 %\n55-59\t\n0,06116\n\t0,00339\t94,5 %\n60-64\t\n0,05003\n\t0,00278\t94,4 %\n65-69\t\n0,03645\n\t0,00174\t95,2 %\n70-74\t\n0,02712\n\t0,00114\t95,8 %\n75-79\t\n0,02406\n\t0,00069\t97,1 %\n\nC’est le terme que les modèles SEIR intègrent dans le temps, regardé ici figé. Une photographie de l’exposition, pas une trajectoire : elle ne dit pas ce qui se passe ensuite."
+    },
+    {
+      "name": "resultats-network-1440",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "title": "Résultats — EPIMAP·MA",
+      "text": "E\nEPIMAP·MA\nTableau de bord\nAnalyses\nExporter\nNouvelle simulation\nAU\nSEIR multi-contextes\n\nNormal (SFM) · Cinq contextes sociaux\n\n2 notes méthodologiques sur ce scénario\nAfficher\nSCÉNARIOS COMPARÉS\n8\nCONTEXTES\n5\nDomiciles, Écoles, Lieux de travail, Espaces publics, Commerces\nPIC DE RÉFÉRENCE\n32,1 M\njour 107\nEffet de chaque intervention\n\nChaque scénario est rapporté aux contacts normaux, qui servent de référence.\n\nSCÉNARIO\tPIC INFECTIEUX\tJOUR DU PIC\tRÉDUCTION DU PIC\tRÉDUCTION INCIDENCE\nContacts normauxréférence\t32,1 M\t107\t—\t—\nDistanciation\t1,2 M\t180\t96,3 %\t96,7 %\nRestriction des déplacements\t32 M\t94\t0,1 %\t-0,0 %\nDistanciation + restriction\t4 k\t180\t100,0 %\t100,0 %\nFermeture des lieux de travail\t9 M\t180\t71,9 %\t74,8 %\nFermeture des écoles\t1,5 M\t180\t95,4 %\t95,9 %\nFermeture des espaces publics\t3 k\t180\t100,0 %\t100,0 %\nFermeture des commerces\t4,9 M\t180\t84,7 %\t86,4 %\n\nCe qui se lit ici est l’écart entre interventions, pas une trajectoire isolée. Les occupations de contextes viennent d’une répartition par âge normalisée, à remplacer par des données observées."
+    },
+    {
+      "name": "resultats-network-390",
+      "width": 390,
+      "scrollWidth": 390,
+      "title": "Résultats — EPIMAP·MA",
+      "text": "E\nSimuler\nAU\nSEIR multi-contextes\n\nNormal (SFM) · Cinq contextes sociaux\n\n2 notes méthodologiques\nSCÉNARIOS COMPARÉS\n8\nCONTEXTES\n5\nDomiciles, Écoles, Lieux de travail, Espaces publics, Commerces\nPIC DE RÉFÉRENCE\n32,1 M\njour 107\nEffet de chaque intervention\n\nChaque scénario est rapporté aux contacts normaux, qui servent de référence.\n\nSCÉNARIO\tPIC INFECTIEUX\tJOUR DU PIC\tRÉDUCTION DU PIC\tRÉDUCTION INCIDENCE\nContacts normauxréférence\t32,1 M\t107\t—\t—\nDistanciation\t1,2 M\t180\t96,3 %\t96,7 %\nRestriction des déplacements\t32 M\t94\t0,1 %\t-0,0 %\nDistanciation + restriction\t4 k\t180\t100,0 %\t100,0 %\nFermeture des lieux de travail\t9 M\t180\t71,9 %\t74,8 %\nFermeture des écoles\t1,5 M\t180\t95,4 %\t95,9 %\nFermeture des espaces publics\t3 k\t180\t100,0 %\t100,0 %\nFermeture des commerces\t4,9 M\t180\t84,7 %\t86,4 %\n\nCe qui se lit ici est l’écart entre interventions, pas une trajectoire isolée. Les occupations de contextes viennent d’une répartition par âge normalisée, à remplacer par des données observées."
+    }
+  ],
+  "errors": []
+}

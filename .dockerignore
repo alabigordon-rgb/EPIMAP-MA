@@ -1,0 +1,23 @@
+# Ce qui est reconstruit dans l'image
+frontend/node_modules
+frontend/dist
+**/__pycache__
+**/*.py[cod]
+
+# Ce qui ne doit jamais y entrer
+.env
+.venv
+venv
+data/
+*.db
+backups/
+
+# Ce qui n'y sert à rien
+.git
+.gitignore
+.pytest_cache
+.idea
+.vscode
+tests
+frontend/design
+*.log

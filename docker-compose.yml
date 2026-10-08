@@ -1,0 +1,58 @@
+# Pile complète : base PostgreSQL + API servant aussi l'interface React.
+#
+#   cp .env.example .env    puis renseigner les deux clefs (voir le README)
+#   docker compose up --build
+#
+# L'application est alors sur http://localhost:8000
+#
+# Deux services : la base et l'API. Les simulations tournent dans un pool de
+# threads de l'API elle-même — ni Redis, ni worker séparé. Voir app/jobs/queue.py
+# pour ce que ce choix coûte : l'API doit rester en UN SEUL processus.
+
+services:
+  base:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: epimap
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Renseignez POSTGRES_PASSWORD dans .env}
+      POSTGRES_DB: epimap
+    volumes:
+      - donnees:/var/lib/postgresql/data
+    # La base n'est pas publiée sur l'hôte : seule l'API la joint, par le
+    # réseau interne de la pile.
+    healthcheck:
+      # Une vraie requête, pas un pg_isready : celui-ci répond « prête » dès
+      # que le port accepte des connexions, même pour un rôle et une base qui
+      # n'existent pas. Le portillon `depends_on: service_healthy` laisserait
+      # alors passer l'API avant que la base soit utilisable, et son démarrage
+      # échouerait sur une base pourtant déclarée saine.
+      test: ['CMD-SHELL', 'psql -U epimap -d epimap -c "select 1" || exit 1']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build: .
+    environment:
+      EPIMAP_DB_URL: postgresql+psycopg://epimap:${POSTGRES_PASSWORD}@base:5432/epimap
+      EPIMAP_SECRET_KEY: ${EPIMAP_SECRET_KEY:?Générez-la - voir .env.example}
+      EPIMAP_TOKEN_HOURS: ${EPIMAP_TOKEN_HOURS:-12}
+      EPIMAP_RESULT_TTL_SECONDS: ${EPIMAP_RESULT_TTL_SECONDS:-900}
+      # Calculs menés en parallèle. Fixe, et c'est voulu : une simulation prend
+      # un cœur, il en faut quelques-uns de libres pour l'API et la base.
+      EPIMAP_WORKERS: ${EPIMAP_WORKERS:-2}
+      EPIMAP_MAX_ACTIVE_JOBS: ${EPIMAP_MAX_ACTIVE_JOBS:-100}
+      EPIMAP_MAX_ACCOUNT_JOBS: ${EPIMAP_MAX_ACCOUNT_JOBS:-3}
+      EPIMAP_SUBMISSIONS_PER_HOUR: ${EPIMAP_SUBMISSIONS_PER_HOUR:-20}
+    ports:
+      - '${EPIMAP_PORT:-8000}:8000'
+    depends_on:
+      base:
+        # Attendre le démarrage du conteneur ne suffit pas : PostgreSQL accepte
+        # les connexions plusieurs secondes après. On attend qu'il soit sain.
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  donnees:
