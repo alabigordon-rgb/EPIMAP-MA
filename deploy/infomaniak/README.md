@@ -106,7 +106,10 @@ Une seule est obligatoire :
 
 ```bash
 cd ~/epimap
-python3 -c "import secrets; print('EPIMAP_SECRET_KEY=' + secrets.token_urlsafe(48))" > .env
+# Le python3 du système est un 3.4 : le module secrets n'y existe pas encore.
+# On utilise celui que l'installateur vient de poser.
+deploy/infomaniak/python/bin/python3.13 -c \
+  "import secrets; print('EPIMAP_SECRET_KEY=' + secrets.token_urlsafe(48))" > .env
 chmod 600 .env
 ```
 
