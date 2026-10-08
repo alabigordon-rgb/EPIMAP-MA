@@ -40,6 +40,35 @@ function journal(...args) {
   console.log(new Date().toISOString(), ...args);
 }
 
+/**
+ * Lit un `.env` à la racine du dépôt et le verse dans l'environnement du fils.
+ *
+ * Sur un mutualisé on ne contrôle pas toujours les variables d'environnement du
+ * site, et sans `EPIMAP_SECRET_KEY` l'application en tire une au hasard à chaque
+ * démarrage : tout le monde est déconnecté au moindre redémarrage, sans un mot.
+ *
+ * Les variables réellement présentes dans l'environnement gardent la priorité,
+ * comme le veut l'usage : le fichier complète, il n'impose pas.
+ */
+function lireEnv() {
+  const vars = {};
+  let texte;
+  try {
+    texte = fs.readFileSync(path.join(PROJET, '.env'), 'utf8');
+  } catch (err) {
+    if (err.code !== 'ENOENT') journal('.env illisible :', err.message);
+    return vars;
+  }
+  for (const ligne of texte.split('\n')) {
+    const trouve = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/.exec(ligne);
+    if (!trouve) continue; // commentaire, ligne vide, ou syntaxe inattendue
+    let valeur = trouve[2].trim();
+    if (/^(".*"|'.*')$/.test(valeur)) valeur = valeur.slice(1, -1);
+    vars[trouve[1]] = valeur;
+  }
+  return vars;
+}
+
 function demarrerApi() {
   if (onFerme) return;
 
@@ -50,11 +79,23 @@ function demarrerApi() {
     if (e.code !== 'ENOENT') journal('socket résiduelle non supprimée :', e.message);
   }
 
+  const fichier = lireEnv();
+  if (!(fichier.EPIMAP_SECRET_KEY || process.env.EPIMAP_SECRET_KEY)) {
+    journal(
+      'AVERTISSEMENT : EPIMAP_SECRET_KEY absente. Une clef aléatoire sera tirée ' +
+        'et toutes les sessions seront perdues à chaque redémarrage. ' +
+        'Renseigne-la dans ' + path.join(PROJET, '.env'),
+    );
+  }
+
   api = spawn(PYTHON, ['-m', 'uvicorn', 'app.main:app', '--uds', SOCKET], {
     cwd: PROJET,
     // PYTHONPATH : uvicorn est lancé par son module, ce qui n'ajoute pas le
     // répertoire de travail au chemin d'import.
-    env: Object.assign({}, process.env, { PYTHONPATH: PROJET, PYTHONUNBUFFERED: '1' }),
+    env: Object.assign({}, fichier, process.env, {
+      PYTHONPATH: PROJET,
+      PYTHONUNBUFFERED: '1',
+    }),
     stdio: ['ignore', 'inherit', 'inherit'],
   });
 

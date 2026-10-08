@@ -97,17 +97,33 @@ Dans le manager Infomaniak, crée un site **Node.js** sur le domaine et déclare
 
 ## Configuration
 
-Une seule variable est obligatoire :
+`app.js` lit un `.env` à la racine du dépôt et le passe à Python. Sur un
+mutualisé on ne contrôle pas forcément les variables d'environnement du site ;
+ce fichier est donc la voie normale. Les variables réellement présentes dans
+l'environnement gardent la priorité.
+
+Une seule est obligatoire :
 
 ```bash
-EPIMAP_SECRET_KEY=…    # 48 caractères aléatoires, voir .env.example
+cd ~/epimap
+python3 -c "import secrets; print('EPIMAP_SECRET_KEY=' + secrets.token_urlsafe(48))" > .env
+chmod 600 .env
 ```
 
-La base SQLite se crée toute seule dans `data/epimap.db` à la racine du dépôt.
-Pour créer le premier administrateur :
+**Sans elle, l'application tire une clef au hasard à chaque démarrage** et
+déconnecte tout le monde à chaque redémarrage du processus — ce que le mutualisé
+fait quand il veut. `app.js` le signale dans son journal au lieu de laisser le
+symptôme inexpliqué. Vérifié : avec la clef, un jeton survit à un `kill -9` de
+l'API.
+
+Le `chmod 600` n'est pas décoratif : sur un mutualisé, d'autres comptes
+cohabitent sur la machine.
+
+La base SQLite se crée toute seule dans `data/epimap.db`, hors racine web. Pour
+créer le premier administrateur :
 
 ```bash
-cd ../.. && deploy/infomaniak/venv/bin/python -m tools.admin_account --email toi@exemple.ma
+cd ~/epimap && deploy/infomaniak/venv/bin/python -m tools.admin_account --email toi@exemple.ma
 ```
 
 ## Ce que ça coûte
