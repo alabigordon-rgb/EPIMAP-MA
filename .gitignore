@@ -20,3 +20,7 @@ frontend/dist/
 /data/
 /backups/
 .ruff_cache/
+
+# Python portable installé sur place pour le déploiement mutualisé (75 Mo).
+/deploy/infomaniak/python/
+/deploy/infomaniak/epimap.sock
