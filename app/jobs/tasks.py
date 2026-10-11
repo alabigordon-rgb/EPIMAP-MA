@@ -125,3 +125,15 @@ def executer_contacts_de_foule(payload: dict[str, Any], user_id: int) -> Resulta
 
 def executer_dynamique_virale(payload: dict[str, Any], user_id: int) -> Resultat:
     return _executer("viral", payload, user_id)
+
+
+#: La portée de chaque tâche, que la file retient pour le suivi des calculs.
+PORTEE_DES_TACHES: dict[Callable[[dict[str, Any], int], Resultat], str] = {
+    executer_simulation_nationale: "national",
+    executer_simulation_regionale: "regional",
+    executer_simulation_reseau: "network",
+    executer_matrice_de_contact: "contacts",
+    executer_force_infection: "lambda",
+    executer_contacts_de_foule: "foule",
+    executer_dynamique_virale: "viral",
+}

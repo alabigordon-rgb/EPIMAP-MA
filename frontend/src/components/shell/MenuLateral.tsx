@@ -19,6 +19,8 @@ interface Rubrique {
   icone: LucideIcon
   /** Absent : la rubrique est prévue mais pas encore construite. */
   to?: string
+  /** Actif sur cette adresse seulement, pas sur celles qu'elle préfixe. */
+  end?: boolean
 }
 
 /** L'espace connecté, dans l'ordre arrêté avec l'équipe. */
@@ -32,10 +34,10 @@ const ESPACE: Rubrique[] = [
 ]
 
 const ADMINISTRATION: Rubrique[] = [
-  { label: 'Utilisateurs', icone: Users, to: '/admin' },
+  { label: 'Utilisateurs', icone: Users, to: '/admin', end: true },
   { label: 'Modèles et paramètres', icone: SlidersHorizontal },
   { label: 'Publications et contenus', icone: BookOpen },
-  { label: 'Suivi des simulations', icone: Activity },
+  { label: 'Suivi des simulations', icone: Activity, to: '/admin/simulations' },
 ]
 
 function Section({
@@ -62,11 +64,12 @@ function Section({
       </p>
       {replie && <hr className="mx-2 mb-2 hidden border-trait lg:block" aria-hidden />}
       <ul className="space-y-0.5">
-        {rubriques.map(({ label, icone: Icone, to }) => (
+        {rubriques.map(({ label, icone: Icone, to, end }) => (
           <li key={label}>
             {to ? (
               <NavLink
                 to={to}
+                end={end}
                 onClick={onNaviguer}
                 title={replie ? label : undefined}
                 className={({ isActive }) =>

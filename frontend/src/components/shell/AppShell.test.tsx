@@ -15,13 +15,13 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function afficher(role: 'user' | 'admin') {
+function afficher(role: 'user' | 'admin', chemin = '/simulations') {
   vi.mocked(useAuth).mockReturnValue({
     compte: { nom: 'Test', email: 't@e.ma', role },
     deconnexion: vi.fn(),
   } as unknown as ReturnType<typeof useAuth>)
   render(
-    <MemoryRouter initialEntries={['/simulations']}>
+    <MemoryRouter initialEntries={[chemin]}>
       <AppShell titre="Mes simulations">contenu</AppShell>
     </MemoryRouter>,
   )
@@ -51,10 +51,18 @@ it("montre l'espace utilisateur, sans l'administration ni de lien vers ce qui n'
 })
 
 it("ajoute l'administration pour un administrateur", () => {
-  const menu = afficher('admin')
+  const menu = afficher('admin', '/admin/simulations')
   expect(within(menu).getByText('Administration')).toBeInTheDocument()
   expect(within(menu).getByRole('link', { name: 'Utilisateurs' })).toHaveAttribute('href', '/admin')
-  expect(within(menu).queryByRole('link', { name: /Suivi des simulations/ })).toBeNull()
+  expect(within(menu).getByRole('link', { name: 'Suivi des simulations' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  // Utilisateurs n'est pas allumé sur les pages d'administration qu'il préfixe.
+  expect(within(menu).getByRole('link', { name: 'Utilisateurs' })).not.toHaveAttribute(
+    'aria-current',
+  )
+  expect(within(menu).queryByRole('link', { name: /Modèles et paramètres/ })).toBeNull()
 })
 
 it('replie le menu et retient ce choix', async () => {

@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from app.auth.models import User
 from app.jobs.queue import File
 from app.jobs.schemas import TacheAcceptee
+from app.jobs.tasks import PORTEE_DES_TACHES
 
 
 def deposer(
@@ -28,7 +29,9 @@ def deposer(
     en ``HTTPException`` et n'entame pas le quota de l'utilisateur.
     """
     job_id = str(uuid4())
-    rang = file.deposer(job_id, tache, payload.model_dump(), user.id)
+    rang = file.deposer(
+        job_id, tache, payload.model_dump(), user.id, PORTEE_DES_TACHES.get(tache, "")
+    )
     return TacheAcceptee(
         job_id=job_id,
         status="en_attente",

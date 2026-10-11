@@ -17,6 +17,7 @@ from app.auth.admin import router as admin_router
 from app.auth.routes import router as auth_router
 from app.db import engine, run_migrations
 from app.jobs.routes import router as jobs_router
+from app.simulations.admin import router as suivi_router
 from app.simulations.routes import router as simulations_router
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -87,6 +88,7 @@ app.include_router(regional_router)
 app.include_router(calculs_router)
 app.include_router(auth_router)
 app.include_router(admin_router)
+app.include_router(suivi_router)
 app.include_router(simulations_router)
 app.include_router(jobs_router)
 

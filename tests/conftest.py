@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import tempfile
+import uuid
 from pathlib import Path
 
 # pytest et les imports tests.conftest peuvent charger ce fichier sous deux noms.
@@ -104,6 +105,22 @@ def compte_neuf(client: TestClient):
     )
     assert response.status_code == 200, response.text
     return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+
+@pytest.fixture
+def admin_headers(client):
+    r = create_test_account(
+        client,
+        json={
+            "name": "Admin",
+            "email": f"{uuid.uuid4()}@epimap.test",
+            "password": "mot-de-passe-administrateur",
+            "role": "admin",
+        },
+    )
+    assert r.status_code == 200
+    assert r.json()["account"]["role"] == "admin"
+    return {"Authorization": "Bearer " + r.json()["access_token"]}
 
 
 @pytest.fixture(scope="session")
