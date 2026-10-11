@@ -10,15 +10,22 @@ from app.auth.models import User
 from app.db import SessionLocal
 from app.schemas import (
     ContactMatrixRequest,
+    CrowdContactsRequest,
     ForceOfInfectionRequest,
     NationalSimulationRequest,
     NetworkSimulationRequest,
     RegionalSimulationRequest,
+    ViralDynamicsRequest,
 )
-from app.services.contacts_adapter import run_contact_matrix, run_force_of_infection
+from app.services.contacts_adapter import (
+    run_contact_matrix,
+    run_crowd_contacts,
+    run_force_of_infection,
+)
 from app.services.model_adapter import contact_matrix_payload, run_national_simulation
 from app.services.network_adapter import run_network_simulation
 from app.services.regional_adapter import run_regional_simulation
+from app.services.viral_adapter import run_viral_dynamics
 from app.simulations import service as historique
 
 #: Ce que la tâche renvoie. Le résultat lui-même n'y figure pas : il pèse de
@@ -35,6 +42,8 @@ CALCULS: dict[str, tuple[type, Callable[[Any], Resultat]]] = {
     "network": (NetworkSimulationRequest, run_network_simulation),
     "contacts": (ContactMatrixRequest, run_contact_matrix),
     "lambda": (ForceOfInfectionRequest, run_force_of_infection),
+    "foule": (CrowdContactsRequest, run_crowd_contacts),
+    "viral": (ViralDynamicsRequest, run_viral_dynamics),
 }
 
 
@@ -108,3 +117,23 @@ def executer_matrice_de_contact(payload: dict[str, Any], user_id: int) -> Result
 
 def executer_force_infection(payload: dict[str, Any], user_id: int) -> Resultat:
     return _executer("lambda", payload, user_id)
+
+
+def executer_contacts_de_foule(payload: dict[str, Any], user_id: int) -> Resultat:
+    return _executer("foule", payload, user_id)
+
+
+def executer_dynamique_virale(payload: dict[str, Any], user_id: int) -> Resultat:
+    return _executer("viral", payload, user_id)
+
+
+#: La portée de chaque tâche, que la file retient pour le suivi des calculs.
+PORTEE_DES_TACHES: dict[Callable[[dict[str, Any], int], Resultat], str] = {
+    executer_simulation_nationale: "national",
+    executer_simulation_regionale: "regional",
+    executer_simulation_reseau: "network",
+    executer_matrice_de_contact: "contacts",
+    executer_force_infection: "lambda",
+    executer_contacts_de_foule: "foule",
+    executer_dynamique_virale: "viral",
+}

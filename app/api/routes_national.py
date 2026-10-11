@@ -8,6 +8,7 @@ from app.auth.models import User
 from app.jobs.queue import File, get_queue
 from app.jobs.schemas import TacheAcceptee
 from app.jobs.tasks import executer_simulation_nationale
+from app.modeles.routes import modele_ouvert
 from app.schemas import NationalSimulationRequest
 from app.services.model_adapter import (
     contact_matrix_payload,
@@ -37,6 +38,7 @@ def get_contact_matrix(
 @router.post(
     "/national/simulate",
     status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(modele_ouvert("national"))],
     response_model=TacheAcceptee,
 )
 def simulate_national(

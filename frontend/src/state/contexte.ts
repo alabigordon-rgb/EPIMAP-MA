@@ -1,6 +1,7 @@
 import { createContext } from 'react'
 import type {
   ContactMatrixRequest,
+  CrowdContactsRequest,
   EtatTacheReponse,
   ForceOfInfectionRequest,
   ModelMetadata,
@@ -11,6 +12,7 @@ import type {
   SimulationRequest,
   ResultatSansTrajectoire,
   SimulationResult,
+  ViralDynamicsRequest,
 } from '../api/types'
 
 export type EtatCalcul = 'inactif' | 'calcul' | 'pret' | 'erreur'
@@ -33,6 +35,8 @@ export type RequeteSimulation =
   | { portee: 'network'; payload: NetworkSimulationRequest }
   | { portee: 'contacts'; payload: ContactMatrixRequest }
   | { portee: 'lambda'; payload: ForceOfInfectionRequest }
+  | { portee: 'foule'; payload: CrowdContactsRequest }
+  | { portee: 'viral'; payload: ViralDynamicsRequest }
 
 /**
  * Une ligne d'historique.
@@ -54,9 +58,8 @@ export interface ResumeExecution {
 export interface Execution extends ResumeExecution {
   requete: unknown
   /**
-   * `SimulationResult` pour les options qui déroulent une trajectoire ;
-   * `ResultatSansTrajectoire` pour la matrice de contacts et la force
-   * d'infection, qui n'ont ni courbes ni indicateurs.
+   * `SimulationResult` pour les simulations SEIR ; `ResultatSansTrajectoire`
+   * pour les options qui se lisent par leurs sorties, sans courbes S, E, I, R.
    */
   resultat: SimulationResult | ResultatSansTrajectoire
 }

@@ -8,7 +8,7 @@ import type { ResultatSansTrajectoire, SimulationResult } from './api/types'
  */
 
 describe('catalogue', () => {
-  it('connaît les cinq modèles, y compris ceux qui ne sont plus proposés', () => {
+  it('connaît tous les modèles, y compris ceux qui ne sont plus proposés', () => {
     // Le catalogue garde toutes les fiches : une option retirée du choix doit
     // continuer à nommer les exécutions déjà enregistrées sous elle.
     expect(CATALOGUE.map((f) => f.id)).toEqual([
@@ -16,26 +16,37 @@ describe('catalogue', () => {
       'regional',
       'network',
       'contacts',
+      'foule',
       'lambda',
+      'viral',
     ])
   })
 
   it('ne propose que les modèles reçus du laboratoire', () => {
     // La métapopulation régionale est une adaptation maison : elle ne pourrait
-    // pas être référencée dans un article, donc elle n'est pas offerte.
-    expect(OPTIONS.map((f) => f.id)).toEqual(['national', 'network', 'contacts', 'lambda'])
-    expect(OPTIONS.some((f) => f.id === 'regional')).toBe(false)
+    // pas être référencée dans un article, donc elle n'est pas offerte. La
+    // matrice de contacts seule cède la place aux figures de son article.
+    expect(OPTIONS.map((f) => f.id)).toEqual(['national', 'network', 'foule', 'lambda', 'viral'])
+    expect(OPTIONS.some((f) => f.id === 'regional' || f.id === 'contacts')).toBe(false)
   })
 
-  it('décrit chaque option sans rubrique vide', () => {
-    // Une fiche à trous ne distingue rien : c'est précisément ce qu'elle doit
-    // faire.
+  it('met chaque option en infographie, sans case vide', () => {
+    // Une infographie à trous ne distingue rien : c'est précisément ce qu'elle
+    // doit faire.
     for (const fiche of CATALOGUE) {
+      const g = fiche.infographie
       expect(fiche.nom, fiche.id).toBeTruthy()
       expect(fiche.resume, fiche.id).toBeTruthy()
-      expect(fiche.formule, fiche.id).toBeTruthy()
-      expect(fiche.entrees.length, fiche.id).toBeGreaterThan(0)
-      expect(fiche.sorties.length, fiche.id).toBeGreaterThan(0)
+      expect(g.objectif, fiche.id).toBeTruthy()
+      expect(g.entrees.length, fiche.id).toBeGreaterThan(0)
+      expect(
+        g.entrees.every((e) => e.elements.length > 0),
+        fiche.id,
+      ).toBe(true)
+      expect(g.equations.length, fiche.id).toBeGreaterThan(0)
+      expect(g.variables.length, fiche.id).toBeGreaterThan(0)
+      expect(g.chiffres.length, fiche.id).toBeGreaterThan(0)
+      expect(g.sorties.length, fiche.id).toBeGreaterThan(0)
       expect(fiche.interpretation, fiche.id).toBeTruthy()
       expect(fiche.source, fiche.id).toBeTruthy()
     }
@@ -57,9 +68,11 @@ describe('catalogue', () => {
 
   it('distingue les calculs instantanés des trajectoires', () => {
     expect(FICHE_PAR_ID.contacts.trajectoire).toBe(false)
+    expect(FICHE_PAR_ID.foule.trajectoire).toBe(false)
     expect(FICHE_PAR_ID.lambda.trajectoire).toBe(false)
     expect(FICHE_PAR_ID.national.trajectoire).toBe(true)
     expect(FICHE_PAR_ID.network.trajectoire).toBe(true)
+    expect(FICHE_PAR_ID.viral.trajectoire).toBe(true)
   })
 
   it('donne un chemin d’API à chaque option', () => {
@@ -70,6 +83,8 @@ describe('catalogue', () => {
     }
     expect(CHEMIN_API.contacts).not.toContain('simulate')
     expect(CHEMIN_API.lambda).not.toContain('simulate')
+    expect(CHEMIN_API.foule).toBe('/api/v1/crowd-contacts/run')
+    expect(CHEMIN_API.viral).toBe('/api/v1/viral-dynamics/run')
   })
 })
 

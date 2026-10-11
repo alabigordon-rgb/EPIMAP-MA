@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Mail, Loader2, RefreshCw, LogOut, CheckCircle2 } from 'lucide-react'
+import { Mail, Loader2, RefreshCw, CheckCircle2 } from 'lucide-react'
 import { chargerDemandes, creerCompte, renouvelerMotDePasse, courrielAcces } from '../api/access'
 import type { Demande, Identifiants, PageDemandes } from '../api/access'
 import { useAuth } from '../auth/useAuth'
+import AppShell from '../components/shell/AppShell'
 
 function CarteDemande({
   demande,
@@ -163,12 +163,11 @@ function CarteDemande({
 }
 
 export default function AdminPage() {
-  const { compte, deconnexion } = useAuth()
+  const { compte } = useAuth()
   const [page, setPage] = useState<PageDemandes | null>(null)
   const [erreur, setErreur] = useState('')
   const [chargement, setChargement] = useState(false)
   useEffect(() => {
-    document.title = 'Administration des accès — EPIMAP·MA'
     let actif = true
     chargerDemandes()
       .then((p) => {
@@ -204,25 +203,10 @@ export default function AdminPage() {
     }
   }
   return (
-    <div className="min-h-screen bg-fond text-encre">
-      <div className="filet-maroc h-1" />
-      <header className="border-b border-trait bg-surface">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-4">
-          <Link to="/" className="font-semibold">
-            EPIMAP<span className="text-accent">·</span>MA
-          </Link>
-          <div className="flex flex-wrap items-center gap-4 text-sm">
-            <Link to="/tableau-de-bord" className="text-accent">
-              Mes simulations
-            </Link>
-            <button onClick={deconnexion} className="inline-flex items-center gap-1.5">
-              <LogOut size={15} />
-              Déconnexion
-            </button>
-          </div>
-        </div>
-      </header>
-      <main className="mx-auto max-w-5xl px-5 py-8">
+    // L'en-tête de l'application : le tableau de bord et la déconnexion passent
+    // par le menu du compte, comme sur les autres pages.
+    <AppShell titre="Administration des accès">
+      <div className="mx-auto max-w-5xl px-5 py-8">
         <p className="text-sm font-medium text-accent">Administration · {compte?.nom}</p>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
           <h1 className="text-3xl font-semibold">Demandes d’accès</h1>
@@ -282,7 +266,7 @@ export default function AdminPage() {
             Afficher les demandes précédentes
           </button>
         )}
-      </main>
-    </div>
+      </div>
+    </AppShell>
   )
 }

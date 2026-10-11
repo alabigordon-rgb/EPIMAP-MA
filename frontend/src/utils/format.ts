@@ -20,3 +20,10 @@ export const decimal = (v: number | null | undefined): string =>
     : v !== 0 && Math.abs(v) < 0.001
       ? v.toExponential(2).replace('.', ',')
       : nfDecimal.format(v)
+
+export const horodatage = new Intl.DateTimeFormat('fr-FR', {
+  day: '2-digit',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+})

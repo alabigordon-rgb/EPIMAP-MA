@@ -1,45 +1,33 @@
 @import 'tailwindcss';
 
 /**
- * EPIMAP·MA — identité marocaine.
- *
- * Les deux couleurs du drapeau structurent l'application :
- *   rouge  #C1272D  → l'action (boutons principaux, appels à l'action)
- *   vert   #006233  → la navigation, les liens, les états actifs
- *
- * Les surfaces restent claires et chaudes — un sable très pâle plutôt qu'un
- * gris bleuté — pour que les deux couleurs vives ressortent sans saturer
- * l'écran. Aucun aplat rouge ou vert en grande surface : ce sont des accents.
+ * m2covid — palette issue des visuels scientifiques de l’accueil.
+ * Bleu nuit pour les titres, bleu pour les actions, surfaces blanches et bleu pâle.
+ * Le rouge reste réservé aux erreurs et aux actions destructives.
  */
-
 @theme {
-  /* — surfaces chaudes — */
-  --color-fond: #f7f5f1;
-  --color-fond-creux: #efebe4;
+  --color-fond: #f6f9fe;
+  --color-fond-creux: #edf3fa;
   --color-surface: #ffffff;
 
-  /* — encres chaudes — */
-  --color-encre: #1c1917;
-  --color-encre-2: #57534e;
-  --color-encre-3: #6b6259;
+  --color-encre: #09285b;
+  --color-encre-2: #425777;
+  --color-encre-3: #59718c;
+  --color-trait: #d9e5f3;
+  --color-trait-fort: #b4cce6;
 
-  --color-trait: #e8e2d9;
-  --color-trait-fort: #cfc6b8;
+  --color-accent: #075aaa;
+  --color-accent-vif: #0870cb;
+  --color-accent-sombre: #043a74;
+  --color-accent-pale: #e9f3ff;
 
-  /* — vert du drapeau : navigation, liens, états actifs — */
-  --color-accent: #006233;
-  --color-accent-vif: #07793f;
-  --color-accent-pale: #e6f0ea;
+  --color-rouge: #bf303c;
+  --color-rouge-vif: #d43846;
+  --color-rouge-sombre: #942431;
+  --color-rouge-pale: #fff0f2;
 
-  /* — rouge du drapeau : action — */
-  --color-rouge: #c1272d;
-  --color-rouge-vif: #d8323a;
-  --color-rouge-sombre: #8e1b20;
-  --color-rouge-pale: #fbeaea;
-
-  /* — or : accents discrets — */
-  --color-or: #b8860b;
-  --color-or-pale: #f7efdc;
+  --color-or: #916718;
+  --color-or-pale: #fff5df;
 
   --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', monospace;
@@ -64,8 +52,6 @@
     letter-spacing: -0.02em;
   }
 
-  /* Tailwind v4 ne met plus `cursor: pointer` sur les boutons : sans cette
-     règle, tout élément cliquable garde la flèche et paraît inerte. */
   button:not(:disabled),
   [role='button']:not([aria-disabled='true']),
   a[href],
@@ -81,52 +67,42 @@
 
   :focus-visible {
     outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
+    outline-offset: 3px;
     border-radius: 3px;
   }
 
-  /* Chrome dessine un rectangle noir autour de la bounding box d'un <path>
-     focalisé. Le contour renforcé de la région sert d'indicateur au clavier. */
+  [id] {
+    scroll-margin-top: 108px;
+  }
+
+  /* Le contour du tracé indique le focus sur une région de la carte. */
   svg [tabindex]:focus {
     outline: none;
   }
 }
 
-/**
- * Bouton principal en relief.
- *
- * Le relief vient d'une ombre portée dure sous le bouton — pas d'un dégradé
- * diffus. Au survol il se soulève, au clic il s'enfonce exactement de la
- * hauteur de son ombre : le doigt « appuie » réellement sur quelque chose.
- */
 .bouton-relief {
-  background-image: linear-gradient(180deg, var(--color-rouge-vif), var(--color-rouge));
+  background-image: linear-gradient(180deg, var(--color-accent-vif), var(--color-accent));
   box-shadow:
-    0 6px 0 var(--color-rouge-sombre),
-    0 14px 28px -8px rgba(193, 39, 45, 0.45);
+    0 3px 0 var(--color-accent-sombre),
+    0 8px 24px -8px rgb(0 51 102 / 35%);
   transition:
-    transform 0.12s ease,
-    box-shadow 0.12s ease;
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 .bouton-relief:hover {
   transform: translateY(-2px);
   box-shadow:
-    0 8px 0 var(--color-rouge-sombre),
-    0 20px 34px -8px rgba(193, 39, 45, 0.5);
+    0 5px 0 var(--color-accent-sombre),
+    0 12px 28px -8px rgb(0 51 102 / 40%);
 }
 .bouton-relief:active {
-  transform: translateY(6px);
-  box-shadow:
-    0 0 0 var(--color-rouge-sombre),
-    0 6px 14px -6px rgba(193, 39, 45, 0.45);
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--color-accent-sombre);
 }
 
-/**
- * États de survol, définis une fois pour toutes.
- * Un survol doit se voir : déplacement, ombre et couleur changent ensemble.
- */
 .btn-primaire {
-  background-color: var(--color-rouge);
+  background-color: var(--color-accent);
   color: #fff;
   transition:
     background-color 0.15s ease,
@@ -134,8 +110,8 @@
     transform 0.15s ease;
 }
 .btn-primaire:hover {
-  background-color: var(--color-rouge-vif);
-  box-shadow: 0 6px 16px -6px rgba(193, 39, 45, 0.6);
+  background-color: var(--color-accent-vif);
+  box-shadow: 0 6px 16px -6px rgb(7 90 170 / 40%);
   transform: translateY(-1px);
 }
 .btn-primaire:active {
@@ -145,8 +121,8 @@
 
 .btn-secondaire {
   background-color: var(--color-surface);
-  border: 1px solid var(--color-trait);
-  color: var(--color-encre-2);
+  border: 1px solid var(--color-trait-fort);
+  color: var(--color-accent);
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease,
@@ -156,11 +132,10 @@
 .btn-secondaire:hover {
   background-color: var(--color-accent-pale);
   border-color: var(--color-accent);
-  color: var(--color-accent);
-  box-shadow: 0 2px 8px -4px rgba(0, 98, 51, 0.5);
+  color: var(--color-accent-sombre);
+  box-shadow: 0 2px 8px -4px rgb(7 90 170 / 30%);
 }
 
-/* Carte réagissant au survol sans bouger la mise en page. */
 .carte-interactive {
   transition:
     border-color 0.15s ease,
@@ -168,53 +143,39 @@
 }
 .carte-interactive:hover {
   border-color: var(--color-trait-fort);
-  box-shadow: 0 4px 14px -6px rgba(28, 25, 23, 0.18);
+  box-shadow: 0 5px 20px -8px rgb(9 40 91 / 18%);
 }
 
-/**
- * Fond de zellige.
- *
- * Carreau dérivé de `design/zelig-source.png` (voir le README de ce
- * dossier pour la dérivation complète). Les périodes du motif
- * ont été mesurées par autocorrélation : 133 px en largeur (exacte), 67,48 px
- * en hauteur (non entière). On en découpe une période en largeur et deux en
- * hauteur, rééchantillonnées à 133 × 135 px.
- *
- * La source n'étant pas assez régulière pour un pavage par simple translation —
- * le raccord vertical laissait un écart de 17/255, nettement visible — le
- * carreau est mis en miroir sur les deux axes. Chaque bord devient alors son
- * propre reflet et le raccord est exact par construction : écart mesuré 0,00.
- *
- * Le motif est livré sur fond transparent, encre seule : le sable du thème
- * apparaît au travers, et le fichier ne pèse que 5,8 ko.
- *
- * Le chemin suit `base` de vite.config.ts, que Vite applique au build.
- */
-.fond-zellige {
-  background-color: var(--color-fond);
-  background-image:
-    linear-gradient(rgba(247, 245, 241, 0.82), rgba(247, 245, 241, 0.82)), url('/zellige.png');
-  background-size: 266px 270px;
-  background-position: center top;
+.filet-site {
+  background: linear-gradient(90deg, var(--color-accent-sombre), var(--color-accent), #5eb5ef);
 }
 
-/* Contraste renforcé ou impression : le motif devient du bruit, on le retire. */
-@media (prefers-contrast: more), print {
-  .fond-zellige {
-    background-image: none;
-  }
+.hero-accueil {
+  background-color: #073b70;
 }
-
-/* Filet décoratif vert/or, rappel discret du drapeau. */
-.filet-maroc {
-  background-image: linear-gradient(
+.hero-accueil::after {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  content: '';
+  background: linear-gradient(
     90deg,
-    var(--color-rouge) 0%,
-    var(--color-rouge) 42%,
-    var(--color-or) 50%,
-    var(--color-accent) 58%,
-    var(--color-accent) 100%
+    rgb(2 31 67 / 93%) 0%,
+    rgb(2 38 78 / 77%) 36%,
+    rgb(4 43 81 / 18%) 66%,
+    rgb(2 34 73 / 60%) 100%
   );
+}
+.hero-accueil :focus-visible {
+  outline-color: white;
+}
+
+@media (max-width: 1023px) {
+  .hero-accueil::after {
+    background:
+      linear-gradient(90deg, rgb(2 31 67 / 92%), rgb(2 38 78 / 62%)),
+      linear-gradient(0deg, rgb(2 31 67 / 55%), transparent 45%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -14,6 +14,10 @@ vi.mock('../api/access', async (importOriginal) => ({
 vi.mock('../auth/useAuth', () => ({
   useAuth: () => ({ compte: { nom: 'Admin', role: 'admin' }, deconnexion: vi.fn() }),
 }))
+// L'en-tête de l'application signale une panne du service de calcul.
+vi.mock('../state/useSimulation', () => ({
+  useSimulation: () => ({ statutApi: 'connecte', erreurMetadonnees: null, reessayer: vi.fn() }),
+}))
 const demande = {
   id: 12,
   first_name: 'Aïcha',
@@ -43,7 +47,7 @@ it('crée le compte puis propose un mailto encodé, sans envoi automatique', asy
   const url = new URL(lien.getAttribute('href')!)
   expect(url.protocol).toBe('mailto:')
   expect(decodeURIComponent(url.pathname)).toBe(demande.email)
-  expect(url.searchParams.get('subject')).toBe('Votre accès à EPIMAP·MA')
+  expect(url.searchParams.get('subject')).toBe('Votre accès à m2covid')
   expect(url.searchParams.get('body')).toContain('Bonjour Aïcha Benali,')
   expect(url.searchParams.get('body')).toContain(acces.password)
   expect(url.searchParams.get('body')).toContain(`${window.location.origin}/connexion`)

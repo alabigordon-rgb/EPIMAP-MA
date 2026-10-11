@@ -203,3 +203,69 @@ class NetworkSimulationRequest(ValidatedRequest):
     distancing_contact_set: Literal["id_045m", "pd_122m", "sd_200m"] = "sd_200m"
     #: Part de chaque classe d'âge qui change de contexte par jour.
     base_flow_rate: float = Field(0.25, ge=0, le=1)
+
+
+class CrowdContactsRequest(ValidatedRequest):
+    """Matrices de contacts par dynamique de foule (Kanté et al. 2024).
+
+    Les matrices sont celles que l'article a calculées et que le paquet porte
+    déjà : rien n'est intégré, seule la distanciation comparée aux contacts
+    normaux se choisit. 2 m est la situation de l'article ; 1,22 m et 0,45 m
+    sont les variantes uniformes du paquet, exploratoires.
+    """
+
+    distancing_contact_set: Literal["sd_200m", "pd_122m", "id_045m"] = "sd_200m"
+
+
+#: Au-delà, un calcul occuperait son thread trop longtemps : la grille de
+#: référence refait la simulation seize fois. ~1 s par simulation à ce plafond.
+VIRAL_MAX_PAS = 100_000
+
+
+class ViralDynamicsRequest(ValidatedRequest):
+    """Dynamique virale intra-hôte à réponse immunitaire retardée.
+
+    Lamghari & Jebrane (2026), MBE 23(6) — DOI 10.3934/mbe.2026066. Les noms
+    sont les symboles du fichier de paramètres remis avec le modèle, et les
+    valeurs par défaut celles de l'article (Tableau 3, Annexe A1).
+    """
+
+    reponse_immunitaire: Literal["Linéaire", "Michaelis-Menten", "Hill-type", "Switch-like"] = (
+        "Hill-type"
+    )
+    profil_exposition: Literal["Constante", "Périodique", "Événementielle", "Adaptative"] = (
+        "Périodique"
+    )
+    r: float = Field(2.8, gt=0, le=20)
+    gamma: float = Field(0.25, ge=0, le=20)
+    tau: float = Field(2.0, gt=0, le=100)
+    rho: float = Field(0.35, ge=0, le=20)
+    C0: float = Field(0.01, ge=0, le=10)
+    K: float = Field(0.5, gt=0, le=10)
+    n: float = Field(4.0, gt=0, le=20)
+    kappa: float = Field(10.0, gt=0, le=200)
+    C_etoile: float = Field(0.5, ge=0, le=10)
+    C0_exp: float = Field(1.0, ge=0, le=10)
+    T: float = Field(10.0, gt=0, le=365)
+    niveau_moy: float = Field(0.75, ge=0, le=10)
+    amp: float = Field(0.25, ge=0, le=10)
+    t_e: list[float] = Field(default_factory=lambda: [10.0, 30.0], min_length=1, max_length=20)
+    sigma: float = Field(1.0, gt=0, le=100)
+    alpha: float = Field(0.5, ge=0, le=100)
+    T_sim: float = Field(100.0, gt=0, le=1000)
+    dt: float = Field(0.01, ge=0.001, le=1)
+
+    @model_validator(mode="after")
+    def validate_time_grid(self):
+        if self.T_sim / self.dt > VIRAL_MAX_PAS:
+            raise ValueError(
+                f"Le calcul est limité à {VIRAL_MAX_PAS} pas de temps. "
+                "Augmentez le pas ou réduisez la durée de simulation."
+            )
+        # Le solveur de l'auteur lit C(t - τ) dans l'historique déjà calculé :
+        # un retard plus court qu'un pas lirait une valeur pas encore intégrée.
+        if self.tau < self.dt:
+            raise ValueError("Le retard immunitaire doit couvrir au moins un pas de temps.")
+        if self.tau >= self.T_sim:
+            raise ValueError("Le retard immunitaire doit être plus court que la simulation.")
+        return self

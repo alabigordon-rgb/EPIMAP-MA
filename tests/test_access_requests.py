@@ -6,23 +6,6 @@ from sqlalchemy import select
 from app.auth.models import AccessRequest, User
 from app.auth.security import verify_password
 from app.db import SessionLocal
-from tests.accounts import create_test_account
-
-
-@pytest.fixture
-def admin_headers(client):
-    r = create_test_account(
-        client,
-        json={
-            "name": "Admin",
-            "email": f"{uuid.uuid4()}@epimap.test",
-            "password": "mot-de-passe-administrateur",
-            "role": "admin",
-        },
-    )
-    assert r.status_code == 200
-    assert r.json()["account"]["role"] == "admin"
-    return {"Authorization": "Bearer " + r.json()["access_token"]}
 
 
 def request(client):

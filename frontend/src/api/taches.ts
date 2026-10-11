@@ -1,12 +1,14 @@
 import { requete } from './http'
 import type {
   ContactMatrixRequest,
+  CrowdContactsRequest,
   EtatTacheReponse,
   ForceOfInfectionRequest,
   NetworkSimulationRequest,
   Portee,
   RegionalSimulationRequest,
   SimulationRequest,
+  ViralDynamicsRequest,
 } from './types'
 import { CHEMIN_API } from '../catalogue'
 
@@ -17,6 +19,8 @@ export type CorpsDeCalcul =
   | NetworkSimulationRequest
   | ContactMatrixRequest
   | ForceOfInfectionRequest
+  | CrowdContactsRequest
+  | ViralDynamicsRequest
 
 /**
  * Dépôt d'une simulation et suivi de son avancement.

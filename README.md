@@ -1,11 +1,20 @@
-# EPIMAP·MA — simulateur épidémique (v0.2)
+# m2covid — simulation scientifique multi-échelle
 
 [![CI](https://github.com/alabigordon-rgb/EPIMAP-MA/actions/workflows/ci.yml/badge.svg)](https://github.com/alabigordon-rgb/EPIMAP-MA/actions/workflows/ci.yml)
 
 Simulateur SEIR structuré par âge pour le Maroc, avec calcul national,
-réseau multi-contextes, matrices de contacts et force d'infection.
+réseau multi-contextes, matrices de contacts par dynamique de foule, force
+d'infection et dynamique virale intra-hôte. Chaque modèle a sa page : son
+infographie (objectif, entrées, modèle, sorties), puis ses paramètres.
 Le moteur régional est présent mais reste désactivé dans l'application. L'interface est une application React ; le calcul scientifique reste
 isolé derrière une API FastAPI, et n'est jamais importé par l'interface.
+
+L’accueil présente quatre axes de recherche, dont la transmission aérienne
+signalée « À venir ». Le catalogue `/modeles` et les fiches `/modeles/:option`
+sont publics ; configurer et lancer une simulation exige toujours un compte.
+Le bouton « Demander un accès » conserve le circuit de validation par un
+administrateur. Le nom public est **m2covid** ; les variables `EPIMAP_*`, les
+clés de session et les chemins de stockage existants restent compatibles.
 
 ## Architecture
 
@@ -22,10 +31,10 @@ FastAPI — /api/v1/...
 Tâche de calcul
    │
    ▼
-app/services/  model_adapter · regional_adapter · indicators
+app/services/  model_adapter · contacts_adapter · viral_adapter · indicators
    │
    ▼
-model/  seir16_morocco (national) · seir_regional (12 régions)
+model/  seir16_morocco (national) · seir_regional (12 régions) · viral_dynamics
 ```
 
 Cette séparation est intentionnelle : les autres membres de l'équipe peuvent ajouter **PINN** ou **Alertes terrain** sans modifier le moteur de simulation, en dépendant de contrats API plutôt que du code du modèle.

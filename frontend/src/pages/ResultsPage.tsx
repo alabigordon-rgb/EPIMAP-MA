@@ -19,6 +19,7 @@ import {
 import BandeauRemarques from '../components/results/BandeauRemarques'
 import SortiesCalcul from '../components/results/SortiesCalcul'
 import { aUneTrajectoire, FICHE_PAR_ID } from '../catalogue'
+import { nomPublic } from '../data/modelesAccueil'
 import { CarteRegions, TableauRegions } from '../components/results/Regions'
 import { SERIE } from '../viz/palette'
 
@@ -72,11 +73,7 @@ function Section({ titre, children }: { titre: string; children: React.ReactNode
 
 /* ─── la page ───────────────────────────────────────────────────────────── */
 
-export default function ResultsPage({
-  onNouvelleSimulation,
-}: {
-  onNouvelleSimulation: () => void
-}) {
+export default function ResultsPage() {
   const { id: rawId } = useParams()
   const id = rawId ? Number(rawId) : null
   const { courante, historique, statutHistorique, detail, selectionner } = useSimulation()
@@ -184,7 +181,7 @@ export default function ResultsPage({
   }
   if (id && detail?.id === id && detail.statut === 'echec') {
     return (
-      <AppShell titre="Résultats" onNouvelleSimulation={onNouvelleSimulation}>
+      <AppShell titre="Résultats">
         <div className="mx-auto max-w-lg px-4 py-12">
           <p role="alert">{detail.erreur}</p>
           <button
@@ -205,7 +202,7 @@ export default function ResultsPage({
   // vers le tableau de bord à chaque F5.
   if (id === null || detail?.id !== id || detail.statut === 'chargement' || courante?.id !== id) {
     return (
-      <AppShell titre="Résultats" onNouvelleSimulation={onNouvelleSimulation}>
+      <AppShell titre="Résultats">
         <div role="status" className="flex items-center justify-center gap-3 py-16 text-encre-2">
           <Loader2 size={22} className="animate-spin" /> Chargement du résultat…
         </div>
@@ -224,7 +221,7 @@ export default function ResultsPage({
     )
     const a = document.createElement('a')
     a.href = url
-    a.download = `epimap-${id}.json`
+    a.download = `m2covid-${id}.json`
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
@@ -243,16 +240,17 @@ export default function ResultsPage({
   // Les options sans trajectoire ont leur propre page : chercher un pic ou des
   // courbes là où il n'y a pas d'axe temporel n'aurait pas de sens.
   if (sansCourbes) {
+    const ficheSansCourbes = FICHE_PAR_ID[sansCourbes.scenario.scope]
     return (
       <AppShell
         titre="Résultats"
-        onNouvelleSimulation={onNouvelleSimulation}
+
         actions={exportAction}
       >
         <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8">
           <div className="mb-4">
             <h2 className="text-[24px] font-semibold tracking-tight">
-              {FICHE_PAR_ID[sansCourbes.scenario.scope]?.nom ?? 'Résultats'}
+              {ficheSansCourbes ? nomPublic(ficheSansCourbes) : 'Résultats'}
             </h2>
             <p className="mt-1 font-mono text-[12.5px] text-encre-3">
               {[sansCourbes.scenario.contact_set_label, sansCourbes.scenario.context_label]
@@ -265,7 +263,7 @@ export default function ResultsPage({
           <SortiesCalcul resultat={sansCourbes} />
 
           <p className="mt-8 max-w-[80ch] font-mono text-[12px] leading-relaxed text-encre-3">
-            {FICHE_PAR_ID[sansCourbes.scenario.scope]?.interpretation}
+            {ficheSansCourbes?.interpretation}
           </p>
         </div>
       </AppShell>
@@ -277,6 +275,7 @@ export default function ResultsPage({
   const { kpis, scenario, curves, risk_by_age, quality, warnings, inputs, regional } = avecCourbes!
 
   const remarques = normaliserRemarques(warnings)
+  const fiche = FICHE_PAR_ID[scenario.scope]
 
   const foyer = regional?.seed_region
     ? regional.regions.find((r) => r.id === regional.seed_region)?.nom
@@ -298,11 +297,11 @@ export default function ResultsPage({
   ].join(' · ')
 
   return (
-    <AppShell titre="Résultats" onNouvelleSimulation={onNouvelleSimulation} actions={exportAction}>
+    <AppShell titre="Résultats" actions={exportAction}>
       <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8">
         <div className="mb-6">
           <h2 className="text-[24px] font-semibold tracking-tight">
-            Résultats — {FICHE_PAR_ID[scenario.scope]?.nom ?? 'simulation'}
+            Résultats — {fiche ? nomPublic(fiche) : 'simulation'}
           </h2>
 
           <p className="mt-1 font-mono text-[12.5px] text-encre-3">{sousTitre}</p>
@@ -371,11 +370,11 @@ export default function ResultsPage({
         {regional && (
           <Section titre="Répartition régionale">
             <div className="grid gap-5 lg:grid-cols-3">
-              <div className="lg:col-span-1">
+              <div className="min-w-0 lg:col-span-1">
                 <CarteRegions detail={regional} />
               </div>
 
-              <div className="lg:col-span-2">
+              <div className="min-w-0 lg:col-span-2">
                 <TableauRegions detail={regional} />
 
                 <p className="mt-3 text-[13px] leading-snug text-encre-3">

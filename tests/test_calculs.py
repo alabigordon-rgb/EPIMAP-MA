@@ -152,12 +152,96 @@ def test_the_network_mode_states_its_occupancy_assumption(client: TestClient, au
     assert any("occupation" in w for w in d["result"]["warnings"])
 
 
+# ── Matrices de contacts par dynamique de foule (Kanté et al. 2024) ────────
+
+
+def test_the_crowd_figures_reproduce_the_article(client: TestClient, auth_headers: dict):
+    """Les valeurs se lisent sur les figures de l'article : on les y compare."""
+    o = _resultat(client, auth_headers, "crowd-contacts/run", {})["result"]["outputs"]
+
+    # Figure 4 : personne ne travaille avant 15 ans, il n'y a donc rien qui baisse.
+    travail = o["decroissance"]["work"]
+    assert travail[:3] == [None, None, None]
+    assert travail[4] == pytest.approx(98.5, abs=0.05)
+    assert o["decroissance"]["public"][8] == pytest.approx(77.0, abs=0.05)
+    # Échelles des figures 1, 2 et 3 (B) : l'ensemble est une moyenne des
+    # lieux, pas la somme qu'utilisent les simulations SEIR.
+    assert max(map(max, o["normale"]["ensemble"])) == pytest.approx(5.85, abs=0.01)
+    assert max(map(max, o["distanciation"]["ensemble"])) == pytest.approx(0.68, abs=0.01)
+    assert max(map(max, o["polymod"])) == pytest.approx(3.42, abs=0.01)
+
+
+def test_the_crowd_run_reads_every_place(client: TestClient, auth_headers: dict):
+    d = _resultat(client, auth_headers, "crowd-contacts/run", {"distancing_contact_set": "pd_122m"})
+    lieux = [lieu["id"] for lieu in d["result"]["outputs"]["par_lieu"]]
+
+    assert lieux == ["work", "school", "home", "shop", "public", "ensemble"]
+    # Une distance uniforme n'est pas celle de l'article : il faut le dire.
+    assert [r["id"] for r in d["result"]["warnings"]] == ["distance-exploratoire"]
+
+
+# ── Dynamique virale intra-hôte (Lamghari & Jebrane 2026) ───────────────────
+
+
+def test_the_viral_run_reproduces_the_authors_example(client: TestClient, auth_headers: dict):
+    """Valeurs des figures d'exemple remises par l'auteur : Hill-type, périodique."""
+    d = _resultat(client, auth_headers, "viral-dynamics/run", {})
+    sorties = d["result"]["outputs"]
+    m = sorties["metriques"]
+
+    assert m["C_max"] == pytest.approx(1.10, abs=0.005)
+    assert m["t_max"] == pytest.approx(4.26, abs=0.01)
+    assert m["AUC"] == pytest.approx(98.2, abs=0.05)
+    assert m["regime_label"] == "Non convergent"
+    # Le tracé est allégé, pas les métriques : elles viennent des 10 001 pas.
+    assert len(sorties["trajectoire"]["t"]) <= 2001
+    assert d["horizon_days"] == 100
+    assert d["peak_infectious"] is None
+
+
+def test_the_viral_grid_places_the_scenario_among_sixteen(client: TestClient, auth_headers: dict):
+    """Vérification consignée par l'auteur : Linéaire + Constante → Stable."""
+    grille = _resultat(client, auth_headers, "viral-dynamics/run", {})["result"]["outputs"][
+        "grille"
+    ]
+    assert [len(ligne) for ligne in grille["cellules"]] == [4, 4, 4, 4]
+    assert grille["cellules"][0][0]["regime_label"] == "Stable"
+
+
+def test_the_drawn_fit_is_the_authors_decay_rate():
+    """La figure 2 trace un ajustement refait ici : sa pente doit être le λ de l'auteur."""
+    from app.schemas import ViralDynamicsRequest
+    from app.services.viral_adapter import _ajustement, _exposition, _f_immunite, _simuler
+
+    req = ViralDynamicsRequest(reponse_immunitaire="Linéaire", profil_exposition="Constante")
+    t, C, _, m = _simuler(req, _f_immunite(req, req.reponse_immunitaire), _exposition(req))
+
+    assert m["regime"] == "stable"
+    assert _ajustement(t, C, req.dt)["pente"] == pytest.approx(-m["lambda"])
+
+
+@pytest.mark.parametrize(
+    "corps",
+    [
+        {"tau": 0.005},  # plus court qu'un pas : le solveur lirait l'avenir
+        {"T_sim": 1000, "dt": 0.001},  # un million de pas, seize fois
+        {"t_e": []},
+        {"reponse_immunitaire": "Exponentielle"},
+    ],
+)
+def test_impossible_viral_parameters_are_refused(
+    client: TestClient, auth_headers: dict, corps: dict
+):
+    reponse = client.post("/api/v1/viral-dynamics/run", json=corps, headers=auth_headers)
+    assert reponse.status_code == 422
+
+
 # ── Ce que ces options ne prétendent pas être ───────────────────────────────
 
 
 @pytest.mark.parametrize(
     ("chemin", "corps"),
-    [("contact-matrix/run", {}), ("force-of-infection/run", {})],
+    [("contact-matrix/run", {}), ("force-of-infection/run", {}), ("crowd-contacts/run", {})],
 )
 def test_instant_computations_claim_no_trajectory(
     client: TestClient, auth_headers: dict, chemin: str, corps: dict
@@ -175,24 +259,33 @@ def test_instant_computations_claim_no_trajectory(
 
 
 @pytest.mark.parametrize(
-    "chemin", ["contact-matrix/run", "force-of-infection/run", "network/simulate"]
+    "chemin",
+    [
+        "contact-matrix/run",
+        "force-of-infection/run",
+        "network/simulate",
+        "crowd-contacts/run",
+        "viral-dynamics/run",
+    ],
 )
 def test_every_option_requires_an_account(client: TestClient, chemin: str):
     assert client.post(f"/api/v1/{chemin}", json={}).status_code == 401
 
 
-def test_all_five_options_land_in_the_same_history(client: TestClient, compte_neuf: dict):
+def test_every_option_lands_in_the_same_history(client: TestClient, compte_neuf: dict):
     """Une seule voie de dépôt, un seul historique."""
     executer_simulation(client, compte_neuf, "national", {"t_end": 4, "solver": "RK45"})
     for chemin, corps in (
         ("contact-matrix/run", {}),
         ("force-of-infection/run", {}),
         ("network/simulate", COURT),
+        ("crowd-contacts/run", {}),
+        ("viral-dynamics/run", {"T_sim": 20, "dt": 0.05}),
     ):
         _resultat(client, compte_neuf, chemin, corps)
 
     portees = {s["scope"] for s in client.get("/api/v1/simulations", headers=compte_neuf).json()}
-    assert portees == {"national", "contacts", "lambda", "network"}
+    assert portees == {"national", "contacts", "lambda", "network", "foule", "viral"}
 
 
 def test_the_network_run_summarises_itself_in_the_history(client: TestClient, auth_headers: dict):
