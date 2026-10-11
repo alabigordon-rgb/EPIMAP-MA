@@ -8,14 +8,18 @@ from app.auth.models import User
 from app.jobs.queue import File, get_queue
 from app.jobs.schemas import TacheAcceptee
 from app.jobs.tasks import (
+    executer_contacts_de_foule,
+    executer_dynamique_virale,
     executer_force_infection,
     executer_matrice_de_contact,
     executer_simulation_reseau,
 )
 from app.schemas import (
     ContactMatrixRequest,
+    CrowdContactsRequest,
     ForceOfInfectionRequest,
     NetworkSimulationRequest,
+    ViralDynamicsRequest,
 )
 
 router = APIRouter(prefix="/api/v1", tags=["calculs"])
@@ -70,3 +74,35 @@ def lancer_simulation_reseau(
     vingt secondes pour les huit scénarios.
     """
     return deposer(executer_simulation_reseau, payload, user, file)
+
+
+@router.post(
+    "/crowd-contacts/run",
+    status_code=status.HTTP_202_ACCEPTED,
+    response_model=TacheAcceptee,
+)
+def lancer_contacts_de_foule(
+    payload: CrowdContactsRequest,
+    user: User = Depends(current_user),
+    file: File = Depends(get_queue),
+) -> TacheAcceptee:
+    """Les matrices de contacts de Kanté et al. (2024), lieu par lieu."""
+    return deposer(executer_contacts_de_foule, payload, user, file)
+
+
+@router.post(
+    "/viral-dynamics/run",
+    status_code=status.HTTP_202_ACCEPTED,
+    response_model=TacheAcceptee,
+)
+def lancer_dynamique_virale(
+    payload: ViralDynamicsRequest,
+    user: User = Depends(current_user),
+    file: File = Depends(get_queue),
+) -> TacheAcceptee:
+    """Dynamique virale intra-hôte (Lamghari & Jebrane 2026).
+
+    Seize simulations en plus de celle demandée, pour situer le scénario :
+    deux à trois secondes aux valeurs de l'article.
+    """
+    return deposer(executer_dynamique_virale, payload, user, file)
