@@ -72,11 +72,7 @@ function Section({ titre, children }: { titre: string; children: React.ReactNode
 
 /* ─── la page ───────────────────────────────────────────────────────────── */
 
-export default function ResultsPage({
-  onNouvelleSimulation,
-}: {
-  onNouvelleSimulation: () => void
-}) {
+export default function ResultsPage() {
   const { id: rawId } = useParams()
   const id = rawId ? Number(rawId) : null
   const { courante, historique, statutHistorique, detail, selectionner } = useSimulation()
@@ -184,7 +180,7 @@ export default function ResultsPage({
   }
   if (id && detail?.id === id && detail.statut === 'echec') {
     return (
-      <AppShell titre="Résultats" onNouvelleSimulation={onNouvelleSimulation}>
+      <AppShell titre="Résultats">
         <div className="mx-auto max-w-lg px-4 py-12">
           <p role="alert">{detail.erreur}</p>
           <button
@@ -205,7 +201,7 @@ export default function ResultsPage({
   // vers le tableau de bord à chaque F5.
   if (id === null || detail?.id !== id || detail.statut === 'chargement' || courante?.id !== id) {
     return (
-      <AppShell titre="Résultats" onNouvelleSimulation={onNouvelleSimulation}>
+      <AppShell titre="Résultats">
         <div role="status" className="flex items-center justify-center gap-3 py-16 text-encre-2">
           <Loader2 size={22} className="animate-spin" /> Chargement du résultat…
         </div>
@@ -246,7 +242,7 @@ export default function ResultsPage({
     return (
       <AppShell
         titre="Résultats"
-        onNouvelleSimulation={onNouvelleSimulation}
+
         actions={exportAction}
       >
         <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8">
@@ -298,7 +294,7 @@ export default function ResultsPage({
   ].join(' · ')
 
   return (
-    <AppShell titre="Résultats" onNouvelleSimulation={onNouvelleSimulation} actions={exportAction}>
+    <AppShell titre="Résultats" actions={exportAction}>
       <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8">
         <div className="mb-6">
           <h2 className="text-[24px] font-semibold tracking-tight">
@@ -371,11 +367,11 @@ export default function ResultsPage({
         {regional && (
           <Section titre="Répartition régionale">
             <div className="grid gap-5 lg:grid-cols-3">
-              <div className="lg:col-span-1">
+              <div className="min-w-0 lg:col-span-1">
                 <CarteRegions detail={regional} />
               </div>
 
-              <div className="lg:col-span-2">
+              <div className="min-w-0 lg:col-span-2">
                 <TableauRegions detail={regional} />
 
                 <p className="mt-3 text-[13px] leading-snug text-encre-3">

@@ -16,16 +16,16 @@ const horodatage = new Intl.DateTimeFormat('fr-FR', {
 })
 
 /** Gros bouton en relief, aux couleurs du drapeau. */
-function BoutonSimuler({ onClick, libelle }: { onClick: () => void; libelle: string }) {
+function BoutonSimuler({ libelle }: { libelle: string }) {
   return (
-    <button
-      onClick={onClick}
+    <Link
+      to="/nouvelle-simulation"
       className="bouton-relief group inline-flex items-center gap-3 rounded-2xl px-9 py-5 text-[19px] font-semibold text-white"
     >
       <Etoile className="h-6 w-6 text-white/90 transition-transform duration-300 group-hover:rotate-[72deg]" />
       {libelle}
       <ArrowRight size={19} className="transition-transform group-hover:translate-x-0.5" />
-    </button>
+    </Link>
   )
 }
 
@@ -50,11 +50,7 @@ function EtiquettePortee({ portee }: { portee: Portee }) {
   )
 }
 
-export default function DashboardPage({
-  onNouvelleSimulation,
-}: {
-  onNouvelleSimulation: () => void
-}) {
+export default function DashboardPage() {
   const { compte } = useAuth()
   const {
     historique,
@@ -83,7 +79,6 @@ export default function DashboardPage({
       // Sur un compte vierge, le gros bouton central suffit : pas besoin d'un
       // second appel à l'action dans la barre.
       masquerNouvelleSimulation={premiereVisite}
-      onNouvelleSimulation={onNouvelleSimulation}
     >
       <div className="mx-auto max-w-[1600px] px-4 py-8 sm:px-6">
         {etat === 'calcul' && (
@@ -124,12 +119,12 @@ export default function DashboardPage({
               Aucune simulation pour l'instant
             </h2>
             <p className="mt-3 max-w-md text-[15.5px] leading-relaxed text-encre-2">
-              Choisissez la portée, réglez les paramètres et lancez le modèle. Vos résultats seront
+              Choisissez le modèle, réglez ses paramètres et lancez-le. Vos résultats seront
               conservés ici.
             </p>
 
             <div className="mt-9">
-              <BoutonSimuler onClick={onNouvelleSimulation} libelle="Lancer une simulation" />
+              <BoutonSimuler libelle="Lancer une simulation" />
             </div>
 
             {metadonnees && (

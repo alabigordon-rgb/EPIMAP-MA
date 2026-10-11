@@ -18,12 +18,17 @@ describe('portées lançables', () => {
     expect(porteeUtilisable('national')).toBe(true)
   })
 
-  it('laisse les trois options qui ne sont pas des échelles', () => {
+  it('laisse les options qui ne sont pas des échelles', () => {
     // La règle vivait en double et la copie n'avait pas suivi leur arrivée :
     // le bouton « Continuer » restait grisé sur une option pourtant offerte.
     expect(porteeUtilisable('network')).toBe(true)
-    expect(porteeUtilisable('contacts')).toBe(true)
     expect(porteeUtilisable('lambda')).toBe(true)
+    expect(porteeUtilisable('foule')).toBe(true)
+    expect(porteeUtilisable('viral')).toBe(true)
+  })
+
+  it('retire la matrice seule, remplacée par les figures de son article', () => {
+    expect(porteeUtilisable('contacts')).toBe(false)
   })
 })
 

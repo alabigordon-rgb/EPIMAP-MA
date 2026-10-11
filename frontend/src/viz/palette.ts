@@ -46,3 +46,23 @@ export const REPERE = '#57534e'
 export const TEXTE = '#1c1917'
 export const TEXTE_2 = '#57534e'
 export const TEXTE_3 = '#6b6259'
+
+/** Formes de réponse immunitaire : la figure 1 du modèle viral colore C(t) selon elle. */
+export const REPONSE_IMMUNITAIRE = {
+  Linéaire: SERIE.S,
+  'Michaelis-Menten': SERIE.R,
+  'Hill-type': '#7c3aed',
+  'Switch-like': SERIE.I,
+} as const
+
+/**
+ * Régimes asymptotiques, aux teintes de simulate_model.py. Le texte passe en
+ * encre sombre sur le jaune et l'orange, où le blanc de l'auteur était illisible.
+ */
+export const REGIME = {
+  stable: { fond: '#2e7d32', texte: '#ffffff' },
+  equilibrium: { fond: '#1565c0', texte: '#ffffff' },
+  limit_cycle: { fond: '#f9a825', texte: TEXTE },
+  non_convergent: { fond: '#ef6c00', texte: TEXTE },
+  unstable: { fond: '#c62828', texte: '#ffffff' },
+} as const

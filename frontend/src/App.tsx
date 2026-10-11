@@ -1,19 +1,19 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import GardeErreur from './components/GardeErreur'
 import { AuthProvider } from './auth/AuthProvider'
 import { useAuth } from './auth/useAuth'
 import { SimulationProvider } from './state/SimulationProvider'
-import { useSimulation } from './state/useSimulation'
 
 const LandingPage = lazy(() => import('./pages/LandingPage'))
 const AccessRequestPage = lazy(() => import('./pages/AccessRequestPage'))
 const AdminPage = lazy(() => import('./pages/AdminPage'))
 const AuthPage = lazy(() => import('./pages/AuthPage'))
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
+const NouvelleSimulationPage = lazy(() => import('./pages/NouvelleSimulationPage'))
+const ParametresPage = lazy(() => import('./pages/ParametresPage'))
 const ResultsPage = lazy(() => import('./pages/ResultsPage'))
-const SimulationModal = lazy(() => import('./components/SimulationModal'))
 
 /**
  * Préfixe des routes, déduit de `base` de vite.config.ts. Il vaut « / » de part
@@ -31,74 +31,63 @@ function Protege({ children, admin = false }: { children: ReactNode; admin?: boo
 }
 
 function Contenu() {
-  const [modaleOuverte, setModaleOuverte] = useState(false)
-  const { reinitialiser, etat } = useSimulation()
-
-  const ouvrir = () => setModaleOuverte(true)
-  const fermer = () => {
-    if (etat === 'calcul') return
-    setModaleOuverte(false)
-    // Efface une éventuelle erreur de la tentative précédente, pour que la
-    // prochaine ouverture reparte propre.
-    reinitialiser()
-  }
-
   return (
-    <>
-      <Suspense
-        fallback={
-          <div role="status" className="p-8 text-encre-2">
-            Chargement…
-          </div>
-        }
-      >
-        <Routes>
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/connexion" element={<AuthPage />} />
-          <Route path="/demander-acces" element={<AccessRequestPage />} />
-          <Route
-            path="/admin"
-            element={
-              <Protege admin>
-                <AdminPage />
-              </Protege>
-            }
-          />
-          <Route
-            path="/tableau-de-bord"
-            element={
-              <Protege>
-                <DashboardPage onNouvelleSimulation={ouvrir} />
-              </Protege>
-            }
-          />
-          <Route
-            path="/resultats/:id?"
-            element={
-              <Protege>
-                <ResultsPage onNouvelleSimulation={ouvrir} />
-              </Protege>
-            }
-          />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-
-        {/* Monté seulement à l'ouverture : la modale repart ainsi de son état
-          initial sans avoir à le réinitialiser dans un effet. */}
-      </Suspense>
-      <Suspense
-        fallback={
-          <div
-            role="status"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-surface"
-          >
-            Chargement…
-          </div>
-        }
-      >
-        {modaleOuverte && <SimulationModal onClose={fermer} />}
-      </Suspense>
-    </>
+    <Suspense
+      fallback={
+        <div role="status" className="p-8 text-encre-2">
+          Chargement…
+        </div>
+      }
+    >
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/connexion" element={<AuthPage />} />
+        <Route path="/demander-acces" element={<AccessRequestPage />} />
+        <Route
+          path="/admin"
+          element={
+            <Protege admin>
+              <AdminPage />
+            </Protege>
+          }
+        />
+        <Route
+          path="/tableau-de-bord"
+          element={
+            <Protege>
+              <DashboardPage />
+            </Protege>
+          }
+        />
+        {/* Des pages plutôt qu'une modale : chaque modèle a son infographie, ses
+            paramètres et son adresse. */}
+        <Route
+          path="/nouvelle-simulation"
+          element={
+            <Protege>
+              <NouvelleSimulationPage />
+            </Protege>
+          }
+        />
+        <Route
+          path="/nouvelle-simulation/:option"
+          element={
+            <Protege>
+              <ParametresPage />
+            </Protege>
+          }
+        />
+        <Route
+          path="/resultats/:id?"
+          element={
+            <Protege>
+              <ResultsPage />
+            </Protege>
+          }
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   )
 }
 

@@ -14,6 +14,10 @@ vi.mock('../api/access', async (importOriginal) => ({
 vi.mock('../auth/useAuth', () => ({
   useAuth: () => ({ compte: { nom: 'Admin', role: 'admin' }, deconnexion: vi.fn() }),
 }))
+// L'en-tête de l'application signale une panne du service de calcul.
+vi.mock('../state/useSimulation', () => ({
+  useSimulation: () => ({ statutApi: 'connecte', erreurMetadonnees: null, reessayer: vi.fn() }),
+}))
 const demande = {
   id: 12,
   first_name: 'Aïcha',

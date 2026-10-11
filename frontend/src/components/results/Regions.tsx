@@ -14,7 +14,7 @@ const H = 680
 
 function Segments({ valeur, onChange }: { valeur: CleMesure; onChange: (v: CleMesure) => void }) {
   return (
-    <div className="inline-flex rounded-md border border-trait bg-fond p-0.5">
+    <div className="inline-flex flex-wrap rounded-md border border-trait bg-fond p-0.5">
       {(Object.keys(MESURES) as CleMesure[]).map((cle) => (
         <button
           key={cle}

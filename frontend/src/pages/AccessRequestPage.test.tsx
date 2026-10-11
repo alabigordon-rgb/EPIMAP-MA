@@ -6,6 +6,7 @@ import AccessRequestPage from './AccessRequestPage'
 import { demanderAcces } from '../api/access'
 
 vi.mock('../api/access', () => ({ demanderAcces: vi.fn() }))
+vi.mock('../auth/useAuth', () => ({ useAuth: () => ({ compte: null }) }))
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()

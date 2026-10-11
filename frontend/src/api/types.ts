@@ -9,14 +9,14 @@
 export type ContactSet = 'normal' | 'id_045m' | 'pd_122m' | 'sd_200m' | 'polymod'
 export type Solver = 'BDF' | 'RK45' | 'Radau' | 'LSODA'
 /**
- * Les cinq options de calcul.
+ * Les options de calcul.
  *
  * « Portée » est un abus de langage hérité des deux premières : `contacts` et
  * `lambda` ne sont pas des échelles mais des calculs instantanés, et `network`
  * compare des scénarios au lieu d'en dérouler un. Le mot est gardé parce que
  * c'est ce que choisit l'utilisateur au même endroit.
  */
-export type Portee = 'national' | 'regional' | 'network' | 'contacts' | 'lambda'
+export type Portee = 'national' | 'regional' | 'network' | 'contacts' | 'lambda' | 'foule' | 'viral'
 
 export interface Option {
   value: string
@@ -38,6 +38,8 @@ export interface ModelMetadata {
   contexts_by_contact_set: { sfm: Option[]; polymod: Option[] }
   solvers: Solver[]
   defaults: SimulationRequest
+  /** Valeurs de l'article pour la dynamique virale (Tableau 3, Annexe A1). */
+  viral_defaults: ViralDynamicsRequest
   capabilities: Record<string, boolean>
   scientific_notes: string[]
   input_groups: GroupeEntrees[]
@@ -324,26 +326,130 @@ export interface SortiesReseau {
   infectious_by_scenario: Record<string, number[]>
 }
 
+/* ── Matrices de contacts par dynamique de foule (Kanté et al. 2024) ──────── */
+
+export type JeuDistanciation = 'sd_200m' | 'pd_122m' | 'id_045m'
+
+export interface CrowdContactsRequest {
+  distancing_contact_set: JeuDistanciation
+}
+
+/** Une ligne du tableau « contacts par lieu d'activité ». */
+export interface LigneLieu {
+  id: string
+  nom: string
+  contacts_moyens_normale: number
+  contacts_moyens_distanciation: number
+  /** Négative quand une distance uniforme augmente les contacts du lieu. */
+  reduction_percent: number
+  classe_la_plus_exposee: string
+}
+
+export interface SortiesFoule {
+  age_labels: string[]
+  /** Dans l'ordre des figures de l'article ; le dernier est la moyenne des cinq. */
+  lieux: { id: string; nom: string }[]
+  normale: Record<string, number[][]>
+  distanciation: Record<string, number[][]>
+  /** POLYMOD projetée sur le Maroc : moyenne de ses quatre lieux. */
+  polymod: number[][]
+  /** `null` là où une classe n'a aucun contact dans le lieu : rien ne peut y baisser. */
+  decroissance: Record<string, (number | null)[]>
+  par_lieu: LigneLieu[]
+}
+
+/* ── Dynamique virale intra-hôte (Lamghari & Jebrane 2026) ──────────────── */
+
+export type ReponseImmunitaire = 'Linéaire' | 'Michaelis-Menten' | 'Hill-type' | 'Switch-like'
+export type ProfilExposition = 'Constante' | 'Périodique' | 'Événementielle' | 'Adaptative'
+
+/** Sous les symboles du fichier de paramètres remis avec le modèle. */
+export interface ViralDynamicsRequest {
+  reponse_immunitaire: ReponseImmunitaire
+  profil_exposition: ProfilExposition
+  r: number
+  gamma: number
+  tau: number
+  rho: number
+  C0: number
+  K: number
+  n: number
+  kappa: number
+  C_etoile: number
+  C0_exp: number
+  T: number
+  niveau_moy: number
+  amp: number
+  t_e: number[]
+  sigma: number
+  alpha: number
+  T_sim: number
+  dt: number
+}
+
+export type Regime = 'stable' | 'equilibrium' | 'limit_cycle' | 'non_convergent' | 'unstable'
+
+/** Les métriques de l'auteur, sous ses noms. `null` quand elles sont indéfinies. */
+export interface MetriquesVirales {
+  C_max: number
+  t_max: number
+  Lag: number | null
+  AUC: number
+  Amp: number
+  C_final: number
+  N_peaks: number
+  T_rel: number
+  lambda: number | null
+  R2: number | null
+  regime: Regime
+  regime_label: string
+}
+
+export interface CelluleGrille {
+  regime: Regime
+  regime_label: string
+  C_max: number | null
+  t_max: number | null
+  AUC: number | null
+  lambda: number | null
+}
+
+export interface SortiesViral {
+  /** Allégée pour le tracé ; les métriques viennent de la grille complète. */
+  trajectoire: { t: number[]; C: number[]; Ca: number[] }
+  metriques: MetriquesVirales
+  /** Début de la fenêtre de la figure 2 : les 30 derniers % de l'horizon. */
+  zoom_debut: number
+  enveloppes: { maxima: [number, number][]; minima: [number, number][] }
+  /** log|C − C*| = origine + pente·t. `null` quand l'ajustement est impossible. */
+  ajustement: { c_etoile: number; pente: number; origine: number } | null
+  grille: {
+    reponses: ReponseImmunitaire[]
+    profils: ProfilExposition[]
+    cellules: CelluleGrille[][]
+  }
+}
+
 /**
- * Résultat d'une option sans trajectoire.
+ * Résultat d'une option qui se lit par ses sorties.
  *
- * Volontairement dépourvu de `kpis` et de `curves` : les indicateurs supposent
- * un axe temporel que ces calculs n'ont pas.
+ * Volontairement dépourvu de `kpis` et de `curves` : ces indicateurs sont ceux
+ * d'une épidémie SEIR, qu'aucune de ces options ne déroule.
  */
 export interface ResultatSansTrajectoire {
   scenario: {
     scope: Portee
-    contact_set: ContactSet
+    contact_set?: ContactSet
     contact_set_label: string
-    context: string
+    context?: string
     context_label: string
     horizon_days?: number
-    solver?: Solver
+    solver?: string
     distancing_contact_set?: string
     distancing_label?: string
   }
   inputs: Record<string, unknown>
-  outputs: SortiesMatrice | SortiesLambda | SortiesReseau
+  outputs: SortiesMatrice | SortiesLambda | SortiesReseau | SortiesFoule | SortiesViral
   warnings: (string | Remarque)[]
   simulation_id?: number
 }

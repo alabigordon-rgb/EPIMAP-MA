@@ -1,15 +1,14 @@
-import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { AlertTriangle, LogOut, Play, RefreshCw } from 'lucide-react'
-import { useAuth } from '../../auth/useAuth'
+import { useEffect } from 'react'
+import { Link } from 'react-router-dom'
+import { AlertTriangle, Play, RefreshCw } from 'lucide-react'
 import { useSimulation } from '../../state/useSimulation'
-import NavigationPrincipale from './NavigationPrincipale'
+import MenuCompte from './MenuCompte'
+
 interface AppShellProps {
   titre: string
   /** Masque le bouton « Nouvelle simulation » quand la page en porte déjà un. */
   masquerNouvelleSimulation?: boolean
   actions?: React.ReactNode
-  onNouvelleSimulation: () => void
   children: React.ReactNode
 }
 
@@ -56,80 +55,10 @@ function AlerteApi() {
   )
 }
 
-/** Pastille ronde aux initiales, ouvrant le menu du compte. */
-function MenuCompte() {
-  const { compte, deconnexion } = useAuth()
-  const [ouvert, setOuvert] = useState(false)
-  const navigate = useNavigate()
-
-  useEffect(() => {
-    if (!ouvert) return
-
-    const fermer = () => setOuvert(false)
-    window.addEventListener('click', fermer)
-
-    return () => window.removeEventListener('click', fermer)
-  }, [ouvert])
-
-  if (!compte) return null
-
-  const initiales = compte.nom.slice(0, 2).toUpperCase()
-
-  return (
-    <div className="relative" onClick={(e) => e.stopPropagation()}>
-      <button
-        onClick={() => setOuvert((v) => !v)}
-        aria-controls="menu-compte"
-        aria-expanded={ouvert}
-        aria-label={`Compte de ${compte.nom}`}
-        title={compte.nom}
-        className={`flex h-9 w-9 items-center justify-center rounded-full bg-accent text-[13px] font-bold text-white transition-shadow hover:shadow-md ${
-          ouvert ? 'ring-2 ring-accent/40 ring-offset-2 ring-offset-surface' : ''
-        }`}
-      >
-        {initiales}
-      </button>
-
-      {ouvert && (
-        <div
-          id="menu-compte"
-          className="absolute right-0 z-40 mt-2 w-60 rounded-lg border border-trait bg-surface p-1 shadow-lg"
-        >
-          <div className="border-b border-trait px-3 py-2.5">
-            <div className="truncate text-[14.5px] font-medium">{compte.nom}</div>
-
-            <div className="truncate font-mono text-[12px] text-encre-3">{compte.email}</div>
-          </div>
-
-          {compte.role === 'admin' && (
-            <Link
-              to="/admin"
-              className="block rounded-md px-3 py-2 text-[14.5px] text-accent hover:bg-fond"
-            >
-              Administration des accès
-            </Link>
-          )}
-          <button
-            onClick={() => {
-              deconnexion()
-              navigate('/', { replace: true })
-            }}
-            className="mt-1 flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-[14.5px] text-encre-2 transition-colors hover:bg-fond hover:text-rouge"
-          >
-            <LogOut size={14} />
-            Se déconnecter
-          </button>
-        </div>
-      )}
-    </div>
-  )
-}
-
 export default function AppShell({
   titre,
   masquerNouvelleSimulation = false,
   actions,
-  onNouvelleSimulation,
   children,
 }: AppShellProps) {
   useEffect(() => {
@@ -144,8 +73,8 @@ export default function AppShell({
 
         <header className="border-b border-trait bg-surface/90 backdrop-blur-md">
           <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6">
-            {/* Identité EPIMAP·MA + navigation principale. */}
-            <div className="flex min-w-0 items-center gap-2 md:gap-6">
+            {/* Identité EPIMAP·MA. Le tableau de bord se rejoint par le menu du compte. */}
+            <div className="flex min-w-0 items-center">
               <Link to="/" className="flex shrink-0 items-center gap-2.5">
                 <span className="flex h-8 w-8 items-center justify-center rounded-md bg-rouge text-[15px] font-bold text-white">
                   E
@@ -155,8 +84,6 @@ export default function AppShell({
                   EPIMAP<span className="text-accent">·</span>MA
                 </span>
               </Link>
-
-              <NavigationPrincipale />
             </div>
 
             {/* Action principale, puis le compte : le profil ferme la barre. */}
@@ -164,8 +91,8 @@ export default function AppShell({
               {actions}
 
               {!masquerNouvelleSimulation && (
-                <button
-                  onClick={onNouvelleSimulation}
+                <Link
+                  to="/nouvelle-simulation"
                   className="btn-primaire inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-[14.5px] font-medium"
                 >
                   <Play size={13} />
@@ -173,7 +100,7 @@ export default function AppShell({
                   <span className="hidden sm:inline">Nouvelle simulation</span>
 
                   <span className="sm:hidden">Simuler</span>
-                </button>
+                </Link>
               )}
 
               <MenuCompte />
