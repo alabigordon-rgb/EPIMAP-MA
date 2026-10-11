@@ -15,7 +15,15 @@ import type {
   SortiesViral as Donnees,
   ViralDynamicsRequest,
 } from '../../api/types'
-import { AXE, GRILLE, REGIME, REPERE, REPONSE_IMMUNITAIRE, SURFACE } from '../../viz/palette'
+import {
+  AXE,
+  GRILLE,
+  REGIME,
+  REPERE,
+  REPONSE_IMMUNITAIRE,
+  SURFACE,
+  TEXTE_2,
+} from '../../viz/palette'
 import { Formule } from '../Infographie'
 import { PanneauGraphique } from './Graphiques'
 
@@ -66,7 +74,7 @@ const legende = {
   verticalAlign: 'top',
   align: 'left',
   iconType: 'plainline',
-  wrapperStyle: { fontSize: 13, color: '#57534e', paddingBottom: 12 },
+  wrapperStyle: { fontSize: 13, color: TEXTE_2, paddingBottom: 12 },
 } as const
 
 /** La position d'une valeur entre le minimum et le maximum des seize scénarios. */

@@ -12,7 +12,7 @@ export default function AccessRequestPage() {
   const [erreur, setErreur] = useState('')
   const [message, setMessage] = useState('')
   useEffect(() => {
-    document.title = 'Demander un accès — EPIMAP·MA'
+    document.title = 'Demander un accès — m2covid'
   }, [])
   async function soumettre(e: React.FormEvent) {
     e.preventDefault()
@@ -33,7 +33,7 @@ export default function AccessRequestPage() {
     <PageSite>
       <div className="mx-auto max-w-lg px-5 py-12 sm:py-16">
         <div className="rounded-2xl border border-trait bg-surface p-7 shadow-sm">
-          <p className="font-semibold text-accent">EPIMAP·MA</p>
+          <p className="font-semibold text-accent">m2covid</p>
           <h1 className="mt-3 text-2xl font-semibold">Demander un accès</h1>
           {message ? (
             <div role="status" className="mt-6 space-y-4">

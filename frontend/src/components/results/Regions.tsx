@@ -1,11 +1,19 @@
 import { useMemo, useState } from 'react'
 import { geoMercator, geoPath } from 'd3-geo'
 import geoBrut from '../../data/regions.json'
-import type { GeoRegions } from '../PuzzleMapMorocco'
+import type { FeatureCollection, Geometry } from 'geojson'
 import type { DetailRegional } from '../../api/types'
 import { MESURES, palier, type CleMesure } from './mesuresRegionales'
 import { compact, nombre } from '../../utils/format'
 import { RAMPE, RETRAIT, SURFACE, TEXTE_2, TEXTE_3 } from '../../viz/palette'
+
+interface ProprietesRegion {
+  id: string
+  nom: string
+  nom_ar?: string
+}
+
+type GeoRegions = FeatureCollection<Geometry, ProprietesRegion>
 
 const geo = geoBrut as unknown as GeoRegions
 

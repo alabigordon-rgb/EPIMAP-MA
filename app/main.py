@@ -51,9 +51,9 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(
-    title="EPIMAP-MA API",
+    title="m2covid API",
     version="0.2.0",
-    description="API du simulateur EPIMAP·MA, isolée du moteur scientifique.",
+    description="API du simulateur m2covid, isolée du moteur scientifique.",
     lifespan=lifespan,
 )
 app.add_middleware(GZipMiddleware, minimum_size=1000)

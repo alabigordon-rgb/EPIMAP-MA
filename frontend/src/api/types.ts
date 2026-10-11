@@ -1,5 +1,5 @@
 /**
- * Types du contrat d'API EPIMAP·MA.
+ * Types du contrat d'API m2covid.
  *
  * Transcrits depuis `app/schemas.py` et `app/services/model_adapter.py`.
  * Toute modification du backend doit être répercutée ici — c'est le seul

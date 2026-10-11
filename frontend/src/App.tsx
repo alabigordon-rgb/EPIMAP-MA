@@ -7,10 +7,13 @@ import { useAuth } from './auth/useAuth'
 import { SimulationProvider } from './state/SimulationProvider'
 
 const LandingPage = lazy(() => import('./pages/LandingPage'))
+const ModelsPage = lazy(() => import('./pages/ModelsPage'))
 const AccessRequestPage = lazy(() => import('./pages/AccessRequestPage'))
 const AdminPage = lazy(() => import('./pages/AdminPage'))
 const AuthPage = lazy(() => import('./pages/AuthPage'))
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
+const SimulationsPage = lazy(() => import('./pages/SimulationsPage'))
+const ComptePage = lazy(() => import('./pages/ComptePage'))
 const NouvelleSimulationPage = lazy(() => import('./pages/NouvelleSimulationPage'))
 const ParametresPage = lazy(() => import('./pages/ParametresPage'))
 const ResultsPage = lazy(() => import('./pages/ResultsPage'))
@@ -41,6 +44,8 @@ function Contenu() {
     >
       <Routes>
         <Route path="/" element={<LandingPage />} />
+        <Route path="/modeles" element={<ModelsPage />} />
+        <Route path="/modeles/:option" element={<ModelsPage />} />
         <Route path="/connexion" element={<AuthPage />} />
         <Route path="/demander-acces" element={<AccessRequestPage />} />
         <Route
@@ -56,6 +61,22 @@ function Contenu() {
           element={
             <Protege>
               <DashboardPage />
+            </Protege>
+          }
+        />
+        <Route
+          path="/simulations"
+          element={
+            <Protege>
+              <SimulationsPage />
+            </Protege>
+          }
+        />
+        <Route
+          path="/compte"
+          element={
+            <Protege>
+              <ComptePage />
             </Protege>
           }
         />

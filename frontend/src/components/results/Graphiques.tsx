@@ -26,6 +26,7 @@ import {
   RETRAIT,
   SERIE,
   SURFACE,
+  TEXTE_2,
 } from '../../viz/palette'
 import type { Courbes, MatriceContacts, RisqueParAge } from '../../api/types'
 
@@ -216,7 +217,7 @@ export function CourbeSEIR({ courbes }: { courbes: Courbes }) {
           iconSize={14}
           // La graduation du haut déborde de ~8 px au-dessus du tracé : la marge
           // l'éloigne de la dernière ligne de légende.
-          wrapperStyle={{ fontSize: 13, color: '#57534e', paddingBottom: 12 }}
+          wrapperStyle={{ fontSize: 13, color: TEXTE_2, paddingBottom: 12 }}
         />
 
         {/* Voile à ~14 % sous la courbe des infectieux : un lavis, jamais un aplat. */}

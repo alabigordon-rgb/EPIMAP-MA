@@ -1,7 +1,8 @@
 /**
  * Couleurs des graphiques. Les séries disposent aussi de légendes, de tracés
  * différenciés et de tableaux : la couleur ne suffit pas à les distinguer.
- * L'ocre des exposés et les axes ont été assombris lors de l'audit d'octobre 2026.
+ * L'ocre des exposés a été assombri lors de l'audit d'octobre 2026 ; le chrome
+ * et la rampe suivent le thème bleu de l'interface (`index.css`).
  */
 
 /** Surface sur laquelle les graphiques sont tracés. */
@@ -22,30 +23,33 @@ export const LIBELLE_SERIE = {
   R: 'Rétablis',
 } as const
 
-/** Rampe séquentielle à teinte unique, pour la matrice de contacts. */
+/** Rampe séquentielle à teinte unique, pour les matrices de contacts. */
 export const RAMPE = [
-  '#feeee6',
-  '#f7d2be',
-  '#eeb697',
-  '#e19b74',
-  '#d28152',
-  '#c06932',
-  '#aa5212',
-  '#8d3e00',
+  '#eef5fd',
+  '#d5e7f9',
+  '#b2d3f3',
+  '#86b9ea',
+  '#5a9cdc',
+  '#337ec9',
+  '#155fae',
+  '#073f85',
 ] as const
 
+/** Premier palier de la rampe assez sombre pour porter un texte blanc. */
+export const RAMPE_SOMBRE_DES = 5
+
 /** Gris de mise en retrait — le « reste » dans un graphique en emphase. */
-export const RETRAIT = '#c8c2ba'
+export const RETRAIT = '#c3d0e0'
 
 /** Chrome du graphique : jamais de tirets, toujours en retrait. */
-export const AXE = '#6b6259'
-export const GRILLE = '#eae5dd'
-export const REPERE = '#57534e'
+export const AXE = '#59718c'
+export const GRILLE = '#e1eaf5'
+export const REPERE = '#425777'
 
 /** Encres de texte. Un libellé ne porte jamais la couleur d'une série. */
-export const TEXTE = '#1c1917'
-export const TEXTE_2 = '#57534e'
-export const TEXTE_3 = '#6b6259'
+export const TEXTE = '#09285b'
+export const TEXTE_2 = '#425777'
+export const TEXTE_3 = '#59718c'
 
 /** Formes de réponse immunitaire : la figure 1 du modèle viral colore C(t) selon elle. */
 export const REPONSE_IMMUNITAIRE = {

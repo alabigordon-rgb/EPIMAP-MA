@@ -5,6 +5,7 @@ import AppShell from '../components/shell/AppShell'
 import Infographie from '../components/Infographie'
 import { useSimulation } from '../state/useSimulation'
 import { FICHE_PAR_ID, porteeUtilisable } from '../catalogue'
+import { nomPublic } from '../data/modelesAccueil'
 import type {
   ContactSet,
   EtatTacheReponse,
@@ -480,7 +481,7 @@ function Formulaire({ portee }: { portee: Portee }) {
   const enCalcul = etat === 'calcul'
 
   return (
-    <AppShell titre={fiche.nom} masquerNouvelleSimulation>
+    <AppShell titre={nomPublic(fiche)} masquerNouvelleSimulation>
       <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8">
         <Link
           to="/nouvelle-simulation"
@@ -488,7 +489,9 @@ function Formulaire({ portee }: { portee: Portee }) {
         >
           <ArrowLeft size={14} /> Tous les modèles
         </Link>
-        <h1 className="mt-3 text-[26px] leading-tight font-semibold tracking-tight">{fiche.nom}</h1>
+        <h1 className="mt-3 text-[26px] leading-tight font-semibold tracking-tight">
+          {nomPublic(fiche)}
+        </h1>
         <p className="mt-1 max-w-3xl text-[15px] text-encre-2">{fiche.resume}</p>
 
         <div className="mt-5">
@@ -517,7 +520,7 @@ function Formulaire({ portee }: { portee: Portee }) {
 
           <fieldset disabled={enCalcul} className="min-w-0 px-5 py-5 sm:px-6">
             {erreurMetadonnees && (
-              <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-[14px] text-amber-900">
+              <p className="rounded-md border border-or/40 bg-or-pale px-3 py-2 text-[14px] text-encre">
                 {erreurMetadonnees}
               </p>
             )}

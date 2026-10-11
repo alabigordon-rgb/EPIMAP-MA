@@ -1,6 +1,7 @@
 import { ChartColumn, ChevronRight, Cog, Database, Info, Target } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { FicheOption } from '../catalogue'
+import { nomPublic } from '../data/modelesAccueil'
 
 /** `_{…}` s'écrit en indice, `^{…}` en exposant ; le reste tel quel. */
 export function Formule({ texte }: { texte: string }) {
@@ -50,7 +51,7 @@ function Fleche() {
 export default function Infographie({ fiche }: { fiche: FicheOption }) {
   const g = fiche.infographie
   return (
-    <figure aria-label={`Infographie du modèle ${fiche.nom}`} className="m-0">
+    <figure aria-label={`Infographie du modèle ${nomPublic(fiche)}`} className="m-0">
       <div className="flex flex-col overflow-hidden rounded-xl border border-trait bg-surface sm:flex-row">
         <div className="flex shrink-0 items-center gap-2.5 bg-encre px-5 py-3 text-white">
           <Target size={22} aria-hidden />

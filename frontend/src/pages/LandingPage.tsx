@@ -1,253 +1,302 @@
-import geoBrut from '../data/regions.json'
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { ExternalLink, LogIn } from 'lucide-react'
-import PuzzleMapMorocco, { type GeoRegions } from '../components/PuzzleMapMorocco'
+import {
+  ArrowRight,
+  BookOpen,
+  ChartColumn,
+  ExternalLink,
+  Landmark,
+  Lightbulb,
+  Monitor,
+  MousePointer2,
+  Play,
+  SlidersHorizontal,
+} from 'lucide-react'
 import PageSite, { ARTICLE_URL } from '../components/shell/PageSite'
 import { useAuth } from '../auth/useAuth'
-import Etoile from '../components/Etoile'
-import { useSimulation } from '../state/useSimulation'
-import { OPTIONS } from '../catalogue'
-import { REGIONS } from '../data/regionsMeta'
-import { compact } from '../utils/format'
+import { IllustrationEchelles } from '../components/accueil/Illustrations'
+import CarteModele from '../components/accueil/CarteModele'
+import { MODELES_ACCUEIL } from '../data/modelesAccueil'
+import heroCasablanca from '../assets/accueil/hero-casablanca.webp'
 
-/** Chiffre réel du modèle chargé — jamais une valeur écrite en dur. */
-function Chiffre({ valeur, label }: { valeur: string; label: string }) {
-  return (
-    <div>
-      <div className="text-[28px] leading-none font-semibold tracking-tight">{valeur}</div>
-      <div className="mt-1.5 text-[13.5px] text-encre-2">{label}</div>
-    </div>
-  )
-}
+const ATOUTS = [
+  {
+    icone: BookOpen,
+    titre: 'Des modèles documentés',
+    texte: 'Issus de publications scientifiques',
+  },
+  {
+    icone: SlidersHorizontal,
+    titre: 'Une simulation interactive',
+    texte: 'Pour explorer différents scénarios',
+  },
+  {
+    icone: Lightbulb,
+    titre: 'Éclairer les décisions',
+    texte: 'Comprendre les mécanismes et comparer les hypothèses',
+  },
+  {
+    icone: Landmark,
+    titre: 'Un projet soutenu par',
+    texte: 'L’Académie Hassan II des Sciences et Techniques',
+  },
+]
 
-function Etape({
-  numero,
-  titre,
-  texte,
-  detail,
-}: {
-  numero: string
-  titre: string
-  texte: string
-  detail?: React.ReactNode
-}) {
-  return (
-    <li className="carte-interactive rounded-xl border border-trait bg-surface p-6">
-      {/* La numérotation est légitime ici : c'est une vraie séquence. */}
-      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-rouge-pale font-mono text-[14px] font-semibold text-rouge">
-        {numero}
-      </div>
-      <h3 className="mt-4 text-[17.5px] font-semibold tracking-tight">{titre}</h3>
-      <p className="mt-2 text-[14.5px] leading-relaxed text-encre-2">{texte}</p>
-      {detail && <div className="mt-4">{detail}</div>}
-    </li>
-  )
-}
+const ETAPES = [
+  {
+    icone: MousePointer2,
+    titre: 'Choisir un modèle',
+    texte: 'Sélectionnez la simulation qui correspond à votre question.',
+  },
+  {
+    icone: SlidersHorizontal,
+    titre: 'Configurer les paramètres',
+    texte: 'Utilisez les valeurs de référence ou explorez vos propres hypothèses.',
+  },
+  {
+    icone: Play,
+    titre: 'Lancer la simulation',
+    texte: 'Le modèle calcule le scénario à partir des paramètres choisis.',
+  },
+  {
+    icone: ChartColumn,
+    titre: 'Analyser les résultats',
+    texte: 'Visualisez les courbes et indicateurs, puis comparez vos scénarios.',
+  },
+]
 
-const geo = geoBrut as unknown as GeoRegions
+const PUBLICATIONS = [
+  {
+    titre: 'Dynamique virale et réponse immunitaire retardée',
+    auteurs: 'Lamghari A., Jebrane A.',
+    revue: 'Mathematical Biosciences and Engineering · 2026',
+    lien: 'https://doi.org/10.3934/mbe.2026066',
+  },
+  {
+    titre: 'Matrices de contacts de la population marocaine',
+    auteurs: 'Kanté D.S.I., Jebrane A., Boukamel A., Hakim A.',
+    revue: 'PLOS ONE · 2024',
+    lien: 'https://doi.org/10.1371/journal.pone.0296740',
+  },
+  {
+    titre: 'Modélisation épidémique et distanciation physique',
+    auteurs: 'Lamghari A., Kanté D.S.I., Jebrane A., Hakim A.',
+    revue: 'Mathematical Biosciences and Engineering · 2024',
+    lien: ARTICLE_URL,
+  },
+]
 
 export default function LandingPage() {
-  const { metadonnees } = useSimulation()
   const { compte } = useAuth()
-
-  const population = metadonnees ? compact(metadonnees.population_total) : '36,9 M'
-  const nbClasses = metadonnees ? String(metadonnees.age_labels.length) : '16'
-  const nbJeux = metadonnees ? String(metadonnees.contact_sets.length) : '5'
-  const groupes = metadonnees?.input_groups ?? []
+  useEffect(() => {
+    document.title = 'm2covid — Simulation scientifique multi-échelle'
+  }, [])
 
   return (
     <PageSite>
-      {/* ── THÈSE + CARTE ──────────────────────────────────
-            La carte n'est plus un ornement centré : elle occupe la moitié de
-            l'ouverture et porte les données réelles des 12 régions au survol. */}
-      <section className="mx-auto max-w-[1400px] px-5 py-7 sm:px-8 lg:py-9">
-        <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-14">
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-trait bg-surface px-3 py-1.5 font-mono text-[12px] tracking-wide text-encre-2">
-              <Etoile className="h-3.5 w-3.5 text-accent" />
-              Lamghari et al., Math. Biosci. Eng. 2024
-            </span>
-
-            <h1 className="mt-6 text-[36px] leading-[1.1] font-semibold tracking-tight sm:text-[46px]">
-              Les modèles épidémiques
-              <br />
-              du Maroc, <span className="text-rouge">exécutables</span>
-            </h1>
-
-            <p className="mt-5 max-w-lg text-[16.5px] leading-relaxed text-encre-2">
-              {OPTIONS.length} modèles, du SEIR structuré par âge à la dynamique virale intra-hôte.
-              Chacun annonce ce qu'il calcule — équations, entrées, sorties, source — avant d'être
-              lancé. Vous réglez ses paramètres, il tourne côté serveur, et chaque chiffre indique
-              d'où il vient.
+      <section className="hero-accueil relative isolate overflow-hidden">
+        <img
+          src={heroCasablanca}
+          alt=""
+          width={2172}
+          height={724}
+          fetchPriority="high"
+          className="absolute inset-0 h-full w-full object-cover object-[65%_center] lg:object-center"
+        />
+        <div className="relative z-10 mx-auto grid max-w-[1400px] items-center gap-10 px-5 py-10 sm:px-8 sm:py-14 lg:min-h-[490px] lg:grid-cols-[minmax(0,1fr)_230px] lg:gap-14 lg:py-16">
+          <div className="relative z-10">
+            <p className="flex items-center gap-2.5 font-mono text-[11px] font-medium tracking-[.12em] text-white/90 uppercase sm:text-xs">
+              <span className="h-1.5 w-1.5 rounded-full bg-white/80" aria-hidden />
+              Plateforme de simulation multi-échelle
             </p>
+            <h1 className="mt-5 max-w-[800px] text-[38px] leading-[1.12] font-semibold tracking-[-.035em] text-white sm:text-[49px] xl:text-[56px]">
+              Simuler pour comprendre.
+              <br />
+              Comparer pour décider.
+            </h1>
+            <p className="mt-6 max-w-[600px] text-base leading-relaxed text-white/95 sm:text-[17px]">
+              Une plateforme scientifique pour explorer les mécanismes de propagation des maladies
+              infectieuses respiratoires, évaluer différents scénarios et éclairer les décisions de
+              prévention.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <a
+                href="#modeles"
+                className="bouton-relief inline-flex items-center gap-3 rounded-lg px-5 py-3 text-[15px] font-medium text-white"
+              >
+                Explorer nos modèles <ArrowRight size={17} aria-hidden />
+              </a>
+              <a
+                href="#aide"
+                className="inline-flex items-center rounded-lg border border-white/70 bg-white/5 px-5 py-3 text-[15px] font-medium text-white transition-colors hover:bg-white/15"
+              >
+                Comment ça marche
+              </a>
+            </div>
+          </div>
+          <IllustrationEchelles />
+        </div>
+      </section>
 
-            {/* Connecté, demander un accès ou se connecter n'a plus de sens. */}
-            <div className="mt-7 flex flex-wrap items-center gap-3">
+      <section aria-label="La plateforme en bref" className="border-b border-trait bg-surface">
+        <ul className="mx-auto grid max-w-[1400px] gap-6 px-5 py-7 sm:grid-cols-2 sm:px-8 lg:grid-cols-4 lg:gap-0">
+          {ATOUTS.map(({ icone: Icone, titre, texte }) => (
+            <li
+              key={titre}
+              className="flex items-start gap-3.5 lg:px-5 lg:not-first:border-l lg:not-first:border-trait lg:first:pl-0 lg:last:pr-0"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-pale text-accent">
+                <Icone size={21} strokeWidth={1.7} aria-hidden />
+              </span>
+              <div>
+                <h2 className="text-sm font-semibold tracking-normal">{titre}</h2>
+                <p className="mt-1 text-[13px] leading-snug text-encre-2">{texte}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section id="modeles" className="mx-auto max-w-[1400px] px-5 py-12 sm:px-8 sm:py-14">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="font-mono text-xs font-medium tracking-[.1em] text-accent uppercase">
+              Nos modèles scientifiques
+            </p>
+            <h2 className="mt-2 max-w-3xl text-[27px] leading-tight font-semibold tracking-tight sm:text-[31px]">
+              Quatre approches complémentaires pour mieux comprendre et agir
+            </h2>
+          </div>
+          <Link
+            to="/modeles"
+            className="inline-flex items-center gap-2 text-sm font-medium text-accent hover:underline"
+          >
+            Voir tous les modèles <ArrowRight size={16} aria-hidden />
+          </Link>
+        </div>
+        {/* Quatre de front dès 1024 px, comme sur la maquette. */}
+        <div className="mt-7 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          {MODELES_ACCUEIL.map((modele, i) => (
+            <CarteModele key={modele.id} modele={modele} numero={i + 1} />
+          ))}
+        </div>
+      </section>
+
+      <section id="aide" className="border-y border-trait bg-surface/80">
+        <div className="mx-auto max-w-[1400px] px-5 py-11 sm:px-8 sm:py-12">
+          <p className="font-mono text-xs font-medium tracking-[.1em] text-accent uppercase">
+            Comment fonctionne la plateforme ?
+          </p>
+          <h2 className="mt-2 text-[27px] leading-tight font-semibold sm:text-[31px]">
+            De votre question à vos résultats
+          </h2>
+          <ol className="mt-8 grid gap-7 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+            {ETAPES.map(({ icone: Icone, titre, texte }, i) => (
+              <li key={titre} className="relative">
+                <div className="mb-4 flex items-center gap-3">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-pale font-mono text-base font-medium text-accent">
+                    0{i + 1}
+                  </span>
+                  <Icone size={25} strokeWidth={1.5} className="text-accent" aria-hidden />
+                  {i < ETAPES.length - 1 && (
+                    <span
+                      className="ml-2 hidden flex-1 items-center text-trait-fort lg:flex"
+                      aria-hidden
+                    >
+                      <span className="h-px flex-1 bg-trait" />
+                      <ArrowRight size={17} />
+                    </span>
+                  )}
+                </div>
+                <h3 className="text-base font-semibold">{titre}</h3>
+                <p className="mt-2 max-w-[280px] text-sm leading-relaxed text-encre-2">{texte}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-10 flex flex-col gap-5 rounded-xl border border-trait bg-fond px-6 py-7 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex items-start gap-4">
+              <Monitor
+                size={35}
+                strokeWidth={1.5}
+                className="mt-1 hidden shrink-0 text-accent sm:block"
+                aria-hidden
+              />
+              <div>
+                <h3 className="text-[23px] leading-tight font-semibold">
+                  Explorez vos propres scénarios
+                </h3>
+                <p className="mt-2 max-w-xl text-sm leading-relaxed text-encre-2">
+                  {compte
+                    ? 'Retrouvez vos simulations et poursuivez vos explorations depuis votre espace.'
+                    : 'Demandez un accès à la plateforme. Après validation par un administrateur, vous recevrez vos identifiants de connexion.'}
+                </p>
+              </div>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-3">
               {compte ? (
                 <Link
                   to="/tableau-de-bord"
-                  className="bouton-relief inline-flex items-center gap-2.5 rounded-xl px-6 py-3.5 text-[16px] font-semibold text-white"
+                  className="btn-primaire inline-flex items-center gap-2 rounded-lg px-5 py-3 text-sm font-medium"
                 >
-                  Ouvrir le tableau de bord
+                  Mon tableau de bord <ArrowRight size={16} aria-hidden />
                 </Link>
               ) : (
                 <>
                   <Link
                     to="/demander-acces"
-                    className="bouton-relief inline-flex items-center gap-2.5 rounded-xl px-6 py-3.5 text-[16px] font-semibold text-white"
+                    className="btn-primaire rounded-lg px-5 py-3 text-sm font-medium"
                   >
                     Demander un accès
                   </Link>
                   <Link
                     to="/connexion"
-                    className="btn-secondaire inline-flex items-center gap-1.5 rounded-xl px-5 py-3.5 text-[15px]"
+                    className="btn-secondaire rounded-lg px-5 py-3 text-sm font-medium"
                   >
-                    <LogIn size={17} /> Connexion
+                    Se connecter
                   </Link>
                 </>
               )}
             </div>
-
-            {/* Chiffres réels du modèle chargé */}
-            <dl className="mt-8 grid grid-cols-2 gap-x-8 gap-y-5 border-t border-trait pt-6 sm:grid-cols-4">
-              <Chiffre valeur={population} label="habitants modélisés" />
-              <Chiffre valeur={nbClasses} label="classes d'âge" />
-              <Chiffre valeur={nbJeux} label="jeux de matrices" />
-              <Chiffre valeur={String(REGIONS.length)} label="régions représentées" />
-            </dl>
-          </div>
-
-          <div className="mx-auto w-full max-w-[520px] lg:pl-2">
-            <PuzzleMapMorocco geo={geo} />
           </div>
         </div>
       </section>
 
-      {/* ── LE PARCOURS, MONTRÉ ────────────────────────────── */}
-      <section id="fonctionnement" className="border-t border-trait bg-surface/60">
-        <div className="mx-auto max-w-[1400px] px-5 py-14 sm:px-8">
-          <h2 className="text-[24px] font-semibold tracking-tight">
-            Trois écrans, d'un bout à l'autre
-          </h2>
-          <p className="mt-2 max-w-2xl text-[15px] text-encre-2">
-            Rien à installer, rien à programmer. Les moteurs scientifiques tournent côté serveur ;
-            vous ne manipulez que leurs entrées et leurs sorties.
-          </p>
-
-          <ol className="mt-8 grid gap-4 lg:grid-cols-3">
-            <Etape
-              numero="1"
-              titre="Choisir le modèle"
-              texte="Chaque modèle a sa page, ouverte par son infographie : ce qu'il calcule, avec quelles entrées, et d'où il vient."
-              detail={
-                <div className="flex flex-wrap gap-1.5">
-                  {OPTIONS.map((o) => (
-                    <span
-                      key={o.id}
-                      className="rounded-md border border-trait bg-fond px-2 py-1 font-mono text-[11.5px] text-encre-2"
-                    >
-                      {o.nom}
-                    </span>
-                  ))}
-                </div>
-              }
-            />
-            <Etape
-              numero="2"
-              titre="Régler les paramètres"
-              texte="Les valeurs de référence du modèle sont pré-remplies, et seuls les champs qu'il consomme apparaissent. Vous ne changez que ce que vous voulez éprouver."
-              detail={
-                groupes.length > 0 ? (
-                  <div className="flex flex-wrap gap-1.5">
-                    {groupes.map((g) => (
-                      <span
-                        key={g.id}
-                        className="rounded-md border border-trait bg-fond px-2 py-1 font-mono text-[11.5px] text-encre-2"
-                      >
-                        {g.label}
-                      </span>
-                    ))}
-                  </div>
-                ) : null
-              }
-            />
-            <Etape
-              numero="3"
-              titre="Lire les indicateurs"
-              texte="Chaque modèle rend ses propres sorties et les figures de son article : trajectoires et indicateurs pour les uns, matrices ou régimes pour les autres. Chaque chiffre indique d'où il vient."
-              detail={
-                <div className="flex flex-wrap gap-1.5">
-                  <span className="rounded bg-accent-pale px-2 py-1 font-mono text-[11.5px] text-accent">
-                    simulé
-                  </span>
-                  <span className="rounded bg-or-pale px-2 py-1 font-mono text-[11.5px] text-or">
-                    dérivé
-                  </span>
-                </div>
-              }
-            />
-          </ol>
-        </div>
-      </section>
-
-      {/* ── CE QUI TOURNE RÉELLEMENT ───────────────────────── */}
-      <section className="mx-auto max-w-[1400px] px-5 py-14 sm:px-8">
-        <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:gap-16">
-          <div>
-            <h2 className="text-[24px] font-semibold tracking-tight">
-              Des contacts mesurés, pas supposés
-            </h2>
-            <p className="mt-3 max-w-2xl text-[15.5px] leading-relaxed text-encre-2">
-              La plupart des modèles résument la contagion à un coefficient unique, qui suppose que
-              tout le monde a la même chance de croiser tout le monde. Un enfant de huit ans et un
-              retraité de soixante-dix ans ne fréquentent ni les mêmes lieux ni les mêmes personnes.
-            </p>
-            <p className="mt-3 max-w-2xl text-[15.5px] leading-relaxed text-encre-2">
-              Le modèle déployé ici repose sur des <strong>matrices de contacts</strong> : qui
-              croise qui, à quel âge, dans quel lieu d'activité. Une mesure sanitaire n'y est plus «
-              réduire la transmission de 20 % », mais une opération précise sur la matrice — fermer
-              les écoles annule le bloc scolaire.
-            </p>
-
-            <a
-              href={ARTICLE_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="group mt-6 inline-flex items-center gap-2 text-[14.5px] font-medium text-accent hover:text-accent-vif"
-            >
-              Lire l'article source
-              <ExternalLink
-                size={14}
-                className="transition-transform group-hover:translate-x-0.5"
-              />
-            </a>
-          </div>
-
-          <aside className="rounded-xl border border-trait bg-surface p-6">
-            <div className="font-mono text-[11.5px] tracking-[0.12em] text-encre-3 uppercase">
-              Modèle déployé
-            </div>
-            <h3 className="mt-3 text-[16.5px] leading-snug font-semibold">
-              Modeling the impact of distancing measures on infectious disease spread
-            </h3>
-            <p className="mt-2 text-[14px] text-encre-2">
-              Lamghari A., Kanté D.S.I., Jebrane A., Hakim A.
-            </p>
-            <dl className="mt-5 space-y-2.5 border-t border-trait pt-4 text-[14px]">
-              {[
-                ['Revue', 'Math. Biosci. Eng. 21(3)'],
-                ['Année', '2024'],
-                ['Compartiments', 'S · E · I · R'],
-                ['DOI', '10.3934/mbe.2024193'],
-              ].map(([cle, val]) => (
-                <div key={cle} className="flex justify-between gap-4">
-                  <dt className="text-encre-3">{cle}</dt>
-                  <dd className="text-right font-medium">{val}</dd>
-                </div>
-              ))}
-            </dl>
-          </aside>
-        </div>
+      <section id="publications" className="mx-auto max-w-[1400px] px-5 py-10 sm:px-8">
+        <details className="group rounded-xl border border-trait bg-surface">
+          <summary className="flex list-none items-center gap-3 px-5 py-5 [&::-webkit-details-marker]:hidden">
+            <BookOpen size={23} className="shrink-0 text-accent" aria-hidden />
+            <span className="flex-1">
+              <span className="block text-base font-semibold">
+                Les publications derrière les modèles
+              </span>
+              <span className="mt-0.5 block text-sm text-encre-2">
+                Consultez les articles scientifiques et leurs méthodes.
+              </span>
+            </span>
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-fond text-accent transition-transform group-open:rotate-90">
+              <ArrowRight size={16} aria-hidden />
+            </span>
+          </summary>
+          <ul className="border-t border-trait px-5">
+            {PUBLICATIONS.map((publication) => (
+              <li key={publication.lien} className="py-5 not-last:border-b not-last:border-trait">
+                <a
+                  href={publication.lien}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-start gap-2 text-sm font-medium text-accent hover:underline"
+                >
+                  {publication.titre}
+                  <ExternalLink size={14} className="mt-1 shrink-0" aria-hidden />
+                  <span className="sr-only"> (nouvel onglet)</span>
+                </a>
+                <p className="mt-1 text-xs text-encre-2">
+                  {publication.auteurs} — {publication.revue}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </details>
       </section>
     </PageSite>
   )

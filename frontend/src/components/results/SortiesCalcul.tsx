@@ -9,7 +9,7 @@ import type {
   ViralDynamicsRequest,
 } from '../../api/types'
 import { compact, nombre } from '../../utils/format'
-import { RAMPE, RETRAIT, SERIE } from '../../viz/palette'
+import { RAMPE, RAMPE_SOMBRE_DES, RETRAIT, SERIE } from '../../viz/palette'
 import { Bloc, Chiffre } from './Blocs'
 import SortiesFoule from './SortiesFoule'
 import SortiesViral from './SortiesViral'
@@ -24,10 +24,9 @@ import SortiesViral from './SortiesViral'
  */
 
 /** Index dans la rampe séquentielle, pour une valeur rapportée au maximum. */
-function teinte(valeur: number, max: number): string {
-  if (max <= 0) return RAMPE[0]
-  const i = Math.min(RAMPE.length - 1, Math.round((valeur / max) * (RAMPE.length - 1)))
-  return RAMPE[i]
+function palier(valeur: number, max: number): number {
+  if (max <= 0) return 0
+  return Math.min(RAMPE.length - 1, Math.round((valeur / max) * (RAMPE.length - 1)))
 }
 
 /* ── Matrice de contacts ─────────────────────────────────────────────────── */
@@ -82,7 +81,11 @@ function SortiesDeMatrice({ o }: { o: SortiesMatrice }) {
                       key={o.age_labels[j]}
                       title={`${o.age_labels[i]} → ${o.age_labels[j]} : ${v.toFixed(3)}`}
                       className="px-1 py-1 text-center text-encre"
-                      style={{ backgroundColor: teinte(v, max) }}
+                      style={{
+                        backgroundColor: RAMPE[palier(v, max)],
+                        // Sur les bleus les plus sombres, l'encre ne se lit plus.
+                        color: palier(v, max) >= RAMPE_SOMBRE_DES ? '#ffffff' : undefined,
+                      }}
                     >
                       {v >= 0.05 ? v.toFixed(1).replace('.', ',') : ''}
                     </td>

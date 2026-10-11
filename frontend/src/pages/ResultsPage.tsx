@@ -19,6 +19,7 @@ import {
 import BandeauRemarques from '../components/results/BandeauRemarques'
 import SortiesCalcul from '../components/results/SortiesCalcul'
 import { aUneTrajectoire, FICHE_PAR_ID } from '../catalogue'
+import { nomPublic } from '../data/modelesAccueil'
 import { CarteRegions, TableauRegions } from '../components/results/Regions'
 import { SERIE } from '../viz/palette'
 
@@ -220,7 +221,7 @@ export default function ResultsPage() {
     )
     const a = document.createElement('a')
     a.href = url
-    a.download = `epimap-${id}.json`
+    a.download = `m2covid-${id}.json`
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
@@ -239,6 +240,7 @@ export default function ResultsPage() {
   // Les options sans trajectoire ont leur propre page : chercher un pic ou des
   // courbes là où il n'y a pas d'axe temporel n'aurait pas de sens.
   if (sansCourbes) {
+    const ficheSansCourbes = FICHE_PAR_ID[sansCourbes.scenario.scope]
     return (
       <AppShell
         titre="Résultats"
@@ -248,7 +250,7 @@ export default function ResultsPage() {
         <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8">
           <div className="mb-4">
             <h2 className="text-[24px] font-semibold tracking-tight">
-              {FICHE_PAR_ID[sansCourbes.scenario.scope]?.nom ?? 'Résultats'}
+              {ficheSansCourbes ? nomPublic(ficheSansCourbes) : 'Résultats'}
             </h2>
             <p className="mt-1 font-mono text-[12.5px] text-encre-3">
               {[sansCourbes.scenario.contact_set_label, sansCourbes.scenario.context_label]
@@ -261,7 +263,7 @@ export default function ResultsPage() {
           <SortiesCalcul resultat={sansCourbes} />
 
           <p className="mt-8 max-w-[80ch] font-mono text-[12px] leading-relaxed text-encre-3">
-            {FICHE_PAR_ID[sansCourbes.scenario.scope]?.interpretation}
+            {ficheSansCourbes?.interpretation}
           </p>
         </div>
       </AppShell>
@@ -273,6 +275,7 @@ export default function ResultsPage() {
   const { kpis, scenario, curves, risk_by_age, quality, warnings, inputs, regional } = avecCourbes!
 
   const remarques = normaliserRemarques(warnings)
+  const fiche = FICHE_PAR_ID[scenario.scope]
 
   const foyer = regional?.seed_region
     ? regional.regions.find((r) => r.id === regional.seed_region)?.nom
@@ -298,7 +301,7 @@ export default function ResultsPage() {
       <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8">
         <div className="mb-6">
           <h2 className="text-[24px] font-semibold tracking-tight">
-            Résultats — {FICHE_PAR_ID[scenario.scope]?.nom ?? 'simulation'}
+            Résultats — {fiche ? nomPublic(fiche) : 'simulation'}
           </h2>
 
           <p className="mt-1 font-mono text-[12.5px] text-encre-3">{sousTitre}</p>
