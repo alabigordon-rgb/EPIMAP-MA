@@ -17,6 +17,7 @@ from sqlalchemy import engine_from_config, pool
 from app.auth import models as _auth_models  # noqa: F401
 from app.config import DATABASE_URL
 from app.db import Base
+from app.modeles import models as _modeles_models  # noqa: F401
 from app.simulations import models as _simulation_models  # noqa: F401
 
 config = context.config

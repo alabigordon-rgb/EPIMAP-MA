@@ -11,6 +11,7 @@ const ModelsPage = lazy(() => import('./pages/ModelsPage'))
 const AccessRequestPage = lazy(() => import('./pages/AccessRequestPage'))
 const AdminPage = lazy(() => import('./pages/AdminPage'))
 const SuiviPage = lazy(() => import('./pages/SuiviPage'))
+const ModelesAdminPage = lazy(() => import('./pages/ModelesAdminPage'))
 const AuthPage = lazy(() => import('./pages/AuthPage'))
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
 const SimulationsPage = lazy(() => import('./pages/SimulationsPage'))
@@ -54,6 +55,14 @@ function Contenu() {
           element={
             <Protege admin>
               <AdminPage />
+            </Protege>
+          }
+        />
+        <Route
+          path="/admin/modeles"
+          element={
+            <Protege admin>
+              <ModelesAdminPage />
             </Protege>
           }
         />

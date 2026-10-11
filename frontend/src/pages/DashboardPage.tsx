@@ -7,6 +7,7 @@ import { useSimulation } from '../state/useSimulation'
 import { FICHE_PAR_ID, OPTIONS } from '../catalogue'
 import { nomPublic } from '../data/modelesAccueil'
 import { compact, horodatage } from '../utils/format'
+import { useDisponibilite } from '../api/modeles'
 
 /** Combien de simulations récentes le tableau de bord montre ; la liste complète a sa page. */
 const RECENTES = 5
@@ -53,6 +54,7 @@ function Indicateur({
 /** La vue d'ensemble du compte : où en sont ses simulations, et quoi faire ensuite. */
 export default function DashboardPage() {
   const { compte } = useAuth()
+  const disponibilite = useDisponibilite()
   const {
     historique,
     statutHistorique,
@@ -161,7 +163,7 @@ export default function DashboardPage() {
               />
               <Indicateur
                 label="Modèles disponibles"
-                valeur={String(OPTIONS.length)}
+                valeur={String(OPTIONS.filter((f) => disponibilite?.[f.id] !== false).length)}
                 lien="Nouvelle simulation"
                 vers="/nouvelle-simulation"
               />

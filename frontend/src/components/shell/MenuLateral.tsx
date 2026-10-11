@@ -35,7 +35,7 @@ const ESPACE: Rubrique[] = [
 
 const ADMINISTRATION: Rubrique[] = [
   { label: 'Utilisateurs', icone: Users, to: '/admin', end: true },
-  { label: 'Modèles et paramètres', icone: SlidersHorizontal },
+  { label: 'Modèles et paramètres', icone: SlidersHorizontal, to: '/admin/modeles' },
   { label: 'Publications et contenus', icone: BookOpen },
   { label: 'Suivi des simulations', icone: Activity, to: '/admin/simulations' },
 ]

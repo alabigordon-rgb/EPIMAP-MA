@@ -62,7 +62,11 @@ it("ajoute l'administration pour un administrateur", () => {
   expect(within(menu).getByRole('link', { name: 'Utilisateurs' })).not.toHaveAttribute(
     'aria-current',
   )
-  expect(within(menu).queryByRole('link', { name: /Modèles et paramètres/ })).toBeNull()
+  expect(within(menu).getByRole('link', { name: 'Modèles et paramètres' })).toHaveAttribute(
+    'href',
+    '/admin/modeles',
+  )
+  expect(within(menu).queryByRole('link', { name: /Publications et contenus/ })).toBeNull()
 })
 
 it('replie le menu et retient ce choix', async () => {

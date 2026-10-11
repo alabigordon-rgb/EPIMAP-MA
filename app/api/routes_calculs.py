@@ -14,6 +14,7 @@ from app.jobs.tasks import (
     executer_matrice_de_contact,
     executer_simulation_reseau,
 )
+from app.modeles.routes import modele_ouvert
 from app.schemas import (
     ContactMatrixRequest,
     CrowdContactsRequest,
@@ -28,6 +29,7 @@ router = APIRouter(prefix="/api/v1", tags=["calculs"])
 @router.post(
     "/contact-matrix/run",
     status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(modele_ouvert("contacts"))],
     response_model=TacheAcceptee,
 )
 def lancer_matrice_de_contact(
@@ -47,6 +49,7 @@ def lancer_matrice_de_contact(
 @router.post(
     "/force-of-infection/run",
     status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(modele_ouvert("lambda"))],
     response_model=TacheAcceptee,
 )
 def lancer_force_infection(
@@ -61,6 +64,7 @@ def lancer_force_infection(
 @router.post(
     "/network/simulate",
     status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(modele_ouvert("network"))],
     response_model=TacheAcceptee,
 )
 def lancer_simulation_reseau(
@@ -79,6 +83,7 @@ def lancer_simulation_reseau(
 @router.post(
     "/crowd-contacts/run",
     status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(modele_ouvert("foule"))],
     response_model=TacheAcceptee,
 )
 def lancer_contacts_de_foule(
@@ -93,6 +98,7 @@ def lancer_contacts_de_foule(
 @router.post(
     "/viral-dynamics/run",
     status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(modele_ouvert("viral"))],
     response_model=TacheAcceptee,
 )
 def lancer_dynamique_virale(
