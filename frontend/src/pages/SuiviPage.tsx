@@ -160,7 +160,7 @@ export default function SuiviPage() {
                           <td className={`${cellule} whitespace-nowrap tabular-nums`}>
                             {horodatage.format(new Date(t.submitted_at))}
                           </td>
-                          <td className={`${cellule} break-all`}>{t.user_email ?? '—'}</td>
+                          <td className={`${cellule} whitespace-nowrap`}>{t.user_email ?? '—'}</td>
                           <td className={cellule}>{nomModele(t.scope)}</td>
                           <td className={cellule}>
                             <span
@@ -235,7 +235,7 @@ export default function SuiviPage() {
                         </td>
                         <td className={cellule}>
                           <div>{s.user_name}</div>
-                          <div className="font-mono text-[12px] break-all text-encre-3">
+                          <div className="font-mono text-[12px] whitespace-nowrap text-encre-3">
                             {s.user_email}
                           </div>
                         </td>
@@ -243,7 +243,9 @@ export default function SuiviPage() {
                         <td className={`${cellule} text-encre-2`}>
                           {s.contact_set_label} · {s.context_label}
                         </td>
-                        <td className={`${cellule} text-right font-medium tabular-nums`}>
+                        <td
+                          className={`${cellule} text-right font-medium whitespace-nowrap tabular-nums`}
+                        >
                           {s.peak_infectious == null ? '—' : compact(s.peak_infectious)}
                         </td>
                       </tr>
