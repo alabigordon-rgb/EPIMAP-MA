@@ -24,6 +24,19 @@ vi.mock('../state/SimulationProvider', () => ({
 vi.mock('../state/useSimulation', () => ({
   useSimulation: () => ({ statutApi: 'connecte', erreurMetadonnees: null, reessayer: vi.fn() }),
 }))
+vi.mock('../api/publications', () => ({
+  chargerPublications: () =>
+    Promise.resolve([
+      {
+        id: 1,
+        title: 'Matrices de contacts de la population marocaine',
+        authors: 'Kanté D.S.I., Jebrane A.',
+        venue: 'PLOS ONE',
+        year: 2024,
+        url: 'https://doi.org/10.1371/journal.pone.0296740',
+      },
+    ]),
+}))
 // Les calculs ne sont pas concernés : on vérifie les gardes et la destination de navigation.
 vi.mock('./ParametresPage', () => ({ default: () => <h1>Paramètres de la simulation</h1> }))
 
@@ -157,4 +170,13 @@ it('donne à la fiche le nom de l’accueil, sans encart avant l’infographie',
   await waitFor(() =>
     expect(document.title).toBe('Mouvements de foule et contacts à risque — m2covid'),
   )
+})
+
+it('liste les publications tenues par l’administration', async () => {
+  render(<App />)
+  const lien = await screen.findByRole('link', {
+    name: /Matrices de contacts de la population marocaine/,
+  })
+  expect(lien).toHaveAttribute('href', 'https://doi.org/10.1371/journal.pone.0296740')
+  expect(screen.getByText('Kanté D.S.I., Jebrane A. — PLOS ONE · 2024')).toBeInTheDocument()
 })

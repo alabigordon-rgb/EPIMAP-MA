@@ -18,6 +18,7 @@ from app.auth.routes import router as auth_router
 from app.db import engine, run_migrations
 from app.jobs.routes import router as jobs_router
 from app.modeles.routes import router as modeles_router
+from app.publications.routes import router as publications_router
 from app.simulations.admin import router as suivi_router
 from app.simulations.routes import router as simulations_router
 
@@ -91,6 +92,7 @@ app.include_router(auth_router)
 app.include_router(admin_router)
 app.include_router(suivi_router)
 app.include_router(modeles_router)
+app.include_router(publications_router)
 app.include_router(simulations_router)
 app.include_router(jobs_router)
 

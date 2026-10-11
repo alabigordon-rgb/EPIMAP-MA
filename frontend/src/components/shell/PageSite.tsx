@@ -5,8 +5,6 @@ import { useAuth } from '../../auth/useAuth'
 import Marque from '../Marque'
 import MenuCompte from './MenuCompte'
 
-export const ARTICLE_URL = 'https://www.aimspress.com/article/doi/10.3934/mbe.2024193'
-
 const LIENS = [
   { href: '/', label: 'Accueil' },
   { href: '/modeles', label: 'Nos modèles' },

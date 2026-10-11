@@ -14,6 +14,7 @@ from alembic.migration import MigrationContext
 from app.auth import models as _auth_models  # noqa: F401
 from app.db import Base, engine
 from app.modeles import models as _modeles_models  # noqa: F401
+from app.publications import models as _publications_models  # noqa: F401
 from app.simulations import models as _simulation_models  # noqa: F401
 
 

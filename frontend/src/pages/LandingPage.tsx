@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
@@ -12,7 +12,9 @@ import {
   Play,
   SlidersHorizontal,
 } from 'lucide-react'
-import PageSite, { ARTICLE_URL } from '../components/shell/PageSite'
+import PageSite from '../components/shell/PageSite'
+import { chargerPublications } from '../api/publications'
+import type { Publication } from '../api/publications'
 import { useAuth } from '../auth/useAuth'
 import { IllustrationEchelles } from '../components/accueil/Illustrations'
 import CarteModele from '../components/accueil/CarteModele'
@@ -65,31 +67,26 @@ const ETAPES = [
   },
 ]
 
-const PUBLICATIONS = [
-  {
-    titre: 'Dynamique virale et réponse immunitaire retardée',
-    auteurs: 'Lamghari A., Jebrane A.',
-    revue: 'Mathematical Biosciences and Engineering · 2026',
-    lien: 'https://doi.org/10.3934/mbe.2026066',
-  },
-  {
-    titre: 'Matrices de contacts de la population marocaine',
-    auteurs: 'Kanté D.S.I., Jebrane A., Boukamel A., Hakim A.',
-    revue: 'PLOS ONE · 2024',
-    lien: 'https://doi.org/10.1371/journal.pone.0296740',
-  },
-  {
-    titre: 'Modélisation épidémique et distanciation physique',
-    auteurs: 'Lamghari A., Kanté D.S.I., Jebrane A., Hakim A.',
-    revue: 'Mathematical Biosciences and Engineering · 2024',
-    lien: ARTICLE_URL,
-  },
-]
-
 export default function LandingPage() {
   const { compte } = useAuth()
+  const [publications, setPublications] = useState<Publication[] | null>(null)
+  const [erreurPublications, setErreurPublications] = useState(false)
   useEffect(() => {
     document.title = 'm2covid — Simulation scientifique multi-échelle'
+  }, [])
+  // Tenues à jour par l'administration : on les lit au serveur.
+  useEffect(() => {
+    let actif = true
+    chargerPublications()
+      .then((liste) => {
+        if (actif) setPublications(liste)
+      })
+      .catch(() => {
+        if (actif) setErreurPublications(true)
+      })
+    return () => {
+      actif = false
+    }
   }, [])
 
   return (
@@ -278,20 +275,32 @@ export default function LandingPage() {
             </span>
           </summary>
           <ul className="border-t border-trait px-5">
-            {PUBLICATIONS.map((publication) => (
-              <li key={publication.lien} className="py-5 not-last:border-b not-last:border-trait">
+            {(erreurPublications || publications?.length === 0) && (
+              <li className="py-5 text-sm text-encre-2">
+                {erreurPublications
+                  ? 'Les publications n’ont pas pu être chargées. Réessayez plus tard.'
+                  : 'Aucune publication pour le moment.'}
+              </li>
+            )}
+            {!publications && !erreurPublications && (
+              <li role="status" className="py-5 text-sm text-encre-2">
+                Chargement des publications…
+              </li>
+            )}
+            {publications?.map((publication) => (
+              <li key={publication.id} className="py-5 not-last:border-b not-last:border-trait">
                 <a
-                  href={publication.lien}
+                  href={publication.url}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-start gap-2 text-sm font-medium text-accent hover:underline"
                 >
-                  {publication.titre}
+                  {publication.title}
                   <ExternalLink size={14} className="mt-1 shrink-0" aria-hidden />
                   <span className="sr-only"> (nouvel onglet)</span>
                 </a>
                 <p className="mt-1 text-xs text-encre-2">
-                  {publication.auteurs} — {publication.revue}
+                  {publication.authors} — {publication.venue} · {publication.year}
                 </p>
               </li>
             ))}
