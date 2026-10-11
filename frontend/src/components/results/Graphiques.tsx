@@ -24,11 +24,14 @@ import {
   RAMPE,
   REPERE,
   RETRAIT,
+  SCENARIOS,
   SERIE,
   SURFACE,
   TEXTE_2,
 } from '../../viz/palette'
 import type { Courbes, MatriceContacts, RisqueParAge } from '../../api/types'
+import { lignesComparees } from '../../utils/comparaison'
+import type { SerieComparee } from '../../utils/comparaison'
 
 const axe = { stroke: AXE, fontSize: 12, tick: { fill: AXE } }
 
@@ -261,6 +264,53 @@ export function CourbeSEIR({ courbes }: { courbes: Courbes }) {
             offset: 10,
           }}
         />
+      </ComposedChart>
+    </ResponsiveContainer>
+  )
+}
+
+/* ─── scénarios comparés ────────────────────────────────────────────────── */
+
+export function CourbesComparees({ series }: { series: SerieComparee[] }) {
+  return (
+    <ResponsiveContainer width="100%" height={340}>
+      <ComposedChart
+        data={lignesComparees(series)}
+        margin={{ top: 10, right: 22, left: 8, bottom: 8 }}
+      >
+        <CartesianGrid stroke={GRILLE} strokeWidth={1} vertical={false} />
+        <XAxis
+          dataKey="jour"
+          {...axe}
+          tickLine={false}
+          axisLine={{ stroke: GRILLE }}
+          minTickGap={34}
+        />
+        <YAxis {...axe} tickLine={false} axisLine={false} width={58} tickFormatter={compact} />
+        <Tooltip content={<Bulle />} cursor={{ stroke: REPERE, strokeWidth: 1 }} />
+        <Legend
+          verticalAlign="top"
+          align="left"
+          iconType="plainline"
+          iconSize={14}
+          wrapperStyle={{ fontSize: 13, color: TEXTE_2, paddingBottom: 12 }}
+        />
+        {series.map((serie, i) => (
+          <Line
+            key={serie.nom}
+            type="monotone"
+            dataKey={serie.nom}
+            stroke={SCENARIOS[i].couleur}
+            strokeDasharray={SCENARIOS[i].tirets}
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            dot={false}
+            // Des horizons différents laissent des trous : la courbe s'arrête où son calcul s'arrête.
+            connectNulls={false}
+            activeDot={{ r: 4, strokeWidth: 2, stroke: SURFACE }}
+          />
+        ))}
       </ComposedChart>
     </ResponsiveContainer>
   )

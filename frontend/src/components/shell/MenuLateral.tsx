@@ -17,8 +17,7 @@ import { useAuth } from '../../auth/useAuth'
 interface Rubrique {
   label: string
   icone: LucideIcon
-  /** Absent : la rubrique est prévue mais pas encore construite. */
-  to?: string
+  to: string
   /** Actif sur cette adresse seulement, pas sur celles qu'elle préfixe. */
   end?: boolean
 }
@@ -29,7 +28,7 @@ const ESPACE: Rubrique[] = [
   { label: 'Nouvelle simulation', icone: CirclePlus, to: '/nouvelle-simulation' },
   { label: 'Mes simulations', icone: ListChecks, to: '/simulations' },
   { label: 'Mes résultats', icone: ChartLine, to: '/resultats' },
-  { label: 'Comparer les scénarios', icone: GitCompare },
+  { label: 'Comparer les scénarios', icone: GitCompare, to: '/comparer' },
   { label: 'Mon compte', icone: UserRound, to: '/compte' },
 ]
 
@@ -66,37 +65,22 @@ function Section({
       <ul className="space-y-0.5">
         {rubriques.map(({ label, icone: Icone, to, end }) => (
           <li key={label}>
-            {to ? (
-              <NavLink
-                to={to}
-                end={end}
-                onClick={onNaviguer}
-                title={replie ? label : undefined}
-                className={({ isActive }) =>
-                  `${ligne} transition-colors ${
-                    isActive
-                      ? 'bg-accent-pale font-medium text-accent'
-                      : 'text-encre-2 hover:bg-fond hover:text-encre'
-                  }`
-                }
-              >
-                <Icone size={18} className="shrink-0" aria-hidden />
-                <span className={libelle}>{label}</span>
-              </NavLink>
-            ) : (
-              <span
-                aria-disabled="true"
-                title={`${label} — bientôt disponible`}
-                className={`${ligne} cursor-not-allowed text-encre-3/70`}
-              >
-                <Icone size={18} className="shrink-0" aria-hidden />
-                {/* Sous le libellé : à côté, la mention ferait passer les plus longs à la ligne. */}
-                <span className={`leading-tight ${libelle}`}>
-                  {label}
-                  <span className="block text-[11.5px]">Bientôt disponible</span>
-                </span>
-              </span>
-            )}
+            <NavLink
+              to={to}
+              end={end}
+              onClick={onNaviguer}
+              title={replie ? label : undefined}
+              className={({ isActive }) =>
+                `${ligne} transition-colors ${
+                  isActive
+                    ? 'bg-accent-pale font-medium text-accent'
+                    : 'text-encre-2 hover:bg-fond hover:text-encre'
+                }`
+              }
+            >
+              <Icone size={18} className="shrink-0" aria-hidden />
+              <span className={libelle}>{label}</span>
+            </NavLink>
           </li>
         ))}
       </ul>

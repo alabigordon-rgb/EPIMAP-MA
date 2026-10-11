@@ -28,7 +28,7 @@ function afficher(role: 'user' | 'admin', chemin = '/simulations') {
   return screen.getByRole('navigation', { name: 'Espace connecté' })
 }
 
-it("montre l'espace utilisateur, sans l'administration ni de lien vers ce qui n'existe pas", () => {
+it("montre l'espace utilisateur, sans l'administration", () => {
   const menu = afficher('user')
   expect(
     within(menu)
@@ -39,14 +39,13 @@ it("montre l'espace utilisateur, sans l'administration ni de lien vers ce qui n'
     ['Nouvelle simulation', '/nouvelle-simulation'],
     ['Mes simulations', '/simulations'],
     ['Mes résultats', '/resultats'],
+    ['Comparer les scénarios', '/comparer'],
     ['Mon compte', '/compte'],
   ])
   expect(within(menu).getByRole('link', { name: 'Mes simulations' })).toHaveAttribute(
     'aria-current',
     'page',
   )
-  // Prévue mais pas construite : annoncée, pas cliquable.
-  expect(within(menu).getByText('Comparer les scénarios').closest('[aria-disabled]')).toBeTruthy()
   expect(within(menu).queryByText('Administration')).not.toBeInTheDocument()
 })
 

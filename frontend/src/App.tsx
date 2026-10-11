@@ -17,6 +17,7 @@ const AuthPage = lazy(() => import('./pages/AuthPage'))
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
 const SimulationsPage = lazy(() => import('./pages/SimulationsPage'))
 const ComptePage = lazy(() => import('./pages/ComptePage'))
+const ComparerPage = lazy(() => import('./pages/ComparerPage'))
 const NouvelleSimulationPage = lazy(() => import('./pages/NouvelleSimulationPage'))
 const ParametresPage = lazy(() => import('./pages/ParametresPage'))
 const ResultsPage = lazy(() => import('./pages/ResultsPage'))
@@ -96,6 +97,14 @@ function Contenu() {
           element={
             <Protege>
               <SimulationsPage />
+            </Protege>
+          }
+        />
+        <Route
+          path="/comparer"
+          element={
+            <Protege>
+              <ComparerPage />
             </Protege>
           }
         />

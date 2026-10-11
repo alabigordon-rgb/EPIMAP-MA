@@ -23,6 +23,14 @@ export const LIBELLE_SERIE = {
   R: 'Rétablis',
 } as const
 
+/** Scénarios comparés, quatre au plus : distingués par la couleur et par le tracé. */
+export const SCENARIOS = [
+  { couleur: SERIE.S, tirets: undefined },
+  { couleur: SERIE.I, tirets: '6 3' },
+  { couleur: SERIE.R, tirets: '2 3' },
+  { couleur: '#7c3aed', tirets: '10 3 2 3' },
+] as const
+
 /** Rampe séquentielle à teinte unique, pour les matrices de contacts. */
 export const RAMPE = [
   '#eef5fd',
