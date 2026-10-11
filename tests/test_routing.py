@@ -27,19 +27,23 @@ def test_the_root_serves_the_react_interface(client: TestClient):
 
 
 @interface_construite
-def test_a_deep_route_falls_back_to_the_interface(client: TestClient):
-    """Le routeur React gère /resultats ; le serveur lui rend la main."""
-    response = client.get("/resultats")
+@pytest.mark.parametrize(
+    "chemin",
+    ["/resultats", "/simulations", "/compte", "/modeles", "/modeles/viral", "/modeles/aerien"],
+)
+def test_a_deep_route_falls_back_to_the_interface(client: TestClient, chemin: str):
+    """Un lien direct vers un résultat ou une fiche publique atteint React."""
+    response = client.get(chemin)
     assert response.status_code == 200
     assert '<div id="root">' in response.text
 
 
 @interface_construite
 def test_build_files_win_over_the_fallback(client: TestClient):
-    """Sans quoi le motif de fond et le favicon reviennent en text/html."""
-    motif = client.get("/zellige.png")
-    assert motif.status_code == 200
-    assert motif.headers["content-type"] == "image/png"
+    """Sans quoi le favicon, à la racine du build, revient en text/html."""
+    icone = client.get("/favicon.svg")
+    assert icone.status_code == 200
+    assert icone.headers["content-type"] == "image/svg+xml"
 
 
 @interface_construite

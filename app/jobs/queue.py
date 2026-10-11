@@ -22,7 +22,7 @@ import time
 from collections import deque
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from threading import Lock
 from typing import Any
@@ -55,6 +55,9 @@ class Tache:
     resultat: dict[str, Any] | None = None
     #: Instant de fin, pour la purge. ``None`` tant que la tâche tourne.
     fini_a: float | None = None
+    #: Pour le suivi des calculs par l'administration : quel modèle, et depuis quand.
+    portee: str = ""
+    depose_a: float = field(default_factory=time.time)
 
 
 class File:
@@ -89,6 +92,7 @@ class File:
         tache: Callable[[dict[str, Any], int], dict[str, Any]],
         payload: dict[str, Any],
         user_id: int,
+        portee: str = "",
     ) -> int:
         """Admettre un calcul et le lancer. Rend son rang dans la file.
 
@@ -99,7 +103,7 @@ class File:
             maintenant = time.monotonic()
             self._purger(maintenant)
             self._verifier_quotas(user_id, maintenant)
-            self._taches[job_id] = Tache(user_id=user_id)
+            self._taches[job_id] = Tache(user_id=user_id, portee=portee)
             self._depots.setdefault(user_id, deque()).append(maintenant)
             rang = sum(t.statut == "en_attente" for t in self._taches.values())
 
@@ -212,6 +216,16 @@ class File:
                 attente = [i for i, t in self._taches.items() if t.statut == "en_attente"]
                 rang = attente.index(job_id) + 1
             return replace(tache), rang
+
+    def instantane(self) -> list[tuple[str, Tache]]:
+        """Toutes les tâches du registre, dans l'ordre de dépôt, pour le suivi.
+
+        Des copies, comme ``etat`` : le suivi lit un état figé. Les tâches
+        finies y restent le temps de leur conservation, échecs compris.
+        """
+        with self._verrou:
+            self._purger(time.monotonic())
+            return [(job_id, replace(t)) for job_id, t in self._taches.items()]
 
     def vider(self) -> None:
         """Repartir d'un registre vierge. Pour les tests."""

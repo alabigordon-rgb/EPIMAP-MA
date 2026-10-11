@@ -17,6 +17,9 @@ from app.auth.admin import router as admin_router
 from app.auth.routes import router as auth_router
 from app.db import engine, run_migrations
 from app.jobs.routes import router as jobs_router
+from app.modeles.routes import router as modeles_router
+from app.publications.routes import router as publications_router
+from app.simulations.admin import router as suivi_router
 from app.simulations.routes import router as simulations_router
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -51,9 +54,9 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(
-    title="EPIMAP-MA API",
+    title="m2covid API",
     version="0.2.0",
-    description="API du simulateur EPIMAP·MA, isolée du moteur scientifique.",
+    description="API du simulateur m2covid, isolée du moteur scientifique.",
     lifespan=lifespan,
 )
 app.add_middleware(GZipMiddleware, minimum_size=1000)
@@ -87,6 +90,9 @@ app.include_router(regional_router)
 app.include_router(calculs_router)
 app.include_router(auth_router)
 app.include_router(admin_router)
+app.include_router(suivi_router)
+app.include_router(modeles_router)
+app.include_router(publications_router)
 app.include_router(simulations_router)
 app.include_router(jobs_router)
 

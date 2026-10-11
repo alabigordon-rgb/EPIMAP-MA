@@ -1,5 +1,6 @@
 import { Component } from 'react'
 import type { ErrorInfo, ReactNode } from 'react'
+import Marque from './Marque'
 
 interface Props {
   children: ReactNode
@@ -38,11 +39,9 @@ export default class GardeErreur extends Component<Props, State> {
     if (!this.state.erreur) return this.props.children
 
     return (
-      <div className="fond-zellige flex min-h-screen flex-col items-center justify-center px-5 text-center text-encre">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-fond px-5 text-center text-encre">
         <div className="w-full max-w-md rounded-2xl border border-trait bg-surface p-7 shadow-sm">
-          <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-rouge text-[17px] font-bold text-white">
-            E
-          </span>
+          <Marque />
 
           <h1 className="mt-4 text-[22px] font-semibold tracking-tight">
             L'affichage s'est interrompu

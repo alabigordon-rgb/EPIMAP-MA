@@ -10,7 +10,9 @@ target-version = "py313"
 # Le code scientifique converti depuis MATLAB garde sa mise en forme d'origine :
 # la reformater casserait la correspondance ligne à ligne avec le projet fourni,
 # et la relecture croisée avec l'article. Il reste analysé, seulement pas reformaté.
-exclude = ["model/seir16_morocco.py"]
+# Le dépôt de l'auteur du modèle viral est recopié sans modification, pour la
+# même raison : un diff avec son dépôt doit rester vide.
+exclude = ["model/seir16_morocco.py", "model/viral_dynamics/*.py"]
 
 [tool.ruff.lint]
 select = [
@@ -53,6 +55,9 @@ extend-immutable-calls = [
 # mise en forme, et celle du fichier converti depuis MATLAB est délibérée. Les
 # vrais défauts y sont corrigés, eux.
 "model/seir16_morocco.py" = ["E501", "E702", "RUF005"]
+# Dépôt de l'auteur, recopié tel quel : ni l'ordre de ses imports ni ses
+# variables inutilisées ne se corrigent ici.
+"model/viral_dynamics/*.py" = ["I001", "RUF059"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

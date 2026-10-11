@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react'
+import { ArrowRight, Loader2 } from 'lucide-react'
 import { ApiError } from '../api/http'
 import { useAuth } from '../auth/useAuth'
-import Etoile from '../components/Etoile'
+import Marque from '../components/Marque'
+import PageSite from '../components/shell/PageSite'
 
 export default function AuthPage() {
   const { compte, enCours, connexion } = useAuth()
@@ -13,7 +14,7 @@ export default function AuthPage() {
   const [erreur, setErreur] = useState<string | null>(null)
 
   useEffect(() => {
-    document.title = 'Connexion — EPIMAP·MA'
+    document.title = 'Connexion — m2covid'
   }, [])
 
   if (compte)
@@ -50,25 +51,12 @@ export default function AuthPage() {
     'outline-none transition-colors focus:border-accent disabled:bg-fond disabled:text-encre-3'
 
   return (
-    <div className="fond-zellige flex min-h-screen flex-col text-encre">
-      <div className="filet-maroc h-1 w-full" />
-
-      <div className="flex flex-1 items-center justify-center px-5 py-10">
+    // L'en-tête du site ramène à l'accueil : plus de lien « retour » au-dessus du formulaire.
+    <PageSite>
+      <div className="flex justify-center px-5 py-12 sm:py-16">
         <div className="w-full max-w-md">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-1.5 text-[14.5px] text-encre-2 transition-colors hover:text-accent"
-          >
-            <ArrowLeft size={14} /> Retour à l'accueil
-          </Link>
-
-          <div className="mt-4 rounded-2xl border border-trait bg-surface p-7 shadow-sm">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-rouge text-[16.5px] font-bold text-white">
-                E
-              </span>
-              <Etoile className="h-5 w-5 text-accent" />
-            </div>
+          <div className="rounded-2xl border border-trait bg-surface p-7 shadow-sm">
+            <Marque />
 
             <h1 className="mt-4 text-[24px] font-semibold tracking-tight">Connexion</h1>
             <p className="mt-1 text-[14.5px] text-encre-2">
@@ -147,6 +135,6 @@ export default function AuthPage() {
           </div>
         </div>
       </div>
-    </div>
+    </PageSite>
   )
 }

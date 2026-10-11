@@ -2,53 +2,31 @@ import type {
   Portee,
   ResultatSansTrajectoire,
   SortiesLambda,
+  SortiesFoule as DonneesFoule,
   SortiesMatrice,
   SortiesReseau,
+  SortiesViral as DonneesViral,
+  ViralDynamicsRequest,
 } from '../../api/types'
 import { compact, nombre } from '../../utils/format'
-import { RAMPE, RETRAIT, SERIE } from '../../viz/palette'
+import { RAMPE, RAMPE_SOMBRE_DES, RETRAIT, SERIE } from '../../viz/palette'
+import { Bloc, Chiffre } from './Blocs'
+import SortiesFoule from './SortiesFoule'
+import SortiesViral from './SortiesViral'
 
 /**
- * Les sorties des options qui ne déroulent pas de trajectoire.
+ * Les sorties des options qui ne déroulent pas une épidémie SEIR.
  *
- * Pas d'indicateurs ni de courbes : ces calculs n'ont pas d'axe temporel, et
- * le mode réseau compare des scénarios plutôt que d'en dérouler un. Ce qui est
- * montré, ce sont leurs sorties, telles quelles.
+ * Pas les indicateurs d'une épidémie : la matrice de contacts et la force
+ * d'infection n'ont pas d'axe temporel, le mode réseau compare des scénarios,
+ * et la dynamique virale suit un hôte. Ce qui est montré, ce sont leurs
+ * sorties propres.
  */
 
-function Bloc({
-  titre,
-  sous,
-  children,
-}: {
-  titre: string
-  sous?: string
-  children: React.ReactNode
-}) {
-  return (
-    <section className="mt-6 min-w-0 rounded-xl border border-trait bg-surface p-4">
-      <h2 className="text-[15.5px] font-semibold">{titre}</h2>
-      {sous && <p className="mt-0.5 text-[13px] leading-snug text-encre-2">{sous}</p>}
-      <div className="mt-3 min-w-0">{children}</div>
-    </section>
-  )
-}
-
-function Chiffre({ label, valeur, sous }: { label: string; valeur: string; sous?: string }) {
-  return (
-    <div className="rounded-lg border border-trait bg-fond p-3.5">
-      <div className="font-mono text-[11px] tracking-[0.1em] text-encre-3 uppercase">{label}</div>
-      <div className="mt-1 text-[21px] font-semibold">{valeur}</div>
-      {sous && <div className="mt-0.5 text-[12.5px] text-encre-3">{sous}</div>}
-    </div>
-  )
-}
-
 /** Index dans la rampe séquentielle, pour une valeur rapportée au maximum. */
-function teinte(valeur: number, max: number): string {
-  if (max <= 0) return RAMPE[0]
-  const i = Math.min(RAMPE.length - 1, Math.round((valeur / max) * (RAMPE.length - 1)))
-  return RAMPE[i]
+function palier(valeur: number, max: number): number {
+  if (max <= 0) return 0
+  return Math.min(RAMPE.length - 1, Math.round((valeur / max) * (RAMPE.length - 1)))
 }
 
 /* ── Matrice de contacts ─────────────────────────────────────────────────── */
@@ -103,7 +81,11 @@ function SortiesDeMatrice({ o }: { o: SortiesMatrice }) {
                       key={o.age_labels[j]}
                       title={`${o.age_labels[i]} → ${o.age_labels[j]} : ${v.toFixed(3)}`}
                       className="px-1 py-1 text-center text-encre"
-                      style={{ backgroundColor: teinte(v, max) }}
+                      style={{
+                        backgroundColor: RAMPE[palier(v, max)],
+                        // Sur les bleus les plus sombres, l'encre ne se lit plus.
+                        color: palier(v, max) >= RAMPE_SOMBRE_DES ? '#ffffff' : undefined,
+                      }}
                     >
                       {v >= 0.05 ? v.toFixed(1).replace('.', ',') : ''}
                     </td>
@@ -299,5 +281,14 @@ export default function SortiesCalcul({ resultat }: { resultat: ResultatSansTraj
   const portee = resultat.scenario.scope as Portee
   if (portee === 'contacts') return <SortiesDeMatrice o={resultat.outputs as SortiesMatrice} />
   if (portee === 'lambda') return <SortiesDeLambda o={resultat.outputs as SortiesLambda} />
+  if (portee === 'foule') return <SortiesFoule o={resultat.outputs as DonneesFoule} />
+  if (portee === 'viral') {
+    return (
+      <SortiesViral
+        o={resultat.outputs as DonneesViral}
+        entrees={resultat.inputs as unknown as ViralDynamicsRequest}
+      />
+    )
+  }
   return <SortiesDeReseau o={resultat.outputs as SortiesReseau} />
 }

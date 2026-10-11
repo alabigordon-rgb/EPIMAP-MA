@@ -8,6 +8,14 @@ matrices extracted from the supplied historical SEIR archive:
 matrix_house.mat, matrix_school.mat, matrix_work.mat, matrix_public.mat,
 and matrix_shop.mat.
 
+These are the matrices of Kanté D.S.I., Jebrane A., Boukamel A., Hakim A.
+(2024), Morocco's population contact matrices: a crowd dynamics-based approach
+using aggregated literature data, PLoS ONE 19(3): e0296740. Checked against
+the paper on 2026-10-11: C_normal and C_sd_200m reproduce the colour-bar maxima
+of its Figures 1 and 2, and the per-age decreases of its Figure 4, to the
+first decimal. The paper's "Total" panels AVERAGE the five contexts (as its
+sd_effect.py does); the SEIR simulations of this project SUM them.
+
 C_id_045m, C_pd_122m, and C_sd_200m were consolidated from the user-supplied
 Matrix_distanciation_sociale_lieux.zip archive. They correspond to homogeneous
 desired distances of 0.45 m, 1.22 m, and 2.00 m in five contexts:

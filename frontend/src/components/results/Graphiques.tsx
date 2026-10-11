@@ -16,7 +16,7 @@ import {
   YAxis,
 } from 'recharts'
 import { Table2, TrendingUp } from 'lucide-react'
-import { compact, nombre } from '../../utils/format'
+import { compact, decimal, nombre } from '../../utils/format'
 import {
   AXE,
   GRILLE,
@@ -24,10 +24,14 @@ import {
   RAMPE,
   REPERE,
   RETRAIT,
+  SCENARIOS,
   SERIE,
   SURFACE,
+  TEXTE_2,
 } from '../../viz/palette'
 import type { Courbes, MatriceContacts, RisqueParAge } from '../../api/types'
+import { lignesComparees } from '../../utils/comparaison'
+import type { SerieComparee } from '../../utils/comparaison'
 
 const axe = { stroke: AXE, fontSize: 12, tick: { fill: AXE } }
 
@@ -87,19 +91,27 @@ export function PanneauGraphique({
   sous,
   lignes,
   colonnes,
+  remplir = false,
   children,
 }: {
   titre: string
   sous?: string
   lignes?: Array<Record<string, number | string>>
   colonnes?: Colonne[]
+  /**
+   * Occupe toute la hauteur de sa cellule de grille, graphique calé en bas :
+   * deux panneaux côte à côte finissent alors au même niveau, axes alignés.
+   */
+  remplir?: boolean
   children: React.ReactNode
 }) {
   const [vueTableau, setVueTableau] = useState(false)
   const tableauDisponible = Boolean(lignes?.length && colonnes?.length)
 
   return (
-    <section className="min-w-0 rounded-xl border border-trait bg-surface p-5">
+    <section
+      className={`min-w-0 rounded-xl border border-trait bg-surface p-5 ${remplir ? 'flex h-full flex-col' : ''}`}
+    >
       <header className="mb-4 flex items-start justify-between gap-4">
         <div>
           <h2 className="text-[16.5px] font-semibold tracking-tight">{titre}</h2>
@@ -149,6 +161,8 @@ export function PanneauGraphique({
             </tbody>
           </table>
         </div>
+      ) : remplir ? (
+        <div className="mt-auto">{children}</div>
       ) : (
         children
       )}
@@ -173,6 +187,9 @@ export function CourbeSEIR({ courbes }: { courbes: Courbes }) {
   courbes.I.forEach((v, i) => {
     if (v > courbes.I[iPic]) iPic = i
   })
+  // Près d'un bord, l'étiquette centrée sur le pic mordrait sur les graduations.
+  const part = iPic / Math.max(1, courbes.I.length - 1)
+  const cotePic = part < 0.15 ? 'right' : part > 0.85 ? 'left' : 'top'
 
   return (
     <ResponsiveContainer width="100%" height={340}>
@@ -194,13 +211,16 @@ export function CourbeSEIR({ courbes }: { courbes: Courbes }) {
         />
         <YAxis {...axe} tickLine={false} axisLine={false} width={58} tickFormatter={compact} />
         <Tooltip content={<Bulle />} cursor={{ stroke: REPERE, strokeWidth: 1 }} />
+        {/* Sans hauteur imposée : repliée sur deux lignes, la légende recouvrait
+            la graduation du haut. */}
         <Legend
           verticalAlign="top"
           align="left"
-          height={30}
           iconType="plainline"
           iconSize={14}
-          wrapperStyle={{ fontSize: 13, color: '#57534e', paddingBottom: 6 }}
+          // La graduation du haut déborde de ~8 px au-dessus du tracé : la marge
+          // l'éloigne de la dernière ligne de légende.
+          wrapperStyle={{ fontSize: 13, color: TEXTE_2, paddingBottom: 12 }}
         />
 
         {/* Voile à ~14 % sous la courbe des infectieux : un lavis, jamais un aplat. */}
@@ -238,12 +258,59 @@ export function CourbeSEIR({ courbes }: { courbes: Courbes }) {
           strokeWidth={2}
           label={{
             value: `pic ${compact(courbes.I[iPic])} · J${Math.round(courbes.time_days[iPic])}`,
-            position: 'top',
+            position: cotePic,
             fill: REPERE,
             fontSize: 12,
             offset: 10,
           }}
         />
+      </ComposedChart>
+    </ResponsiveContainer>
+  )
+}
+
+/* ─── scénarios comparés ────────────────────────────────────────────────── */
+
+export function CourbesComparees({ series }: { series: SerieComparee[] }) {
+  return (
+    <ResponsiveContainer width="100%" height={340}>
+      <ComposedChart
+        data={lignesComparees(series)}
+        margin={{ top: 10, right: 22, left: 8, bottom: 8 }}
+      >
+        <CartesianGrid stroke={GRILLE} strokeWidth={1} vertical={false} />
+        <XAxis
+          dataKey="jour"
+          {...axe}
+          tickLine={false}
+          axisLine={{ stroke: GRILLE }}
+          minTickGap={34}
+        />
+        <YAxis {...axe} tickLine={false} axisLine={false} width={58} tickFormatter={compact} />
+        <Tooltip content={<Bulle />} cursor={{ stroke: REPERE, strokeWidth: 1 }} />
+        <Legend
+          verticalAlign="top"
+          align="left"
+          iconType="plainline"
+          iconSize={14}
+          wrapperStyle={{ fontSize: 13, color: TEXTE_2, paddingBottom: 12 }}
+        />
+        {series.map((serie, i) => (
+          <Line
+            key={serie.nom}
+            type="monotone"
+            dataKey={serie.nom}
+            stroke={SCENARIOS[i].couleur}
+            strokeDasharray={SCENARIOS[i].tirets}
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            dot={false}
+            // Des horizons différents laissent des trous : la courbe s'arrête où son calcul s'arrête.
+            connectNulls={false}
+            activeDot={{ r: 4, strokeWidth: 2, stroke: SURFACE }}
+          />
+        ))}
       </ComposedChart>
     </ResponsiveContainer>
   )
@@ -259,12 +326,17 @@ export function CourbeR({ courbes }: { courbes: Courbes }) {
 
   // Le jour où R passe sous 1 : le seul seuil qui ait un sens ici.
   let jourSeuil: number | null = null
+  let iSeuil = 0
   for (let i = 1; i < serie.length; i++) {
     if (serie[i - 1] >= 1 && serie[i] < 1) {
       jourSeuil = courbes.time_days[i]
+      iSeuil = i
       break
     }
   }
+  // L'étiquette s'écrit du côté où il y a de la place : vers la droite dans la
+  // première moitié, sinon elle recouvrirait les graduations de l'axe.
+  const coteSeuil = iSeuil < serie.length / 2 ? 'insideTopLeft' : 'insideTopRight'
 
   return (
     <ResponsiveContainer width="100%" height={220}>
@@ -277,7 +349,8 @@ export function CourbeR({ courbes }: { courbes: Courbes }) {
           axisLine={{ stroke: GRILLE }}
           minTickGap={34}
         />
-        <YAxis {...axe} tickLine={false} axisLine={false} width={58} tickFormatter={compact} />
+        {/* Pas `compact` : il arrondit à l'unité, et 0,75 / 1,5 / 2,25 devenaient 1 / 2 / 2. */}
+        <YAxis {...axe} tickLine={false} axisLine={false} width={58} tickFormatter={decimal} />
         <Tooltip content={<Bulle decimales={2} />} cursor={{ stroke: REPERE, strokeWidth: 1 }} />
 
         {/* Série unique : pas de boîte de légende, le titre du panneau la nomme. */}
@@ -297,7 +370,7 @@ export function CourbeR({ courbes }: { courbes: Courbes }) {
             strokeDasharray="4 3"
             label={{
               value: `R = 1 au jour ${Math.round(jourSeuil)}`,
-              position: 'insideTopRight',
+              position: coteSeuil,
               fill: REPERE,
               fontSize: 12,
             }}
@@ -354,7 +427,7 @@ export function BarresRisqueParAge({ risque }: { risque: RisqueParAge }) {
             {...axe}
             tickLine={false}
             axisLine={false}
-            width={46}
+            width={52}
             tickFormatter={(v: number) => `${Math.round(v)} %`}
           />
           <Tooltip

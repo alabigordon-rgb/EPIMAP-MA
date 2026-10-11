@@ -6,7 +6,7 @@ from typing import Any
 
 import numpy as np
 
-from app.schemas import NationalSimulationRequest
+from app.schemas import NationalSimulationRequest, ViralDynamicsRequest
 from app.services.indicators import build_kpis, shared_notices
 from model.seir16_morocco import (
     Config,
@@ -117,6 +117,9 @@ def model_metadata() -> dict[str, Any]:
             "context": "all",
             "solver": "BDF",
         },
+        # Les valeurs de l'article, lues dans le schéma : le formulaire les
+        # pré-remplit sans en tenir une seconde copie.
+        "viral_defaults": ViralDynamicsRequest().model_dump(),
         "capabilities": {
             "national_seir": True,
             "contact_heatmap": True,

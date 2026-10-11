@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2, Loader2 } from 'lucide-react'
+import { CheckCircle2, Loader2 } from 'lucide-react'
 import { demanderAcces } from '../api/access'
+import PageSite from '../components/shell/PageSite'
 
 export default function AccessRequestPage() {
   const [nom, setNom] = useState('')
@@ -11,7 +12,7 @@ export default function AccessRequestPage() {
   const [erreur, setErreur] = useState('')
   const [message, setMessage] = useState('')
   useEffect(() => {
-    document.title = 'Demander un accès — EPIMAP·MA'
+    document.title = 'Demander un accès — m2covid'
   }, [])
   async function soumettre(e: React.FormEvent) {
     e.preventDefault()
@@ -29,14 +30,10 @@ export default function AccessRequestPage() {
   const champ =
     'mt-1 w-full rounded-lg border border-trait bg-surface px-3 py-2 outline-none focus:border-accent'
   return (
-    <div className="fond-zellige min-h-screen text-encre">
-      <div className="filet-maroc h-1" />
-      <main className="mx-auto max-w-lg px-5 py-12">
-        <Link to="/" className="inline-flex items-center gap-2 text-encre-2">
-          <ArrowLeft size={16} /> Retour à l’accueil
-        </Link>
-        <div className="mt-5 rounded-2xl border border-trait bg-surface p-7 shadow-sm">
-          <p className="font-semibold text-accent">EPIMAP·MA</p>
+    <PageSite>
+      <div className="mx-auto max-w-lg px-5 py-12 sm:py-16">
+        <div className="rounded-2xl border border-trait bg-surface p-7 shadow-sm">
+          <p className="font-semibold text-accent">m2covid</p>
           <h1 className="mt-3 text-2xl font-semibold">Demander un accès</h1>
           {message ? (
             <div role="status" className="mt-6 space-y-4">
@@ -114,7 +111,7 @@ export default function AccessRequestPage() {
             </>
           )}
         </div>
-      </main>
-    </div>
+      </div>
+    </PageSite>
   )
 }

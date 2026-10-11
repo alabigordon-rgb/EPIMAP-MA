@@ -1,25 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { AlertTriangle, ArrowLeft, ArrowRight, Loader2, RotateCcw, X } from 'lucide-react'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { AlertTriangle, ArrowLeft, ArrowRight, Loader2, RotateCcw } from 'lucide-react'
+import AppShell from '../components/shell/AppShell'
+import Infographie from '../components/Infographie'
 import { useSimulation } from '../state/useSimulation'
-import { FICHE_PAR_ID, OPTIONS, porteeUtilisable } from '../catalogue'
-import FicheModele from './FicheModele'
+import { FICHE_PAR_ID, porteeUtilisable } from '../catalogue'
+import { nomPublic } from '../data/modelesAccueil'
 import type {
   ContactSet,
   EtatTacheReponse,
+  JeuDistanciation,
   Portee,
+  ProfilExposition,
   RepartitionInitiale,
+  ReponseImmunitaire,
   SimulationRequest,
   Solver,
   SurchargeRegion,
+  ViralDynamicsRequest,
 } from '../api/types'
 import { compact } from '../utils/format'
-
-interface SimulationModalProps {
-  onClose: () => void
-}
-
-type Etape = 'portee' | 'parametres'
 
 /**
  * Réglages propres à l'échelle régionale.
@@ -35,6 +35,15 @@ interface ReglagesRegionaux {
   seed_region: string
   surcharges: Record<string, { beta: number | null; mobility: number | null }>
 }
+
+/** Les champs numériques du modèle viral : tous, sauf les deux choix et les dates. */
+type CleViral = Exclude<
+  keyof ViralDynamicsRequest,
+  'reponse_immunitaire' | 'profil_exposition' | 't_e'
+>
+
+/** Plafond du serveur : au-delà, la grille des seize scénarios prendrait trop longtemps. */
+const VIRAL_MAX_PAS = 100_000
 
 /* ─── petits éléments de formulaire ─────────────────────────────────────── */
 
@@ -143,39 +152,73 @@ function libelleAvancement(avancement: EtatTacheReponse | null): string {
   return 'Finalisation…'
 }
 
-/* ─── la modale ─────────────────────────────────────────────────────────── */
+/* ─── la page ───────────────────────────────────────────────────────────── */
 
-export default function SimulationModal({ onClose }: SimulationModalProps) {
+/**
+ * Une page par modèle : son infographie, puis ses paramètres.
+ *
+ * Elle remplace la modale à deux étapes, devenue trop étroite pour ce qu'un
+ * modèle doit montrer avant d'être lancé. Une adresse par modèle a aussi ses
+ * avantages : le bouton « précédent » ramène au catalogue, et un lien peut
+ * pointer directement vers un modèle.
+ */
+export default function ParametresPage() {
+  const { option } = useParams()
+  // Une option inconnue, ou retirée du choix, n'a pas de formulaire.
+  if (!option || !porteeUtilisable(option as Portee)) {
+    return <Navigate to="/nouvelle-simulation" replace />
+  }
+  // La clef repart d'un formulaire vierge quand on passe d'un modèle à l'autre.
+  return <Formulaire key={option} portee={option as Portee} />
+}
+
+function Formulaire({ portee }: { portee: Portee }) {
   const navigate = useNavigate()
-  const { metadonnees, regions, erreurMetadonnees, etat, avancement, erreur, lancer } =
-    useSimulation()
+  const {
+    metadonnees,
+    regions,
+    erreurMetadonnees,
+    etat,
+    avancement,
+    erreur,
+    lancer,
+    reinitialiser,
+  } = useSimulation()
+  const fiche = FICHE_PAR_ID[portee]
 
-  const [etape, setEtape] = useState<Etape>('portee')
-  const [portee, setPortee] = useState<Portee>('national')
   /** Saisies de l'utilisateur ; `null` tant qu'il n'a rien modifié. */
   const [brouillon, setBrouillon] = useState<SimulationRequest | null>(null)
   const [brouillonRegional, setBrouillonRegional] = useState<ReglagesRegionaux | null>(null)
+  const [brouillonViral, setBrouillonViral] = useState<ViralDynamicsRequest | null>(null)
+  /** Dates des événements, saisies en texte : « 10 ; 30 ». */
+  const [dates, setDates] = useState<string | null>(null)
   const [parAge, setParAge] = useState(false)
   /** Iⱼ/Nⱼ pour la force d'infection, saisie en pourcentage. */
   const [prevalencePourcent, setPrevalencePourcent] = useState(1)
   /** Réglages du mode réseau. */
-  const [distanciation, setDistanciation] = useState<'id_045m' | 'pd_122m' | 'sd_200m'>('sd_200m')
+  const [distanciation, setDistanciation] = useState<JeuDistanciation>('sd_200m')
   const [fluxJournalier, setFluxJournalier] = useState(0.25)
-  const refFermer = useRef<HTMLButtonElement>(null)
-  const refDialogue = useRef<HTMLDivElement>(null)
+  /** Distanciation comparée aux contacts normaux, pour les matrices de foule. */
+  const [jeuFoule, setJeuFoule] = useState<JeuDistanciation>('sd_200m')
   const refForm = useRef<HTMLFormElement>(null)
-  const fermerRef = useRef(onClose)
-  const calculRef = useRef(false)
+  /** Un calcul qui aboutit après qu'on a quitté la page ne doit pas y ramener. */
+  const monte = useRef(true)
   const [erreurSaisie, setErreurSaisie] = useState<string | null>(null)
 
   useEffect(() => {
-    fermerRef.current = onClose
-    calculRef.current = etat === 'calcul'
-  }, [onClose, etat])
+    monte.current = true
+    // L'erreur d'une tentative précédente ne concerne pas ce formulaire.
+    reinitialiser()
+    return () => {
+      monte.current = false
+    }
+  }, [reinitialiser])
 
   // Le formulaire affiché est dérivé pendant le rendu : les valeurs par défaut
   // de l'article tant que rien n'a été touché, le brouillon ensuite.
   const form: SimulationRequest | null = brouillon ?? metadonnees?.defaults ?? null
+  const viral: ViralDynamicsRequest | null = brouillonViral ?? metadonnees?.viral_defaults ?? null
+  const texteDates = dates ?? viral?.t_e.join(' ; ') ?? ''
 
   // Même principe pour l'échelle régionale : les valeurs par défaut du serveur
   // tant que rien n'a été touché.
@@ -206,23 +249,49 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
       },
     }))
 
+  const majViral = <K extends keyof ViralDynamicsRequest>(
+    cle: K,
+    valeur: ViralDynamicsRequest[K],
+  ) =>
+    setBrouillonViral((b) => {
+      const base = b ?? metadonnees?.viral_defaults
+      return base ? { ...base, [cle]: valeur } : b
+    })
+
   /**
    * Quels réglages montrer, pour l'option choisie.
    *
-   * Les cinq options ne consomment pas les mêmes entrées : une matrice de
-   * contacts n'a ni horizon ni conditions initiales, et le mode réseau choisit
-   * son solveur lui-même. Afficher un champ qu'un calcul ignore ferait croire
+   * Les options ne consomment pas les mêmes entrées : une matrice de contacts
+   * n'a ni horizon ni conditions initiales, et le mode réseau choisit son
+   * solveur lui-même. Afficher un champ qu'un calcul ignore ferait croire
    * qu'il le prend en compte.
    */
+  const seir = portee === 'national' || portee === 'regional'
   const montre = {
-    contacts: portee !== 'network',
-    temps: portee === 'national' || portee === 'regional' || portee === 'network',
-    epidemio: portee !== 'contacts',
-    gamma: portee === 'national' || portee === 'regional' || portee === 'network',
-    initiales: portee === 'national' || portee === 'regional',
-    solveur: portee === 'national' || portee === 'regional',
+    contacts: seir || portee === 'lambda',
+    temps: seir || portee === 'network',
+    epidemio: seir || portee === 'network' || portee === 'lambda',
+    gamma: seir || portee === 'network',
+    initiales: seir,
+    solveur: seir,
     prevalence: portee === 'lambda',
     reseau: portee === 'network',
+    foule: portee === 'foule',
+    viral: portee === 'viral',
+  }
+
+  // Même règle à l'intérieur du modèle viral : chaque forme de réponse et
+  // d'exposition a ses propres constantes.
+  const immunite = viral?.reponse_immunitaire
+  const exposition = viral?.profil_exposition
+  const montreViral = {
+    K: immunite === 'Michaelis-Menten' || immunite === 'Hill-type',
+    n: immunite === 'Hill-type',
+    seuil: immunite === 'Switch-like',
+    fond: exposition === 'Constante' || exposition === 'Adaptative',
+    periode: exposition === 'Périodique',
+    evenements: exposition === 'Événementielle',
+    adaptation: exposition === 'Adaptative',
   }
 
   const nbSurcharges = reglages
@@ -236,65 +305,6 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
       const base = b ?? metadonnees?.defaults
       return base ? transforme({ ...base }) : b
     })
-
-  useEffect(() => {
-    const previousFocus = document.activeElement as HTMLElement | null
-    const dialog = refDialogue.current
-    const overlay = dialog?.parentElement
-    const siblings = overlay?.parentElement
-      ? ([...overlay.parentElement.children].filter((e) => e !== overlay) as HTMLElement[])
-      : []
-    const inertStates = siblings.map((e) => e.inert)
-    siblings.forEach((e) => {
-      e.inert = true
-    })
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault()
-        if (!calculRef.current) fermerRef.current()
-        return
-      }
-      if (e.key !== 'Tab' || !dialog) return
-      const controls = [
-        ...dialog.querySelectorAll<HTMLElement>(
-          'button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),[tabindex="0"]',
-        ),
-      ].filter((e) => e.getClientRects().length && !e.closest('fieldset[disabled]'))
-      const first = controls[0],
-        last = controls.at(-1)
-      if (!first) {
-        e.preventDefault()
-        dialog.focus()
-        return
-      }
-      if (
-        e.shiftKey &&
-        (document.activeElement === first || !dialog.contains(document.activeElement))
-      ) {
-        e.preventDefault()
-        last?.focus()
-      }
-      if (
-        !e.shiftKey &&
-        (document.activeElement === last || !dialog.contains(document.activeElement))
-      ) {
-        e.preventDefault()
-        first.focus()
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    const overflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    refFermer.current?.focus()
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      document.body.style.overflow = overflow
-      siblings.forEach((e, i) => {
-        e.inert = inertStates[i]
-      })
-      if (previousFocus?.isConnected) previousFocus.focus()
-    }
-  }, [])
 
   const contextes = useMemo(() => {
     if (!metadonnees || !form) return []
@@ -350,9 +360,20 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
       return { ...f, [cle]: suivant }
     })
 
+  /** Un champ numérique du modèle viral, aux bornes du schéma du serveur. */
+  const champViral = (
+    cle: CleViral,
+    label: string,
+    { unite, aide, min = 0, max }: { unite?: string; aide?: string; min?: number; max?: number },
+  ) =>
+    viral && (
+      <Champ key={cle} label={label} unite={unite} aide={aide}>
+        <Nombre valeur={viral[cle]} onChange={(v) => majViral(cle, v)} min={min} max={max} />
+      </Champ>
+    )
+
   const onLancer = async () => {
-    if (etape !== 'parametres' || etat === 'calcul' || !form || !refForm.current?.reportValidity())
-      return
+    if (etat === 'calcul' || !form || !refForm.current?.reportValidity()) return
     const maxPoints = portee === 'regional' || portee === 'network' ? 5000 : 20000
     if (montre.temps && form.t_end / form.output_step_days + 2 > maxPoints) {
       setErreurSaisie(`Ce calcul est limité à ${maxPoints} points. Augmentez le pas de sortie.`)
@@ -369,6 +390,29 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
         setErreurSaisie(
           `Les conditions initiales dépassent la population de la classe ${metadonnees.age_labels[bad]}.`,
         )
+        return
+      }
+    }
+    // Les dates s'écrivent comme dans le fichier de paramètres de l'auteur :
+    // séparées par « ; », ce qui laisse la virgule au décimal.
+    const morceaux = texteDates
+      .split(';')
+      .map((d) => d.trim())
+      .filter(Boolean)
+    const t_e = morceaux.map((d) => Number(d.replace(',', '.')))
+    if (montre.viral && viral) {
+      if (t_e.length === 0 || t_e.some((d) => !Number.isFinite(d) || d < 0)) {
+        setErreurSaisie('Dates des événements : des nombres de jours, séparés par « ; ».')
+        return
+      }
+      if (viral.T_sim / viral.dt > VIRAL_MAX_PAS) {
+        setErreurSaisie(
+          'Ce calcul est limité à 100 000 pas de temps. Augmentez le pas ou réduisez la durée.',
+        )
+        return
+      }
+      if (viral.tau < viral.dt) {
+        setErreurSaisie('Le retard immunitaire τ doit couvrir au moins un pas de temps.')
         return
       }
     }
@@ -423,74 +467,60 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
           prevalence_per_age: prevalencePourcent / 100,
         },
       })
+    } else if (portee === 'foule') {
+      res = await lancer({ portee: 'foule', payload: { distancing_contact_set: jeuFoule } })
+    } else if (portee === 'viral' && viral) {
+      res = await lancer({ portee: 'viral', payload: { ...viral, t_e } })
     } else {
       res = await lancer({ portee: 'national', payload: form })
     }
 
-    if (res) {
-      onClose()
-      navigate('/resultats')
-    }
+    if (res && monte.current) navigate('/resultats')
   }
 
   const enCalcul = etat === 'calcul'
 
   return (
-    <div
-      // L'étape 1 est courte : on la centre. L'étape 2 est longue : on l'ancre
-      // en haut pour qu'elle défile normalement sur les petits écrans.
-      className={`fixed inset-0 z-50 flex justify-center overflow-y-auto bg-encre/35 p-4 backdrop-blur-sm sm:p-8 ${
-        // Les deux étapes sont hautes désormais : ancrées en haut, elles
-        // défilent normalement au lieu de déborder de part et d'autre.
-        'items-start'
-      }`}
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !enCalcul) onClose()
-      }}
-    >
-      <div
-        ref={refDialogue}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="titre-simulation"
-        className={`w-full rounded-xl border border-trait bg-surface shadow-2xl ${'max-w-4xl'}`}
-      >
-        {/* En-tête */}
-        <header className="flex items-start justify-between gap-4 border-b border-trait px-6 py-4">
-          <div>
-            <h2 id="titre-simulation" className="text-[19px] font-semibold tracking-tight">
-              Nouvelle simulation
-            </h2>
-            <p className="mt-0.5 font-mono text-[12.5px] text-encre-3">
-              {etape === 'portee'
-                ? 'Étape 1 sur 2 — modèle'
-                : `Étape 2 sur 2 — paramètres · ${FICHE_PAR_ID[portee]?.nom ?? portee}`}
-            </p>
-          </div>
-          <button
-            type="button"
-            ref={refFermer}
-            onClick={onClose}
-            disabled={enCalcul}
-            aria-label="Fermer"
-            className="rounded-md border border-trait p-1.5 text-encre-2 transition-colors hover:bg-fond disabled:opacity-40"
-          >
-            <X size={16} />
-          </button>
-        </header>
+    <AppShell titre={nomPublic(fiche)} masquerNouvelleSimulation>
+      <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8">
+        <Link
+          to="/nouvelle-simulation"
+          className="inline-flex items-center gap-1.5 text-[14px] text-encre-2 transition-colors hover:text-accent"
+        >
+          <ArrowLeft size={14} /> Tous les modèles
+        </Link>
+        <h1 className="mt-3 text-[26px] leading-tight font-semibold tracking-tight">
+          {nomPublic(fiche)}
+        </h1>
+        <p className="mt-1 max-w-3xl text-[15px] text-encre-2">{fiche.resume}</p>
+
+        <div className="mt-5">
+          <Infographie fiche={fiche} />
+        </div>
 
         <form
           id="form-simulation"
           ref={refForm}
+          aria-labelledby="titre-parametres"
+          className="mt-8 rounded-xl border border-trait bg-surface"
           onSubmit={(e) => {
             e.preventDefault()
             void onLancer()
           }}
         >
-          <fieldset disabled={enCalcul} className="min-w-0 px-6 py-5">
+          <header className="border-b border-trait px-5 py-4 sm:px-6">
+            <h2 id="titre-parametres" className="text-[19px] font-semibold tracking-tight">
+              Paramètres
+            </h2>
+            <p className="mt-0.5 text-[13.5px] text-encre-3">
+              Les valeurs de référence de l’article sont pré-remplies, et seuls les champs que le
+              calcul consomme apparaissent.
+            </p>
+          </header>
+
+          <fieldset disabled={enCalcul} className="min-w-0 px-5 py-5 sm:px-6">
             {erreurMetadonnees && (
-              <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-[14px] text-amber-900">
+              <p className="rounded-md border border-or/40 bg-or-pale px-3 py-2 text-[14px] text-encre">
                 {erreurMetadonnees}
               </p>
             )}
@@ -501,40 +531,7 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
               </p>
             )}
 
-            {/* ── Étape 1 : choisir l'option et lire ce qu'elle calcule ── */}
-            {metadonnees && etape === 'portee' && (
-              <div className="space-y-4">
-                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                  {OPTIONS.map((fiche) => {
-                    const choisie = portee === fiche.id
-                    return (
-                      <button
-                        type="button"
-                        key={fiche.id}
-                        onClick={() => setPortee(fiche.id)}
-                        aria-pressed={choisie}
-                        className={`rounded-lg border p-3.5 text-left transition-colors ${
-                          choisie
-                            ? 'border-accent bg-accent-pale'
-                            : 'border-trait hover:border-trait-fort'
-                        }`}
-                      >
-                        <div className="text-[15px] font-semibold">{fiche.nom}</div>
-                        <p className="mt-1 text-[13px] leading-snug text-encre-2">{fiche.resume}</p>
-                      </button>
-                    )
-                  })}
-                </div>
-
-                {/* La fiche du modèle choisi : c'est elle qui distingue les
-                  options les unes des autres, et dit ce qu'un résultat ne
-                  prouve pas. */}
-                <FicheModele fiche={FICHE_PAR_ID[portee]} />
-              </div>
-            )}
-
-            {/* ── Étape 2 : paramètres ── */}
-            {metadonnees && form && etape === 'parametres' && (
+            {metadonnees && form && (
               <div className="space-y-6">
                 {portee === 'regional' && regions && reglages && (
                   <>
@@ -711,6 +708,195 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
                   </>
                 )}
 
+                {montre.foule && (
+                  <section>
+                    <TitreGroupe
+                      label="Distanciation"
+                      resume="Les matrices sont celles de l'article : rien n'est recalculé, on choisit la situation comparée aux contacts normaux."
+                    />
+                    <div className="sm:w-1/2">
+                      <Champ
+                        label="Distanciation comparée"
+                        aide="Les contacts normaux suivent la distance propre à chaque lieu : intime au domicile, personnelle à l'école et au travail, sociale ailleurs."
+                      >
+                        <Selection
+                          valeur={jeuFoule}
+                          onChange={setJeuFoule}
+                          options={[
+                            { value: 'sd_200m', label: '2 m — situation de l’article' },
+                            { value: 'pd_122m', label: '1,22 m partout — exploratoire' },
+                            { value: 'id_045m', label: '0,45 m partout — exploratoire' },
+                          ]}
+                        />
+                      </Champ>
+                    </div>
+                  </section>
+                )}
+
+                {montre.viral && viral && (
+                  <>
+                    <section>
+                      <TitreGroupe
+                        label="Scénario"
+                        resume="Une forme de réponse immunitaire et un profil d'exposition : l'un des seize scénarios de l'article."
+                      />
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <Champ label="Réponse immunitaire" aide="Forme de f(C), Tableau 1.">
+                          <Selection
+                            valeur={viral.reponse_immunitaire}
+                            onChange={(v: ReponseImmunitaire) => majViral('reponse_immunitaire', v)}
+                            options={[
+                              { value: 'Linéaire', label: 'Linéaire' },
+                              { value: 'Michaelis-Menten', label: 'Michaelis-Menten' },
+                              { value: 'Hill-type', label: 'Hill' },
+                              { value: 'Switch-like', label: 'Switch-like (seuil)' },
+                            ]}
+                          />
+                        </Champ>
+                        <Champ label="Profil d'exposition" aide="Forme de Cₐ(t), Tableau 2.">
+                          <Selection
+                            valeur={viral.profil_exposition}
+                            onChange={(v: ProfilExposition) => majViral('profil_exposition', v)}
+                            options={[
+                              { value: 'Constante', label: 'Constante' },
+                              { value: 'Périodique', label: 'Périodique' },
+                              { value: 'Événementielle', label: 'Événementielle' },
+                              { value: 'Adaptative', label: 'Adaptative' },
+                            ]}
+                          />
+                        </Champ>
+                      </div>
+                    </section>
+
+                    <section>
+                      <TitreGroupe
+                        label="Paramètres communs"
+                        resume="Valeurs du Tableau 3 de l'article."
+                      />
+                      <div className="grid gap-4 sm:grid-cols-3 xl:grid-cols-5">
+                        {champViral('r', 'r — réplication virale', {
+                          unite: 'jour⁻¹',
+                          min: 1e-6,
+                          max: 20,
+                        })}
+                        {champViral('gamma', 'γ — efficacité immunitaire', {
+                          unite: 'jour⁻¹',
+                          max: 20,
+                        })}
+                        {champViral('tau', 'τ — retard immunitaire', {
+                          unite: 'jours',
+                          min: 1e-6,
+                          max: 100,
+                        })}
+                        {champViral('rho', 'ρ — contribution de l’exposition', {
+                          unite: 'jour⁻¹',
+                          max: 20,
+                        })}
+                        {champViral('C0', 'C(0) — charge initiale', {
+                          aide: 'Normalisée.',
+                          max: 10,
+                        })}
+                      </div>
+                    </section>
+
+                    {(montreViral.K || montreViral.seuil) && (
+                      <section>
+                        <TitreGroupe
+                          label="Réponse immunitaire"
+                          resume="Les constantes de la forme choisie (Tableau 3, Annexe A2)."
+                        />
+                        <div className="grid gap-4 sm:grid-cols-3">
+                          {montreViral.K &&
+                            champViral('K', 'K — demi-saturation', { min: 1e-6, max: 10 })}
+                          {montreViral.n &&
+                            champViral('n', 'n — coopérativité de Hill', { min: 1e-6, max: 20 })}
+                          {montreViral.seuil &&
+                            champViral('kappa', 'κ — pente du switch', { min: 1e-6, max: 200 })}
+                          {montreViral.seuil &&
+                            champViral('C_etoile', 'C* — seuil du switch', { max: 10 })}
+                        </div>
+                      </section>
+                    )}
+
+                    <section>
+                      <TitreGroupe
+                        label="Exposition"
+                        resume="Les constantes du profil choisi (Annexe A1)."
+                      />
+                      <div className="grid gap-4 sm:grid-cols-3">
+                        {montreViral.fond &&
+                          champViral('C0_exp', 'Fond d’exposition', {
+                            aide: 'Niveau de référence, normalisé.',
+                            max: 10,
+                          })}
+                        {montreViral.periode &&
+                          champViral('T', 'Période du cycle', {
+                            unite: 'jours',
+                            min: 1e-6,
+                            max: 365,
+                          })}
+                        {montreViral.periode &&
+                          champViral('niveau_moy', 'Niveau moyen', {
+                            aide: 'Terme constant de Cₐ(t).',
+                            max: 10,
+                          })}
+                        {montreViral.periode &&
+                          champViral('amp', 'Amplitude', {
+                            aide: 'Coefficient du sinus.',
+                            max: 10,
+                          })}
+                        {montreViral.evenements && (
+                          <Champ
+                            label="Dates des événements"
+                            unite="jours"
+                            aide="Centres des impulsions, séparés par « ; »."
+                          >
+                            <input
+                              type="text"
+                              inputMode="decimal"
+                              required
+                              className={classeSaisie}
+                              value={texteDates}
+                              onChange={(e) => setDates(e.target.value)}
+                            />
+                          </Champ>
+                        )}
+                        {montreViral.evenements &&
+                          champViral('sigma', 'σ — largeur d’une impulsion', {
+                            unite: 'jours',
+                            min: 1e-6,
+                            max: 100,
+                          })}
+                        {montreViral.adaptation &&
+                          champViral('alpha', 'α — adaptation comportementale', {
+                            aide: 'Réduction de l’exposition quand C(t) monte.',
+                            max: 100,
+                          })}
+                      </div>
+                    </section>
+
+                    <section>
+                      <TitreGroupe
+                        label="Calcul numérique"
+                        resume="Euler explicite, retard interpolé : le solveur de l'auteur."
+                      />
+                      <div className="grid gap-4 sm:grid-cols-3">
+                        {champViral('T_sim', 'Durée de simulation', {
+                          unite: 'jours',
+                          min: 1e-6,
+                          max: 1000,
+                        })}
+                        {champViral('dt', 'Pas de temps', {
+                          unite: 'jour',
+                          aide: 'Réglage expert : un pas plus fin allonge le calcul.',
+                          min: 0.001,
+                          max: 1,
+                        })}
+                      </div>
+                    </section>
+                  </>
+                )}
+
                 {montre.prevalence && (
                   <section>
                     <TitreGroupe
@@ -745,7 +931,7 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
                       <Champ label="Jeu de distanciation">
                         <Selection
                           valeur={distanciation}
-                          onChange={(v) => setDistanciation(v as 'id_045m' | 'pd_122m' | 'sd_200m')}
+                          onChange={setDistanciation}
                           options={[
                             { value: 'id_045m', label: 'Distance 0,45 m' },
                             { value: 'pd_122m', label: 'Distance 1,22 m' },
@@ -1001,43 +1187,11 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
               </p>
             )}
           </fieldset>
-        </form>
-        {/* Pied : navigation entre étapes */}
-        <footer className="flex items-center justify-between gap-3 border-t border-trait px-6 py-4">
-          {etape === 'parametres' ? (
-            <button
-              type="button"
-              onClick={() => setEtape('portee')}
-              disabled={enCalcul}
-              className="inline-flex items-center gap-1.5 text-[14.5px] text-encre-2 transition-colors hover:text-encre disabled:opacity-40"
-            >
-              <ArrowLeft size={14} /> Portée
-            </button>
-          ) : (
-            <span className="font-mono text-[12.5px] text-encre-3">
-              Choisissez ce que vous voulez calculer
-            </span>
-          )}
 
-          {etape === 'portee' ? (
+          <footer className="flex items-center justify-end gap-3 border-t border-trait px-5 py-4 sm:px-6">
             <button
-              // Ne pas réutiliser ce nœud en bouton submit pendant le clic.
-              key="continuer"
-              type="button"
-              onClick={() => setEtape('parametres')}
-              disabled={
-                !metadonnees || !porteeUtilisable(portee) || (portee === 'regional' && !regions)
-              }
-              className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-[15px] font-medium text-white transition-colors hover:bg-accent-vif disabled:opacity-40"
-            >
-              Continuer <ArrowRight size={15} />
-            </button>
-          ) : (
-            <button
-              key="lancer"
               type="submit"
-              form="form-simulation"
-              disabled={enCalcul || !form}
+              disabled={enCalcul || !form || (montre.viral && !viral)}
               className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-[15px] font-medium text-white transition-colors hover:bg-accent-vif disabled:opacity-60"
             >
               {enCalcul ? (
@@ -1050,9 +1204,9 @@ export default function SimulationModal({ onClose }: SimulationModalProps) {
                 </>
               )}
             </button>
-          )}
-        </footer>
+          </footer>
+        </form>
       </div>
-    </div>
+    </AppShell>
   )
 }

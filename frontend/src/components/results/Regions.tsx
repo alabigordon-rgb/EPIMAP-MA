@@ -1,11 +1,19 @@
 import { useMemo, useState } from 'react'
 import { geoMercator, geoPath } from 'd3-geo'
 import geoBrut from '../../data/regions.json'
-import type { GeoRegions } from '../PuzzleMapMorocco'
+import type { FeatureCollection, Geometry } from 'geojson'
 import type { DetailRegional } from '../../api/types'
 import { MESURES, palier, type CleMesure } from './mesuresRegionales'
 import { compact, nombre } from '../../utils/format'
 import { RAMPE, RETRAIT, SURFACE, TEXTE_2, TEXTE_3 } from '../../viz/palette'
+
+interface ProprietesRegion {
+  id: string
+  nom: string
+  nom_ar?: string
+}
+
+type GeoRegions = FeatureCollection<Geometry, ProprietesRegion>
 
 const geo = geoBrut as unknown as GeoRegions
 
@@ -14,7 +22,7 @@ const H = 680
 
 function Segments({ valeur, onChange }: { valeur: CleMesure; onChange: (v: CleMesure) => void }) {
   return (
-    <div className="inline-flex rounded-md border border-trait bg-fond p-0.5">
+    <div className="inline-flex flex-wrap rounded-md border border-trait bg-fond p-0.5">
       {(Object.keys(MESURES) as CleMesure[]).map((cle) => (
         <button
           key={cle}

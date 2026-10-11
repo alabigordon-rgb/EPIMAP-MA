@@ -8,6 +8,7 @@ from app.auth.models import User
 from app.jobs.queue import File, get_queue
 from app.jobs.schemas import TacheAcceptee
 from app.jobs.tasks import executer_simulation_regionale
+from app.modeles.routes import modele_ouvert
 from app.schemas import RegionalSimulationRequest
 from app.services.regional_adapter import regions_reference, validate_request
 
@@ -27,6 +28,7 @@ def get_regions_reference():
 @router.post(
     "/simulate",
     status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(modele_ouvert("regional"))],
     response_model=TacheAcceptee,
 )
 def simulate_regional(

@@ -44,8 +44,8 @@ export function renouvelerMotDePasse(id: number) {
 }
 
 export function courrielAcces(demande: Demande, identifiants: Identifiants, origin: string) {
-  const sujet = 'Votre accès à EPIMAP·MA'
-  const corps = `Bonjour ${demande.first_name} ${demande.last_name},\n\nVotre compte EPIMAP·MA a été créé.\n\nLien de connexion : ${origin}/connexion\nAdresse e-mail : ${identifiants.email}\nMot de passe : ${identifiants.password}\n\nVous pouvez maintenant vous connecter et lancer vos simulations.\n\nCordialement,\nL’administration EPIMAP·MA`
+  const sujet = 'Votre accès à m2covid'
+  const corps = `Bonjour ${demande.first_name} ${demande.last_name},\n\nVotre compte m2covid a été créé.\n\nLien de connexion : ${origin}/connexion\nAdresse e-mail : ${identifiants.email}\nMot de passe : ${identifiants.password}\n\nVous pouvez maintenant vous connecter et lancer vos simulations.\n\nCordialement,\nL’administration m2covid`
   return {
     sujet,
     corps,
