@@ -98,5 +98,6 @@ def reset_password(request_id: int, response: Response, session: Session = Depen
         )
     password = secrets.token_urlsafe(18)
     user.password_hash = hash_password(password)
+    user.token_version += 1
     session.commit()
     return Credentials(user_id=user.id, email=user.email, password=password)

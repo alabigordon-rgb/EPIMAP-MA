@@ -7,6 +7,8 @@ export interface ModeleAccueil {
   description: string
   sorties: string
   option?: Portee
+  /** Pas de simulateur intégré, mais les résultats publiés se lisent sur sa page. */
+  resultatsFixes?: boolean
 }
 
 /** Les quatre axes de la maquette ; seul un moteur disponible porte une option. */
@@ -24,7 +26,9 @@ export const MODELES_ACCUEIL: ModeleAccueil[] = [
     titre: 'Transmission aérienne dans différents environnements',
     description:
       'Explorer le rôle du lieu, des déplacements et des mesures de protection dans la transmission aérienne.',
-    sorties: 'Cet axe de recherche sera proposé dans une prochaine version.',
+    sorties:
+      'Virus inhalé par âge et par lieu, efficacité des masques : les résultats de l’étude publiée.',
+    resultatsFixes: true,
   },
   {
     id: 'foule',

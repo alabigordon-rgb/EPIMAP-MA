@@ -38,7 +38,7 @@ function Indicateur({
   vers: string
 }) {
   return (
-    <div className="flex flex-col rounded-xl border border-trait bg-surface p-5">
+    <div data-animer className="flex flex-col rounded-xl border border-trait bg-surface p-5">
       <div className="font-mono text-[11px] tracking-[0.1em] text-encre-3 uppercase">{label}</div>
       <div className="mt-2 flex-1 text-[19px] leading-snug font-semibold">{valeur}</div>
       <Link

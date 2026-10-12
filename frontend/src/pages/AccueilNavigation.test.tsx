@@ -37,6 +37,31 @@ vi.mock('../api/publications', () => ({
       },
     ]),
 }))
+vi.mock('../api/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../api/client')>()),
+  chargerResultatsAeriens: () =>
+    Promise.resolve({
+      age_labels: ['0-4', '5-9'],
+      lieux: [
+        ['shop', 'Centres commerciaux'],
+        ['house', 'Zones résidentielles'],
+        ['schools', 'Écoles'],
+        ['public', 'Espaces publics'],
+        ['work', 'Lieux de travail'],
+      ].map(([id, nom]) => ({ id, nom, moyenne: [null, 6000], erreur: [null, 150] })),
+      masques: {
+        parts_percent: [25, 50, 75],
+        types: [
+          {
+            id: 'n95',
+            nom: 'Respirateur N95',
+            reduction_percent: [23, 45, 68],
+            erreur_percent: [1, 1, 1],
+          },
+        ],
+      },
+    }),
+}))
 // Les calculs ne sont pas concernés : on vérifie les gardes et la destination de navigation.
 vi.mock('./ParametresPage', () => ({ default: () => <h1>Paramètres de la simulation</h1> }))
 
@@ -56,7 +81,8 @@ it('présente les quatre axes, sans les sections barrées, et signale le modèle
   const cartes = screen.getAllByRole('article')
   expect(cartes).toHaveLength(4)
   const aerien = screen.getByRole('article', { name: /Transmission aérienne/ })
-  expect(within(aerien).getByText('À venir', { exact: true })).toBeInTheDocument()
+  // Pas de simulateur, mais les résultats de l'étude se lisent sur sa page.
+  expect(within(aerien).getByText('Résultats publiés', { exact: true })).toBeInTheDocument()
   expect(within(aerien).getByRole('button', { name: 'Simulation à venir' })).toBeDisabled()
   expect(
     within(aerien).queryByRole('link', { name: /Lancer une simulation/ }),
@@ -118,11 +144,20 @@ it('mène le compte connecté au modèle choisi, sans redemander un accès', asy
   expect(window.location.pathname).toBe('/nouvelle-simulation/viral')
 })
 
-it('explique le modèle à venir sans proposer de lancement', async () => {
+it('montre les résultats publiés du modèle aérien sans proposer de lancement', async () => {
   window.history.replaceState(null, '', '/modeles/aerien')
   render(<App />)
   await screen.findByRole('heading', { name: /Transmission aérienne/ })
-  expect(screen.getByText('À venir', { exact: true })).toBeInTheDocument()
+  expect(screen.getByText('Résultats publiés', { exact: true })).toBeInTheDocument()
+  expect(
+    await screen.findByRole('heading', { name: /Figure 1 — Virus inhalé par classe d’âge/ }),
+  ).toBeInTheDocument()
+  for (const lieu of ['Centres commerciaux', 'Écoles', 'Lieux de travail']) {
+    expect(screen.getByRole('heading', { name: lieu })).toBeInTheDocument()
+  }
+  expect(
+    screen.getByRole('heading', { name: /Figure 2 — Réduction du risque d’infection/ }),
+  ).toBeInTheDocument()
   expect(
     screen.queryByRole('link', { name: /Configurer une simulation|Se connecter pour simuler/ }),
   ).not.toBeInTheDocument()

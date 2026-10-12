@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { AlertTriangle, ChevronDown, Info } from 'lucide-react'
 import type { Remarque } from '../../api/types'
 import { classerRemarques, resumerRemarques } from '../../utils/remarques'
+import Depliant from '../motion/Depliant'
 
 /**
  * Les remarques du modèle, repliées en une ligne.
@@ -18,6 +19,7 @@ import { classerRemarques, resumerRemarques } from '../../utils/remarques'
  */
 export default function BandeauRemarques({ remarques }: { remarques: Remarque[] }) {
   const [ouvert, setOuvert] = useState(false)
+  const id = useId()
   if (remarques.length === 0) return null
 
   const decompte = classerRemarques(remarques)
@@ -34,6 +36,7 @@ export default function BandeauRemarques({ remarques }: { remarques: Remarque[] 
         <button
           onClick={() => setOuvert((v) => !v)}
           aria-expanded={ouvert}
+          aria-controls={id}
           className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left transition-colors hover:bg-black/[0.03]"
         >
           {alerte ? (
@@ -57,7 +60,7 @@ export default function BandeauRemarques({ remarques }: { remarques: Remarque[] 
         </button>
       </h2>
 
-      {ouvert && (
+      <Depliant ouvert={ouvert} id={id}>
         <ul className="space-y-2 px-3.5 pt-1 pb-3.5">
           {ordonnees.map((r) => (
             <li key={r.id} className="flex items-start gap-2.5">
@@ -72,7 +75,7 @@ export default function BandeauRemarques({ remarques }: { remarques: Remarque[] 
             </li>
           ))}
         </ul>
-      )}
+      </Depliant>
     </section>
   )
 }

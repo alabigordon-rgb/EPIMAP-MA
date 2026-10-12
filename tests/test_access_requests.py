@@ -86,6 +86,8 @@ def test_admin_creates_account_and_credentials_only_once(client, admin_headers):
     assert "password_hash" not in listing.text
     reset = client.post(f"/api/v1/admin/access-requests/{rid}/password", headers=admin_headers)
     assert reset.status_code == 200 and reset.json()["password"] != credentials["password"]
+    old_session = {"Authorization": "Bearer " + login.json()["access_token"]}
+    assert client.get("/api/v1/auth/me", headers=old_session).status_code == 401
     assert client.post("/api/v1/auth/login", json=credentials).status_code == 401
     assert client.post("/api/v1/auth/login", json=reset.json()).status_code == 200
 

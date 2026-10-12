@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { NavLink } from 'react-router-dom'
 import {
   Activity,
@@ -50,36 +51,33 @@ function Section({
   replie: boolean
   onNaviguer: () => void
 }) {
-  // Replié, le menu ne garde que les icônes ; les libellés restent lus par
-  // les lecteurs d'écran et apparaissent au survol.
-  const libelle = replie ? 'lg:sr-only' : ''
-  const ligne = `flex items-center gap-3 rounded-lg px-3 py-2 text-[14px] ${replie ? 'lg:justify-center lg:px-0' : ''}`
   return (
     <div>
-      <p
-        className={`mb-1.5 px-3 font-mono text-[10.5px] tracking-[0.12em] text-encre-3 uppercase ${libelle}`}
-      >
-        {titre}
+      <p className="shell-rubrique mb-1.5 px-3 font-mono text-[10.5px] tracking-[0.12em] text-encre-3 uppercase">
+        <span>{titre}</span>
       </p>
-      {replie && <hr className="mx-2 mb-2 hidden border-trait lg:block" aria-hidden />}
       <ul className="space-y-0.5">
-        {rubriques.map(({ label, icone: Icone, to, end }) => (
-          <li key={label}>
+        {rubriques.map(({ label, icone: Icone, to, end }, rang) => (
+          <li
+            key={label}
+            className="shell-menu-ligne"
+            style={{ '--rang-menu': rang } as CSSProperties}
+          >
             <NavLink
               to={to}
               end={end}
               onClick={onNaviguer}
               title={replie ? label : undefined}
               className={({ isActive }) =>
-                `${ligne} transition-colors ${
+                `shell-lien rounded-lg py-2 text-[14px] ${
                   isActive
-                    ? 'bg-accent-pale font-medium text-accent'
+                    ? 'font-medium text-accent'
                     : 'text-encre-2 hover:bg-fond hover:text-encre'
                 }`
               }
             >
-              <Icone size={18} className="shrink-0" aria-hidden />
-              <span className={libelle}>{label}</span>
+              <Icone size={18} className="shell-lien-icone shrink-0" aria-hidden />
+              <span className="shell-lien-libelle">{label}</span>
             </NavLink>
           </li>
         ))}

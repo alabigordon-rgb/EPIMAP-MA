@@ -7,8 +7,13 @@ production, sur une base qui contient déjà des données.
 
 from __future__ import annotations
 
+from alembic import command
 from alembic.autogenerate import compare_metadata
+from alembic.config import Config
 from alembic.migration import MigrationContext
+from sqlalchemy import create_engine, text
+
+from app import config
 
 # Importer les modules enregistre leurs tables sur Base.metadata.
 from app.auth import models as _auth_models  # noqa: F401
@@ -39,3 +44,37 @@ def test_every_table_the_application_needs_exists() -> None:
     # La table de suivi d'alembic : sa présence prouve que le schéma vient bien
     # des migrations et non d'un create_all résiduel.
     assert "alembic_version" in tables
+
+
+def test_session_version_migration_preserves_existing_accounts(tmp_path, monkeypatch):
+    url = f"sqlite:///{tmp_path / 'ancienne-base.db'}"
+    monkeypatch.setattr(config, "DATABASE_URL", url)
+    migration = Config(str(config.REPO_ROOT / "alembic.ini"))
+    migration.set_main_option("script_location", str(config.REPO_ROOT / "migrations"))
+    migration.attributes["configure_logger"] = False
+    command.upgrade(migration, "9e4b7c2d1f63")
+    ancienne_base = create_engine(url)
+    try:
+        with ancienne_base.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO users (id, name, email, password_hash, role) "
+                    "VALUES (17, 'Admin existant', 'admin@example.test', "
+                    "'empreinte-conservee', 'admin')"
+                )
+            )
+        command.upgrade(migration, "head")
+        with ancienne_base.connect() as connection:
+            row = connection.execute(
+                text("SELECT id, name, email, password_hash, role, token_version FROM users")
+            ).one()
+            assert tuple(row) == (
+                17,
+                "Admin existant",
+                "admin@example.test",
+                "empreinte-conservee",
+                "admin",
+                0,
+            )
+    finally:
+        ancienne_base.dispose()

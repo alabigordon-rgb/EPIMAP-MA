@@ -6,6 +6,7 @@ import {
   CartesianGrid,
   Cell,
   ComposedChart,
+  ErrorBar,
   Legend,
   Line,
   ReferenceDot,
@@ -52,13 +53,15 @@ function Bulle({
   suffixe?: string
   decimales?: number
 }) {
-  if (!active || !payload?.length) return null
+  // Une série sans valeur à ce point (classe absente, horizon plus court) n'a rien à dire.
+  const valeurs = payload?.filter((p) => p.value != null)
+  if (!active || !valeurs?.length) return null
   return (
     <div className="rounded-lg border border-trait bg-surface px-3 py-2 shadow-lg">
       <div className="mb-1.5 font-mono text-[12px] text-encre-3">
         {prefixeLabel} {label}
       </div>
-      {payload.map((p) => (
+      {valeurs.map((p) => (
         <div key={p.name} className="flex items-center gap-2.5 text-[13.5px]">
           <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: p.color }} />
           <span className="text-encre-2">{p.name}</span>
@@ -312,6 +315,96 @@ export function CourbesComparees({ series }: { series: SerieComparee[] }) {
           />
         ))}
       </ComposedChart>
+    </ResponsiveContainer>
+  )
+}
+
+/* ─── moyennes et erreurs standard ──────────────────────────────────────── */
+
+/**
+ * Une barre par série et par catégorie, l'erreur standard en trait fin. Une
+ * valeur `null` ne dessine ni barre ni erreur : la catégorie reste vide.
+ */
+export function BarresErreur({
+  lignes,
+  series,
+  categorie,
+  format,
+  plafond,
+  graduations,
+  inclinees = false,
+  prefixe,
+  suffixe,
+  decimales,
+}: {
+  lignes: Array<Record<string, string | number | null>>
+  /** `cle` désigne la valeur ; son erreur est lue sous `${cle}_erreur`. */
+  series: { cle: string; nom: string; couleur: string }[]
+  categorie: string
+  format: (v: number) => string
+  /** Haut de l'axe, commun à plusieurs panneaux pour qu'ils se comparent. */
+  plafond?: number
+  graduations?: number[]
+  inclinees?: boolean
+  prefixe: string
+  suffixe?: string
+  decimales?: number
+}) {
+  return (
+    <ResponsiveContainer width="100%" height={inclinees ? 250 : 280}>
+      <BarChart
+        data={lignes}
+        margin={{ top: 8, right: 16, left: 0, bottom: inclinees ? 28 : 8 }}
+        barCategoryGap="18%"
+      >
+        <CartesianGrid stroke={GRILLE} strokeWidth={1} vertical={false} />
+        <XAxis
+          dataKey={categorie}
+          {...axe}
+          tickLine={false}
+          axisLine={{ stroke: GRILLE }}
+          interval={0}
+          {...(inclinees ? { angle: -45, textAnchor: 'end', height: 54 } : {})}
+        />
+        <YAxis
+          {...axe}
+          tickLine={false}
+          axisLine={false}
+          width={58}
+          domain={[0, plafond ?? 'auto']}
+          ticks={graduations}
+          tickFormatter={format}
+        />
+        <Tooltip
+          content={<Bulle prefixeLabel={prefixe} suffixe={suffixe} decimales={decimales} />}
+          cursor={{ fill: 'rgba(28,25,23,.05)' }}
+        />
+        {series.length > 1 && (
+          <Legend
+            verticalAlign="top"
+            align="left"
+            iconType="square"
+            iconSize={10}
+            // Dans l'ordre des barres, et à l'encre du texte : la couleur reste à la série.
+            itemSorter={null}
+            formatter={(nom) => <span style={{ color: TEXTE_2 }}>{nom}</span>}
+            wrapperStyle={{ fontSize: 13, paddingBottom: 12 }}
+          />
+        )}
+        {series.map((serie) => (
+          <Bar
+            key={serie.cle}
+            dataKey={serie.cle}
+            name={serie.nom}
+            fill={serie.couleur}
+            radius={[3, 3, 0, 0]}
+            maxBarSize={28}
+            isAnimationActive={false}
+          >
+            <ErrorBar dataKey={`${serie.cle}_erreur`} width={4} strokeWidth={1.5} stroke={REPERE} />
+          </Bar>
+        ))}
+      </BarChart>
     </ResponsiveContainer>
   )
 }

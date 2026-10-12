@@ -15,11 +15,11 @@ describe('BandeauRemarques', () => {
 
   it('reste replié par défaut : les indicateurs passent avant', () => {
     render(<BandeauRemarques remarques={[alerte, note]} />)
-    expect(screen.queryByText("Texte de l'alerte")).not.toBeInTheDocument()
+    expect(screen.queryByRole('list')).not.toBeInTheDocument()
   })
 
   it('annonce combien il y en a, sans qu’on ait à ouvrir', () => {
-    render(<BandeauRemarques remarques={[alerte, note, note]} />)
+    render(<BandeauRemarques remarques={[alerte, note, { ...note, id: 'n2' }]} />)
     // Replier ne doit pas revenir à cacher.
     expect(screen.getByText(/1 alerte et 2 notes méthodologiques/)).toBeInTheDocument()
   })
@@ -51,6 +51,6 @@ describe('BandeauRemarques', () => {
 
     await userEvent.click(bouton)
     expect(bouton).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByText("Texte de l'alerte")).not.toBeInTheDocument()
+    expect(screen.queryByRole('list')).not.toBeInTheDocument()
   })
 })

@@ -27,6 +27,7 @@ function Consumer() {
       <p data-testid="historique">{state.statutHistorique}</p>
       <p data-testid="taille">{state.historique.length}</p>
       <p data-testid="erreur">{state.erreurHistorique}</p>
+      <p data-testid="api">{state.statutApi}</p>
       <button onClick={() => state.selectionner(1)}>Premier</button>
       <button onClick={() => state.selectionner(2)}>Deuxième</button>
       <button onClick={() => void state.chargerSuite()}>Suite</button>
@@ -47,6 +48,38 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+})
+
+describe('disponibilité du service de calcul', () => {
+  it('interroge la sonde sous /api sans utiliser le cache', async () => {
+    render(
+      <SimulationProvider email={null}>
+        <Consumer />
+      </SimulationProvider>,
+    )
+    await waitFor(() => expect(screen.getByTestId('api')).toHaveTextContent('connecte'))
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/v1/health',
+      expect.objectContaining({ cache: 'no-store' }),
+    )
+  })
+
+  it('signale un 200 HTML puis reprend lorsque la sonde répond en JSON', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response('<html>Interface React</html>', {
+        status: 200,
+        headers: { 'Content-Type': 'text/html' },
+      }),
+    )
+    render(
+      <SimulationProvider email={null}>
+        <Consumer />
+      </SimulationProvider>,
+    )
+    await waitFor(() => expect(screen.getByTestId('api')).toHaveTextContent('injoignable'))
+    fireEvent.click(screen.getByText('Réessayer'))
+    await waitFor(() => expect(screen.getByTestId('api')).toHaveTextContent('connecte'))
+  })
 })
 
 describe('résultats et historique', () => {

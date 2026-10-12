@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Mail, Loader2, RefreshCw, CheckCircle2 } from 'lucide-react'
 import { chargerDemandes, creerCompte, renouvelerMotDePasse, courrielAcces } from '../api/access'
 import type { Demande, Identifiants, PageDemandes } from '../api/access'
@@ -207,7 +208,12 @@ export default function AdminPage() {
     // par le menu du compte, comme sur les autres pages.
     <AppShell titre="Administration des accès">
       <div className="mx-auto max-w-5xl px-5 py-8">
-        <p className="text-sm font-medium text-accent">Administration · {compte?.nom}</p>
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm font-medium text-accent">
+          <p>Administration · {compte?.nom}</p>
+          <Link to="/compte" className="underline underline-offset-4">
+            Modifier mes identifiants
+          </Link>
+        </div>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
           <h1 className="text-3xl font-semibold">Demandes d’accès</h1>
           <button

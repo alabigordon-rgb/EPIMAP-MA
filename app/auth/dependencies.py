@@ -30,14 +30,18 @@ def current_user(
     if credentials is None:
         raise _refuse("Authentification requise.")
 
-    user_id = read_token(credentials.credentials)
-    if user_id is None:
+    identity = read_token(credentials.credentials)
+    if identity is None:
         raise _refuse("Session expirée ou jeton invalide. Reconnectez-vous.")
 
+    user_id, version = identity
     user = session.get(User, user_id)
     if user is None:
         # A valid token pointing at a deleted account.
         raise _refuse("Ce compte n'existe plus.")
+
+    if user.token_version != version:
+        raise _refuse("Les identifiants ont changé. Reconnectez-vous.")
 
     return user
 

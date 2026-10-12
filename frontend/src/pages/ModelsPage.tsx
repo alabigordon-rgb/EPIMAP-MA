@@ -8,6 +8,7 @@ import PageSite from '../components/shell/PageSite'
 import CarteModele from '../components/accueil/CarteModele'
 import { IllustrationModele } from '../components/accueil/Illustrations'
 import { MODELES_ACCUEIL } from '../data/modelesAccueil'
+import SortiesAerien from '../components/results/SortiesAerien'
 
 /** Les options proposées qui ne sont pas l'un des quatre axes de l'accueil. */
 const AUTRES = OPTIONS.filter((f) => !MODELES_ACCUEIL.some((m) => m.option === f.id))
@@ -67,23 +68,56 @@ export default function ModelsPage() {
             </div>
           </>
         ) : accueil ? (
-          <div className="mt-7 grid max-w-4xl gap-8 rounded-xl border border-trait bg-surface p-6 sm:grid-cols-2">
-            <IllustrationModele modele={accueil.id} />
-            <div>
-              <span className="rounded-full bg-or-pale px-3 py-1 text-xs font-medium">À venir</span>
-              <p className="mt-4 text-encre-2">{accueil.description}</p>
-              <p className="mt-3 text-sm text-encre-2">
-                Ce modèle n’est pas encore disponible. Vous pouvez dès maintenant explorer les
-                autres modèles de la plateforme.
-              </p>
-              <Link
-                to="/modeles"
-                className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-accent"
-              >
-                Explorer les modèles disponibles <ArrowRight size={15} aria-hidden />
-              </Link>
+          <>
+            <div className="mt-7 grid max-w-4xl gap-8 rounded-xl border border-trait bg-surface p-6 sm:grid-cols-2">
+              <IllustrationModele modele={accueil.id} />
+              <div>
+                <span className="rounded-full bg-or-pale px-3 py-1 text-xs font-medium">
+                  {accueil.resultatsFixes ? 'Résultats publiés' : 'À venir'}
+                </span>
+                <p className="mt-4 text-encre-2">{accueil.description}</p>
+                {accueil.resultatsFixes ? (
+                  <>
+                    <p className="mt-3 text-sm text-encre-2">
+                      Le simulateur n’est pas encore intégré à la plateforme : voici les résultats
+                      de l’étude, recalculés à partir des données des auteurs. Cent piétons se
+                      déplacent dix minutes sur 50 m × 50 m, dont trois personnes infectieuses.
+                    </p>
+                    <p className="mt-3 text-xs text-encre-3">
+                      Source : Kanté, Jebrane, Bouchnita, Hakim (2023), Mathematics 11(1), 254 —{' '}
+                      <a
+                        href="https://doi.org/10.3390/math11010254"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-accent underline underline-offset-2"
+                      >
+                        doi:10.3390/math11010254
+                        <span className="sr-only"> (nouvel onglet)</span>
+                      </a>
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="mt-3 text-sm text-encre-2">
+                      Ce modèle n’est pas encore disponible. Vous pouvez dès maintenant explorer les
+                      autres modèles de la plateforme.
+                    </p>
+                    <Link
+                      to="/modeles"
+                      className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-accent"
+                    >
+                      Explorer les modèles disponibles <ArrowRight size={15} aria-hidden />
+                    </Link>
+                  </>
+                )}
+              </div>
             </div>
-          </div>
+            {accueil.resultatsFixes && (
+              <div className="mt-10">
+                <SortiesAerien />
+              </div>
+            )}
+          </>
         ) : (
           <>
             <p className="mt-3 max-w-2xl text-encre-2">
