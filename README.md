@@ -465,6 +465,26 @@ Les identifiants ne sont gardés qu'en mémoire dans la page admin. Après ferme
 l'administrateur doit confirmer la génération d'un nouveau mot de passe pour
 préparer un nouveau message ; cela remplace le mot de passe précédent.
 
+Dans l’onglet **Demandes d’accès**, **Refuser et supprimer la demande** efface une
+demande encore en attente, après confirmation. Aucun compte n’est créé et aucun
+e-mail n’est envoyé. La personne peut déposer une nouvelle demande ultérieurement.
+Les demandes ayant déjà donné lieu à un compte se gèrent dans l’onglet **Comptes**.
+
+L’onglet **Comptes** liste tous les utilisateurs, y compris les comptes antérieurs
+au système de demandes. **Désactiver** révoque les sessions et bloque la connexion
+tout en conservant les simulations. **Réactiver** permet une nouvelle connexion
+avec le même mot de passe ; les anciens jetons restent invalides.
+**Supprimer le compte** efface définitivement le compte, ses simulations et sa
+demande associée, après confirmation explicite. Les comptes administrateurs sont
+protégés de ces actions, côté serveur également.
+
+Les routes correspondantes sont `GET /api/v1/admin/users`,
+`PATCH /api/v1/admin/users/{id}/status` (corps `{"is_active": false}` ou `true`),
+`DELETE /api/v1/admin/users/{id}` et `DELETE /api/v1/admin/access-requests/{id}`.
+La migration `c7d291a64e80` laisse les comptes existants actifs et rend les
+identifiants SQLite non réutilisables : supprimer puis recréer un compte ne peut
+pas rendre ses anciens jetons valides pour le nouveau compte.
+
 Dans **Mon compte** (`/compte`), un administrateur peut modifier son nom, son
 adresse e-mail de connexion et, facultativement, son mot de passe (12 caractères
 minimum). Le mot de passe actuel est requis pour confirmer. L’adresse doit rester

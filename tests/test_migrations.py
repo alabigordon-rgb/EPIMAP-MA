@@ -63,10 +63,26 @@ def test_session_version_migration_preserves_existing_accounts(tmp_path, monkeyp
                     "'empreinte-conservee', 'admin')"
                 )
             )
+            connection.execute(
+                text(
+                    "INSERT INTO access_requests (id, first_name, last_name, email, user_id) "
+                    "VALUES (23, 'Admin', 'existant', 'admin@example.test', 17)"
+                )
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO simulations (id, user_id, created_at, scope, "
+                    "contact_set_label, context_label, request, result) "
+                    "VALUES (31, 17, CURRENT_TIMESTAMP, 'viral', 'Référence', 'Test', '{}', '{}')"
+                )
+            )
         command.upgrade(migration, "head")
         with ancienne_base.connect() as connection:
             row = connection.execute(
-                text("SELECT id, name, email, password_hash, role, token_version FROM users")
+                text(
+                    "SELECT id, name, email, password_hash, role, token_version, is_active "
+                    "FROM users"
+                )
             ).one()
             assert tuple(row) == (
                 17,
@@ -75,6 +91,18 @@ def test_session_version_migration_preserves_existing_accounts(tmp_path, monkeyp
                 "empreinte-conservee",
                 "admin",
                 0,
+                1,
             )
+            assert connection.execute(text("SELECT id, user_id FROM access_requests")).one() == (
+                23,
+                17,
+            )
+            assert connection.execute(text("SELECT id, user_id FROM simulations")).one() == (31, 17)
+            assert connection.execute(text("PRAGMA foreign_key_check")).all() == []
+            for table in ("users", "access_requests"):
+                sql = connection.scalar(
+                    text("SELECT sql FROM sqlite_master WHERE name = :table"), {"table": table}
+                )
+                assert "AUTOINCREMENT" in sql
     finally:
         ancienne_base.dispose()

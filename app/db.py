@@ -5,7 +5,7 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.config import DATABASE_URL, REPO_ROOT
@@ -29,6 +29,16 @@ engine = create_engine(
     pool_pre_ping=not DATABASE_URL.startswith("sqlite"),
     future=True,
 )
+
+if DATABASE_URL.startswith("sqlite"):
+
+    @event.listens_for(engine, "connect")
+    def sqlite_foreign_keys(connection, _record):
+        # Un calcul finissant pendant une suppression ne doit pas recréer un orphelin.
+        cursor = connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
 
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 

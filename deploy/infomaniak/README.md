@@ -168,6 +168,11 @@ le nom, l’adresse e-mail ou le mot de passe administrateur. Le mot de passe ac
 est demandé. Les autres sessions du compte sont déconnectées après enregistrement.
 La migration `af348b7921cd`, exécutée automatiquement au démarrage de l’API,
 ajoute la version des sessions sans supprimer les comptes ni leurs simulations.
+La migration `c7d291a64e80` ajoute la désactivation des comptes et protège les
+identifiants contre leur réutilisation après suppression. Les comptes existants
+restent actifs et leurs données sont conservées. Dans **Administration → Comptes**,
+vous pouvez désactiver, réactiver ou supprimer un utilisateur ; dans **Demandes
+d’accès**, vous pouvez refuser et supprimer une demande encore en attente.
 
 Démarrer le site dans le Manager, puis vérifier :
 

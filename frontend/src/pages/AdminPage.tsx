@@ -1,29 +1,47 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Mail, Loader2, RefreshCw, CheckCircle2 } from 'lucide-react'
-import { chargerDemandes, creerCompte, renouvelerMotDePasse, courrielAcces } from '../api/access'
+import { Mail, Loader2, RefreshCw, CheckCircle2, Trash2 } from 'lucide-react'
+import {
+  chargerDemandes,
+  creerCompte,
+  renouvelerMotDePasse,
+  courrielAcces,
+  supprimerDemande,
+} from '../api/access'
 import type { Demande, Identifiants, PageDemandes } from '../api/access'
 import { useAuth } from '../auth/useAuth'
 import AppShell from '../components/shell/AppShell'
+import GestionComptes from '../components/admin/GestionComptes'
+import ConfirmationAction from '../components/admin/ConfirmationAction'
 
 function CarteDemande({
   demande,
   onCompteCree,
+  onSupprime,
+  onGererCompte,
+  bloque,
+  onOccupation,
 }: {
   demande: Demande
   onCompteCree: (id: number) => void
+  onSupprime: () => void
+  onGererCompte: () => void
+  bloque: boolean
+  onOccupation: (occupe: boolean) => void
 }) {
   const [identifiants, setIdentifiants] = useState<Identifiants | null>(null)
   const [enCours, setEnCours] = useState(false)
   const [confirmer, setConfirmer] = useState(false)
+  const [refuser, setRefuser] = useState(false)
   const [erreur, setErreur] = useState('')
   const [copie, setCopie] = useState(false)
   const courriel = identifiants
     ? courrielAcces(demande, identifiants, window.location.origin)
     : null
   async function creer(renouveler = false) {
-    if (enCours) return
+    if (enCours || bloque) return
     setEnCours(true)
+    onOccupation(true)
     setErreur('')
     setCopie(false)
     try {
@@ -37,6 +55,22 @@ function CarteDemande({
       setErreur(err instanceof Error ? err.message : 'Action impossible. Réessayez.')
     } finally {
       setEnCours(false)
+      onOccupation(false)
+    }
+  }
+  async function rejeter() {
+    if (enCours || bloque) return
+    setEnCours(true)
+    onOccupation(true)
+    setErreur('')
+    try {
+      await supprimerDemande(demande.id)
+      onSupprime()
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : 'Suppression impossible. Réessayez.')
+    } finally {
+      setEnCours(false)
+      onOccupation(false)
     }
   }
   async function copier() {
@@ -54,9 +88,9 @@ function CarteDemande({
     <article className="rounded-xl border border-trait bg-surface p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold">
+          <h3 className="text-lg font-semibold">
             {demande.first_name} {demande.last_name}
-          </h2>
+          </h3>
           <p className="break-all text-encre-2">{demande.email}</p>
           <p className="mt-1 text-xs text-encre-3">
             Demande du {new Date(demande.created_at).toLocaleDateString('fr-FR')}
@@ -65,7 +99,11 @@ function CarteDemande({
         <span
           className={`rounded-full px-3 py-1 text-sm ${demande.user_id ? 'bg-accent-pale text-accent' : 'bg-fond text-encre-2'}`}
         >
-          {demande.user_id ? 'Compte créé' : 'En attente'}
+          {demande.user_id
+            ? demande.account_active === false
+              ? 'Compte désactivé'
+              : 'Compte créé'
+            : 'En attente'}
         </span>
       </div>
       {erreur && (
@@ -73,16 +111,38 @@ function CarteDemande({
           {erreur}
         </p>
       )}
-      {!demande.user_id && (
-        <button
-          type="button"
-          disabled={enCours}
-          onClick={() => void creer()}
-          className="btn-primaire mt-5 inline-flex items-center gap-2 rounded-lg px-4 py-2 disabled:opacity-60"
-        >
-          {enCours && <Loader2 size={16} className="animate-spin" />}Créer le compte
-        </button>
-      )}
+      {!demande.user_id &&
+        (refuser ? (
+          <ConfirmationAction
+            message={`Refuser et supprimer la demande de ${demande.email} ? Aucun compte ne sera créé et aucun e-mail ne sera envoyé. Cette personne pourra déposer une nouvelle demande ultérieurement.`}
+            libelle="Confirmer le refus et supprimer"
+            enCours={enCours || bloque}
+            onConfirmer={() => void rejeter()}
+            onAnnuler={() => {
+              setRefuser(false)
+              setErreur('')
+            }}
+          />
+        ) : (
+          <div className="mt-5 flex flex-wrap gap-3">
+            <button
+              type="button"
+              disabled={enCours || bloque}
+              onClick={() => void creer()}
+              className="btn-primaire inline-flex items-center gap-2 rounded-lg px-4 py-2 disabled:opacity-60"
+            >
+              {enCours && <Loader2 size={16} className="animate-spin" />}Créer le compte
+            </button>
+            <button
+              type="button"
+              disabled={enCours || bloque}
+              onClick={() => setRefuser(true)}
+              className="inline-flex items-center gap-2 rounded-lg border border-rouge/30 px-4 py-2 text-rouge transition-colors hover:bg-rouge-pale disabled:opacity-60"
+            >
+              <Trash2 size={16} /> Refuser et supprimer la demande
+            </button>
+          </div>
+        ))}
       {courriel && (
         <div className="mt-5 border-t border-trait pt-4">
           <p role="status" className="flex items-center gap-2 text-sm text-accent">
@@ -117,7 +177,7 @@ function CarteDemande({
           </p>
         </div>
       )}
-      {demande.user_id && !courriel && (
+      {demande.user_id && !courriel && demande.account_active !== false && (
         <div className="mt-5 border-t border-trait pt-4">
           <p className="text-sm text-encre-2">
             Le compte existe déjà. Pour transmettre de nouveaux identifiants, générez un nouveau mot
@@ -132,7 +192,7 @@ function CarteDemande({
               <div className="mt-3 flex flex-wrap gap-3">
                 <button
                   type="button"
-                  disabled={enCours}
+                  disabled={enCours || bloque}
                   onClick={() => void creer(true)}
                   className="btn-primaire rounded-lg px-3 py-2 disabled:opacity-60"
                 >
@@ -140,7 +200,7 @@ function CarteDemande({
                 </button>
                 <button
                   type="button"
-                  disabled={enCours}
+                  disabled={enCours || bloque}
                   onClick={() => setConfirmer(false)}
                   className="btn-secondaire rounded-lg px-3 py-2"
                 >
@@ -151,6 +211,7 @@ function CarteDemande({
           ) : (
             <button
               type="button"
+              disabled={bloque}
               onClick={() => setConfirmer(true)}
               className="mt-3 text-sm font-medium text-accent underline"
             >
@@ -159,15 +220,26 @@ function CarteDemande({
           )}
         </div>
       )}
+      {demande.user_id && (
+        <button
+          type="button"
+          disabled={enCours || bloque}
+          onClick={onGererCompte}
+          className="mt-4 text-sm font-medium text-accent underline underline-offset-4 disabled:opacity-60"
+        >
+          Gérer ce compte
+        </button>
+      )}
     </article>
   )
 }
 
-export default function AdminPage() {
-  const { compte } = useAuth()
+function GestionDemandes({ onGererCompte }: { onGererCompte: () => void }) {
   const [page, setPage] = useState<PageDemandes | null>(null)
   const [erreur, setErreur] = useState('')
   const [chargement, setChargement] = useState(false)
+  const [mutation, setMutation] = useState(false)
+  const [message, setMessage] = useState('')
   useEffect(() => {
     let actif = true
     chargerDemandes()
@@ -182,7 +254,7 @@ export default function AdminPage() {
     }
   }, [])
   async function charger(suite = false) {
-    if (chargement) return
+    if (chargement || mutation) return
     setChargement(true)
     setErreur('')
     try {
@@ -204,8 +276,92 @@ export default function AdminPage() {
     }
   }
   return (
-    // L'en-tête de l'application : le tableau de bord et la déconnexion passent
-    // par le menu du compte, comme sur les autres pages.
+    <section className="mt-6" aria-label="Gestion des demandes d’accès">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 className="text-xl font-semibold">Demandes d’accès</h2>
+        <button
+          onClick={() => void charger()}
+          disabled={chargement || mutation || (!page && !erreur)}
+          className="btn-secondaire inline-flex items-center gap-2 rounded-lg px-3 py-2"
+        >
+          <RefreshCw size={16} className={chargement ? 'animate-spin' : ''} />
+          Actualiser
+        </button>
+      </div>
+      <p className="mt-3 max-w-2xl text-encre-2">
+        Créez les comptes des personnes qui demandent un accès, puis préparez leur courriel de
+        connexion dans votre messagerie. Vous pouvez aussi refuser une demande en la supprimant.
+      </p>
+      {message && (
+        <p role="status" className="mt-5 text-accent">
+          {message}
+        </p>
+      )}
+      {erreur && (
+        <p role="alert" className="mt-5 text-rouge">
+          {erreur}
+        </p>
+      )}
+      {!page && !erreur && (
+        <p role="status" className="mt-8">
+          Chargement des demandes…
+        </p>
+      )}
+      {page && page.items.length === 0 && (
+        <p className="mt-8 rounded-xl border border-trait bg-surface p-8 text-center text-encre-2">
+          Aucune demande d’accès pour le moment.
+        </p>
+      )}
+      <div className="mt-8 space-y-4">
+        {page?.items.map((d) => (
+          <CarteDemande
+            key={d.id}
+            demande={d}
+            bloque={chargement || mutation}
+            onOccupation={setMutation}
+            onGererCompte={onGererCompte}
+            onSupprime={() => {
+              setPage(
+                (p) =>
+                  p && {
+                    ...p,
+                    items: p.items.filter((item) => item.id !== d.id),
+                    next_offset: p.next_offset === null ? null : Math.max(0, p.next_offset - 1),
+                  },
+              )
+              setMessage(`La demande de ${d.email} a été refusée et supprimée.`)
+            }}
+            onCompteCree={(id) =>
+              setPage(
+                (p) =>
+                  p && {
+                    ...p,
+                    items: p.items.map((item) =>
+                      item.id === d.id ? { ...item, user_id: id, account_active: true } : item,
+                    ),
+                  },
+              )
+            }
+          />
+        ))}
+      </div>
+      {page?.next_offset != null && (
+        <button
+          disabled={chargement || mutation}
+          onClick={() => void charger(true)}
+          className="btn-secondaire mt-6 rounded-lg px-4 py-2"
+        >
+          Afficher les demandes précédentes
+        </button>
+      )}
+    </section>
+  )
+}
+
+export default function AdminPage() {
+  const { compte } = useAuth()
+  const [onglet, setOnglet] = useState<'demandes' | 'comptes'>('demandes')
+  return (
     <AppShell titre="Administration des accès">
       <div className="mx-auto max-w-5xl px-5 py-8">
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm font-medium text-accent">
@@ -214,63 +370,24 @@ export default function AdminPage() {
             Modifier mes identifiants
           </Link>
         </div>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-3xl font-semibold">Demandes d’accès</h1>
-          <button
-            onClick={() => void charger()}
-            disabled={chargement}
-            className="btn-secondaire inline-flex items-center gap-2 rounded-lg px-3 py-2"
-          >
-            <RefreshCw size={16} className={chargement ? 'animate-spin' : ''} />
-            Actualiser
-          </button>
-        </div>
-        <p className="mt-3 max-w-2xl text-encre-2">
-          Créez les comptes des personnes qui demandent un accès, puis préparez leur courriel de
-          connexion dans votre messagerie.
-        </p>
-        {erreur && (
-          <p role="alert" className="mt-5 text-rouge">
-            {erreur}
-          </p>
-        )}
-        {!page && !erreur && (
-          <p role="status" className="mt-8">
-            Chargement des demandes…
-          </p>
-        )}
-        {page && page.items.length === 0 && (
-          <p className="mt-8 rounded-xl border border-trait bg-surface p-8 text-center text-encre-2">
-            Aucune demande d’accès pour le moment.
-          </p>
-        )}
-        <div className="mt-8 space-y-4">
-          {page?.items.map((d) => (
-            <CarteDemande
-              key={d.id}
-              demande={d}
-              onCompteCree={(id) =>
-                setPage(
-                  (p) =>
-                    p && {
-                      ...p,
-                      items: p.items.map((item) =>
-                        item.id === d.id ? { ...item, user_id: id } : item,
-                      ),
-                    },
-                )
-              }
-            />
+        <h1 className="mt-2 text-3xl font-semibold">Utilisateurs et accès</h1>
+        <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Vue d’administration">
+          {(['demandes', 'comptes'] as const).map((valeur) => (
+            <button
+              key={valeur}
+              type="button"
+              aria-pressed={onglet === valeur}
+              onClick={() => setOnglet(valeur)}
+              className={`${onglet === valeur ? 'btn-primaire' : 'btn-secondaire'} rounded-lg px-4 py-2`}
+            >
+              {valeur === 'demandes' ? 'Demandes d’accès' : 'Comptes'}
+            </button>
           ))}
         </div>
-        {page?.next_offset != null && (
-          <button
-            disabled={chargement}
-            onClick={() => void charger(true)}
-            className="btn-secondaire mt-6 rounded-lg px-4 py-2"
-          >
-            Afficher les demandes précédentes
-          </button>
+        {onglet === 'demandes' ? (
+          <GestionDemandes onGererCompte={() => setOnglet('comptes')} />
+        ) : (
+          <GestionComptes />
         )}
       </div>
     </AppShell>

@@ -75,6 +75,11 @@ def _executer(portee: str, payload: dict[str, Any], user_id: int) -> Resultat:
     """
     schema, calculer = CALCULS[portee]
 
+    with SessionLocal() as session:
+        user = session.get(User, user_id)
+        if user is None or not user.is_active:
+            return {"ok": False, "reason": "Ce compte n'est plus actif."}
+
     try:
         resultat = calculer(schema(**payload))
     except (KeyError, ValueError) as exc:
@@ -92,9 +97,9 @@ def _executer(portee: str, payload: dict[str, Any], user_id: int) -> Resultat:
 
     with SessionLocal() as session:
         user = session.get(User, user_id)
-        if user is None:
-            # Le compte a disparu pendant que la tâche attendait son tour.
-            return {"ok": False, "reason": "Ce compte n'existe plus."}
+        if user is None or not user.is_active:
+            # Le compte peut avoir été révoqué pendant le calcul.
+            return {"ok": False, "reason": "Ce compte n'est plus actif."}
         enregistree = historique.record(session, user, portee, payload, resultat)
         return {"ok": True, "simulation_id": enregistree.id}
 

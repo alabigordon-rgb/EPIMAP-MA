@@ -40,6 +40,9 @@ def current_user(
         # A valid token pointing at a deleted account.
         raise _refuse("Ce compte n'existe plus.")
 
+    if not user.is_active:
+        raise _refuse("Ce compte est désactivé. Contactez l'administration.")
+
     if user.token_version != version:
         raise _refuse("Les identifiants ont changé. Reconnectez-vous.")
 

@@ -127,6 +127,9 @@ def login(
     if not verify_password(user.password_hash, payload.password):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail=_BAD_CREDENTIALS)
 
+    if not user.is_active:
+        raise HTTPException(403, "Ce compte est désactivé. Contactez l'administration.")
+
     if needs_rehash(user.password_hash):
         user.password_hash = hash_password(payload.password)
         session.commit()

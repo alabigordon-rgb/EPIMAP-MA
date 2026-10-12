@@ -7,6 +7,7 @@ export interface Demande {
   email: string
   created_at: string
   user_id: number | null
+  account_active: boolean | null
 }
 export interface Identifiants {
   user_id: number
@@ -16,6 +17,38 @@ export interface Identifiants {
 export interface PageDemandes {
   items: Demande[]
   next_offset: number | null
+}
+export interface CompteAdmin {
+  id: number
+  name: string
+  email: string
+  is_active: boolean
+  created_at: string
+}
+export interface PageComptes {
+  items: CompteAdmin[]
+  next_offset: number | null
+}
+
+export function chargerComptes(offset = 0) {
+  return requete<PageComptes>(`/api/v1/admin/users?offset=${offset}`, { authentifie: true })
+}
+export function modifierStatutCompte(id: number, actif: boolean) {
+  return requete<CompteAdmin>(`/api/v1/admin/users/${id}/status`, {
+    method: 'PATCH',
+    authentifie: true,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ is_active: actif }),
+  })
+}
+export function supprimerCompte(id: number) {
+  return requete<void>(`/api/v1/admin/users/${id}`, { method: 'DELETE', authentifie: true })
+}
+export function supprimerDemande(id: number) {
+  return requete<void>(`/api/v1/admin/access-requests/${id}`, {
+    method: 'DELETE',
+    authentifie: true,
+  })
 }
 
 export function demanderAcces(first_name: string, last_name: string, email: string) {
