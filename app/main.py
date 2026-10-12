@@ -70,7 +70,10 @@ async def response_headers(request, call_next):
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     if request.url.path.startswith("/assets/") and response.status_code == 200:
         response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
-    elif request.url.path.startswith("/api/v1/"):
+    elif request.url.path.startswith("/api/v1/") or request.url.path.rstrip("/") in {
+        "/health",
+        "/live",
+    }:
         response.headers["Cache-Control"] = "no-store"
     elif "text/html" in response.headers.get("content-type", "") and request.url.path not in {
         "/docs",
@@ -97,6 +100,8 @@ app.include_router(simulations_router)
 app.include_router(jobs_router)
 
 
+@app.get("/api/v1/health", include_in_schema=False)
+@app.get("/health/", include_in_schema=False)
 @app.get("/health")
 def health():
     """Santé du service.
@@ -120,6 +125,7 @@ def health():
     )
 
 
+@app.get("/live/", include_in_schema=False)
 @app.get("/live")
 def live():
     return {"status": "ok"}
@@ -136,7 +142,7 @@ RESERVED_PATHS = {"health", "live", "docs", "redoc", "openapi.json"}
 
 
 def _is_reserved(path: str) -> bool:
-    return path.startswith(RESERVED_PREFIXES) or path in RESERVED_PATHS
+    return path.startswith(RESERVED_PREFIXES) or path.rstrip("/") in RESERVED_PATHS
 
 
 if FRONTEND_DIST.is_dir():

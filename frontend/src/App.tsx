@@ -149,13 +149,13 @@ function Contenu() {
 }
 
 /**
- * Le fournisseur de simulation est remonté à chaque changement de compte :
+ * Le fournisseur de simulation est remonté à chaque changement d’identité :
  * l'historique du nouveau profil est lu à l'initialisation, sans effet.
  */
 function Session() {
   const { compte } = useAuth()
   return (
-    <SimulationProvider key={compte?.email ?? 'visiteur'} email={compte?.email ?? null}>
+    <SimulationProvider key={compte?.id ?? 'visiteur'} email={compte?.email ?? null}>
       <BrowserRouter basename={RACINE}>
         <Contenu />
       </BrowserRouter>

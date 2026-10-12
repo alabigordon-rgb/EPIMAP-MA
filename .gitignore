@@ -19,8 +19,10 @@ frontend/dist/
 # et seule l'intégration continue l'a vu, le fichier existant en local.
 /data/
 /backups/
+/dist/
 .ruff_cache/
 
 # Python portable installé sur place pour le déploiement mutualisé (75 Mo).
 /deploy/infomaniak/python/
 /deploy/infomaniak/epimap.sock
+/deploy/infomaniak/.installation.*/

@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Menu, X } from 'lucide-react'
 import { useAuth } from '../../auth/useAuth'
 import Marque from '../Marque'
 import MenuCompte from './MenuCompte'
+import ContenuAnime from '../motion/ContenuAnime'
+import Depliant from '../motion/Depliant'
+import IconeMenu from './IconeMenu'
 
 const LIENS = [
   { href: '/', label: 'Accueil' },
@@ -17,6 +19,19 @@ export default function PageSite({ children }: { children: React.ReactNode }) {
   const { compte } = useAuth()
   const { pathname, hash } = useLocation()
   const [menuOuvert, setMenuOuvert] = useState(false)
+  const boutonMobile = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!menuOuvert) return
+    const fermer = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMenuOuvert(false)
+        boutonMobile.current?.focus()
+      }
+    }
+    window.addEventListener('keydown', fermer)
+    return () => window.removeEventListener('keydown', fermer)
+  }, [menuOuvert])
 
   // Les ancres fonctionnent aussi lorsqu’on arrive depuis la page de connexion.
   useEffect(() => {
@@ -25,7 +40,7 @@ export default function PageSite({ children }: { children: React.ReactNode }) {
       const publications = hash === '#publications' ? cible?.querySelector('details') : null
       if (publications) publications.open = true
       cible?.scrollIntoView()
-    } else window.scrollTo(0, 0)
+    } else window.scrollTo({ top: 0, behavior: 'instant' })
   }, [pathname, hash])
 
   const acces = (
@@ -61,12 +76,20 @@ export default function PageSite({ children }: { children: React.ReactNode }) {
       </a>
       <div className="sticky top-0 z-40">
         <div className="filet-site h-1 w-full" />
-        <header className="border-b border-trait bg-surface/95 backdrop-blur-md">
+        <header className="shell-barre border-b border-trait bg-surface/95 backdrop-blur-md">
           <div className="mx-auto flex min-h-20 max-w-[1400px] items-center justify-between gap-5 px-5 sm:px-8">
-            <Link to="/" onClick={() => setMenuOuvert(false)} aria-label="m2covid — Accueil">
+            <Link
+              to="/"
+              onClick={() => setMenuOuvert(false)}
+              aria-label="m2covid — Accueil"
+              className="shell-entree shell-marque"
+            >
               <Marque />
             </Link>
-            <nav aria-label="Navigation principale" className="hidden items-center gap-7 lg:flex">
+            <nav
+              aria-label="Navigation principale"
+              className="shell-entree hidden items-center gap-7 lg:flex"
+            >
               {LIENS.map(({ href, label }) => (
                 <Link
                   key={href}
@@ -76,32 +99,33 @@ export default function PageSite({ children }: { children: React.ReactNode }) {
                       ? 'page'
                       : undefined
                   }
-                  className="border-b-2 border-transparent py-7 text-sm font-medium text-encre-2 transition-colors hover:text-accent aria-[current=page]:border-accent aria-[current=page]:text-accent"
+                  className="shell-lien-public py-7 text-sm font-medium text-encre-2 hover:text-accent aria-[current=page]:text-accent"
                 >
                   {label}
                 </Link>
               ))}
             </nav>
-            <div className="flex items-center gap-3">
+            <div className="shell-entree shell-actions flex items-center gap-3">
               {compte ? (
                 <MenuCompte />
               ) : (
                 <div className="hidden items-center gap-2 sm:flex">{acces}</div>
               )}
               <button
+                ref={boutonMobile}
                 type="button"
                 aria-label={menuOuvert ? 'Fermer le menu' : 'Ouvrir le menu'}
                 aria-expanded={menuOuvert}
                 aria-controls="navigation-mobile"
                 onClick={() => setMenuOuvert(!menuOuvert)}
-                className="btn-secondaire rounded-lg p-2.5 lg:hidden"
+                className="btn-secondaire shell-bouton rounded-lg p-2.5 lg:hidden"
               >
-                {menuOuvert ? <X size={20} /> : <Menu size={20} />}
+                <IconeMenu ouvert={menuOuvert} />
               </button>
             </div>
           </div>
-          {menuOuvert && (
-            <div id="navigation-mobile" className="border-t border-trait px-5 pb-5 lg:hidden">
+          <Depliant ouvert={menuOuvert} id="navigation-mobile" className="lg:hidden">
+            <div className="border-t border-trait px-5 pb-5">
               <nav
                 aria-label="Navigation mobile"
                 className="flex flex-wrap gap-x-6 gap-y-2 py-4 text-sm font-medium"
@@ -119,11 +143,11 @@ export default function PageSite({ children }: { children: React.ReactNode }) {
               </nav>
               {!compte && <div className="flex flex-wrap gap-2 sm:hidden">{acces}</div>}
             </div>
-          )}
+          </Depliant>
         </header>
       </div>
       <main id="contenu" className="flex-1">
-        {children}
+        <ContenuAnime>{children}</ContenuAnime>
       </main>
       <footer className="border-t border-trait bg-surface">
         <div className="mx-auto max-w-[1400px] px-5 py-7 sm:px-8">

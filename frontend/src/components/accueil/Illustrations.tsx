@@ -38,9 +38,6 @@ export function IllustrationModele({ modele }: { modele: string }) {
         decoding="async"
         className="aspect-[4/3] w-full object-contain"
       />
-      <figcaption className="border-t border-trait/50 px-2 py-1 text-right text-[10px] text-encre-3">
-        Illustration du modèle
-      </figcaption>
     </figure>
   )
 }

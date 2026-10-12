@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { recupererCompte, seConnecter } from '../api/auth'
+import { modifierMonCompte, recupererCompte, seConnecter } from '../api/auth'
 import { lireJeton, poserJeton, surSessionExpiree } from './jeton'
-import { Contexte, ecrireSession, lireSession, type Compte } from './contexte'
+import {
+  Contexte,
+  ecrireSession,
+  lireSession,
+  type Compte,
+  type ModificationCompte,
+} from './contexte'
 
 /** Voir `contexte.ts` pour ce qui est conservé localement, et pourquoi. */
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -23,7 +29,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // L'API a refusé le jeton au cours d'un appel : on repasse en visiteur.
     const desabonner = surSessionExpiree(oublier)
 
-    if (!lireJeton()) return desabonner
+    const jetonInitial = lireJeton()
+    if (!jetonInitial) return desabonner
 
     // Le compte affiché vient du stockage local ; le serveur reste seul juge.
     // Une panne réseau ne doit pas déconnecter : seul un refus explicite le
@@ -31,7 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let annule = false
     recupererCompte()
       .then((frais) => {
-        if (annule) return
+        if (annule || lireJeton() !== jetonInitial) return
         ecrireSession(frais)
         setCompte(frais)
       })
@@ -64,9 +71,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [ouvrir],
   )
 
+  const modifierCompte = useCallback(
+    (donnees: ModificationCompte) => ouvrir(modifierMonCompte(donnees)),
+    [ouvrir],
+  )
+
   const valeur = useMemo(
-    () => ({ compte, enCours, connexion, deconnexion: oublier }),
-    [compte, enCours, connexion, oublier],
+    () => ({ compte, enCours, connexion, modifierCompte, deconnexion: oublier }),
+    [compte, enCours, connexion, modifierCompte, oublier],
   )
 
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>

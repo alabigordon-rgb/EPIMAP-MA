@@ -11,7 +11,7 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from app.main import FRONTEND_DIST
+from app.main import FRONTEND_DIST, engine
 
 interface_construite = pytest.mark.skipif(
     not FRONTEND_DIST.is_dir(), reason="frontend/dist absent : lancer npm run build"
@@ -77,3 +77,41 @@ def test_the_reserved_paths_still_answer(client: TestClient):
     assert client.get("/health").json()["status"] == "ok"
     assert client.get("/docs").status_code == 200
     assert client.get("/openapi.json").status_code == 200
+
+
+@pytest.mark.parametrize("chemin", ["/health", "/health/", "/api/v1/health"])
+def test_health_returns_json_without_redirect_or_cache(client: TestClient, chemin: str):
+    """Un 200 HTML faisait croire à une panne dans l'interface déployée."""
+    response = client.get(chemin, follow_redirects=False)
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/json"
+    assert response.json() == {"status": "ok", "database": "ok"}
+    assert response.headers["cache-control"] == "no-store"
+
+
+@pytest.mark.parametrize("chemin", ["/health", "/health/", "/api/v1/health"])
+def test_health_keeps_reporting_a_database_failure(client: TestClient, monkeypatch, chemin: str):
+    def connexion_impossible():
+        raise RuntimeError("Base indisponible")
+
+    monkeypatch.setattr(engine, "connect", connexion_impossible)
+    response = client.get(chemin, follow_redirects=False)
+    assert response.status_code == 503
+    assert response.json() == {"status": "degraded", "database": "unreachable"}
+    assert response.headers["cache-control"] == "no-store"
+
+
+@pytest.mark.parametrize("chemin", ["/live", "/live/"])
+def test_live_returns_json_with_or_without_trailing_slash(client: TestClient, chemin: str):
+    response = client.get(chemin, follow_redirects=False)
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+    assert response.headers["cache-control"] == "no-store"
+
+
+@interface_construite
+@pytest.mark.parametrize("chemin", ["/health//", "/live//", "/docs/", "/openapi.json/"])
+def test_reserved_paths_never_fall_back_to_html(client: TestClient, chemin: str):
+    response = client.get(chemin, follow_redirects=False)
+    assert response.status_code == 404
+    assert response.headers["content-type"] == "application/json"

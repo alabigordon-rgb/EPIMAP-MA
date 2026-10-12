@@ -510,3 +510,16 @@ export interface MatriceContacts {
   matrix: number[][]
   max_value: number
 }
+
+/* ── Transmission aérienne : résultats publiés ──────────────────────────── */
+
+/** Les figures 4 et 6 de Kanté et al. (2023), tirées des sorties de leur simulateur. */
+export interface ResultatsAeriens {
+  age_labels: string[]
+  /** Virus inhalé par classe d'âge (copies) ; `null` pour une classe absente du lieu. */
+  lieux: { id: string; nom: string; moyenne: (number | null)[]; erreur: (number | null)[] }[]
+  masques: {
+    parts_percent: number[]
+    types: { id: string; nom: string; reduction_percent: number[]; erreur_percent: number[] }[]
+  }
+}

@@ -5,7 +5,7 @@ import { createContext } from 'react'
  *
  * Le mot de passe est vérifié par le serveur (Argon2id), qui répond par un
  * jeton JWT signé ; `/api/v1/national/simulate` exige ce jeton. Le mot de passe
- * ne transite qu'au moment de la connexion et n'est jamais conservé côté
+ * ne transite qu’à la connexion ou à la modification des identifiants et n'est jamais conservé côté
  * navigateur.
  *
  * Ce que ce module conserve localement : le compte affiché (nom, adresse) pour
@@ -16,9 +16,8 @@ import { createContext } from 'react'
  * démarrage.
  *
  * Il n'y a pas d'appel de déconnexion côté serveur : un JWT est autoporteur,
- * se déconnecter revient à jeter le jeton. Une révocation immédiate demanderait
- * une liste de jetons invalidés côté API — inutile tant que les sessions durent
- * douze heures.
+ * se déconnecter revient à jeter le jeton. Un changement d’identifiants augmente
+ * la version de session en base et révoque les anciens jetons.
  */
 export interface Compte {
   id: number
@@ -32,7 +31,15 @@ export interface ContexteAuth {
   /** En cours d'appel réseau : la page de connexion désactive son bouton. */
   enCours: boolean
   connexion: (email: string, motDePasse: string) => Promise<Compte>
+  modifierCompte: (donnees: ModificationCompte) => Promise<Compte>
   deconnexion: () => void
+}
+
+export interface ModificationCompte {
+  nom: string
+  email: string
+  motDePasseActuel: string
+  nouveauMotDePasse?: string
 }
 
 export const CLE_SESSION = 'epimap.session'

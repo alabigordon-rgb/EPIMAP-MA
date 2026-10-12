@@ -31,6 +31,9 @@ export const SCENARIOS = [
   { couleur: '#7c3aed', tirets: '10 3 2 3' },
 ] as const
 
+/** Types de masque, dans l'ordre de la figure 6 de Kanté et al. (2023). */
+export const MASQUES = { n95: SERIE.S, chirurgical: SERIE.I, tissu: SERIE.E } as const
+
 /** Rampe séquentielle à teinte unique, pour les matrices de contacts. */
 export const RAMPE = [
   '#eef5fd',

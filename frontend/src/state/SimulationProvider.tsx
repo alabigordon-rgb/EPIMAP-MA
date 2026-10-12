@@ -62,7 +62,9 @@ export function SimulationProvider({
         if (!controller.signal.aborted) setErreurMetadonnees(message(e))
       })
     const verifier = () =>
-      requete('/health', { signal: controller.signal })
+      // Rester sous /api évite les anciennes redirections de l'hébergement
+      // sur /health. Une sonde doit toujours interroger l'état courant.
+      requete('/api/v1/health', { signal: controller.signal, cache: 'no-store' })
         .then(() => {
           if (!controller.signal.aborted) setStatutApi('connecte')
         })

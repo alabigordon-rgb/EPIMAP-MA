@@ -38,6 +38,7 @@ interface Options extends RequestInit {
 
 export async function requete<T>(url: string, options: Options = {}): Promise<T> {
   const { authentifie = false, headers, timeoutMs = 15000, signal, ...init } = options
+  const auth = authentifie ? enTeteAuth() : {}
   const controller = new AbortController()
   const onAbort = () => controller.abort(signal?.reason)
   if (signal?.aborted) onAbort()
@@ -48,7 +49,7 @@ export async function requete<T>(url: string, options: Options = {}): Promise<T>
     const reponse = await fetch(url, {
       ...init,
       signal: controller.signal,
-      headers: { ...headers, ...(authentifie ? enTeteAuth() : {}) },
+      headers: { ...headers, ...auth },
     })
     if (!reponse.ok) {
       let detail: unknown = null
@@ -57,7 +58,14 @@ export async function requete<T>(url: string, options: Options = {}): Promise<T>
       } catch {
         /* réponse non JSON */
       }
-      if (reponse.status === 401 && authentifie) signalerSessionExpiree()
+      // Un appel parti avant le renouvellement du jeton ne doit pas effacer
+      // la nouvelle session lorsqu’il reçoit une réponse tardive.
+      if (
+        reponse.status === 401 &&
+        authentifie &&
+        auth.Authorization === enTeteAuth().Authorization
+      )
+        signalerSessionExpiree()
       throw new ApiError(messageDErreur(detail, reponse.status), reponse.status)
     }
     if (reponse.status === 204) return undefined as T

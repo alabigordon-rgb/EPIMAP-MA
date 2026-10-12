@@ -53,7 +53,7 @@ def waste_time_like_a_verification() -> None:
     verify_password(_decoy_hash(), "")
 
 
-def create_token(user_id: int) -> tuple[str, int]:
+def create_token(user_id: int, version: int = 0) -> tuple[str, int]:
     """Return a signed token and its lifetime in seconds."""
     now = datetime.now(UTC)
     ttl = timedelta(hours=TOKEN_TTL_HOURS)
@@ -61,18 +61,24 @@ def create_token(user_id: int) -> tuple[str, int]:
         "sub": str(user_id),
         "iat": int(now.timestamp()),
         "exp": int((now + ttl).timestamp()),
+        "ver": version,
     }
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM), int(ttl.total_seconds())
 
 
-def read_token(token: str) -> int | None:
-    """Identifier carried by a valid token, or ``None``.
+def read_token(token: str) -> tuple[int, int] | None:
+    """Identifier and session version carried by a valid token, or ``None``.
 
     ``algorithms`` is pinned: accepting whatever the token announces is how the
     ``alg: none`` forgery works.
     """
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        return int(payload["sub"])
+        # Les sessions antérieures à cette colonne restent valables jusqu'au
+        # prochain changement d'identifiants (version initiale 0).
+        version = payload.get("ver", 0)
+        if type(version) is not int or version < 0:
+            return None
+        return int(payload["sub"]), version
     except (jwt.InvalidTokenError, KeyError, TypeError, ValueError):
         return None

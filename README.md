@@ -62,6 +62,12 @@ comptes et les simulations vivent dans le volume `donnees` et survivent à
 
 ## Démarrage sans Docker
 
+Pour le site Node.js Infomaniak `m2covid.centrale-casablanca.net`, suivre le
+[guide de déploiement dédié](deploy/infomaniak/README.md) : il fournit Python
+3.13 sans droits root, le relais Node, SQLite et une archive de transfert.
+Le Python 3.4 du SSH Apache ne suffit pas ; utiliser l'environnement du site
+Node.js indiqué dans le Manager.
+
 ```bash
 python -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
@@ -459,6 +465,33 @@ Les identifiants ne sont gardés qu'en mémoire dans la page admin. Après ferme
 l'administrateur doit confirmer la génération d'un nouveau mot de passe pour
 préparer un nouveau message ; cela remplace le mot de passe précédent.
 
+Dans l’onglet **Demandes d’accès**, **Refuser et supprimer la demande** efface une
+demande encore en attente, après confirmation. Aucun compte n’est créé et aucun
+e-mail n’est envoyé. La personne peut déposer une nouvelle demande ultérieurement.
+Les demandes ayant déjà donné lieu à un compte se gèrent dans l’onglet **Comptes**.
+
+L’onglet **Comptes** liste tous les utilisateurs, y compris les comptes antérieurs
+au système de demandes. **Désactiver** révoque les sessions et bloque la connexion
+tout en conservant les simulations. **Réactiver** permet une nouvelle connexion
+avec le même mot de passe ; les anciens jetons restent invalides.
+**Supprimer le compte** efface définitivement le compte, ses simulations et sa
+demande associée, après confirmation explicite. Les comptes administrateurs sont
+protégés de ces actions, côté serveur également.
+
+Les routes correspondantes sont `GET /api/v1/admin/users`,
+`PATCH /api/v1/admin/users/{id}/status` (corps `{"is_active": false}` ou `true`),
+`DELETE /api/v1/admin/users/{id}` et `DELETE /api/v1/admin/access-requests/{id}`.
+La migration `c7d291a64e80` laisse les comptes existants actifs et rend les
+identifiants SQLite non réutilisables : supprimer puis recréer un compte ne peut
+pas rendre ses anciens jetons valides pour le nouveau compte.
+
+Dans **Mon compte** (`/compte`), un administrateur peut modifier son nom, son
+adresse e-mail de connexion et, facultativement, son mot de passe (12 caractères
+minimum). Le mot de passe actuel est requis pour confirmer. L’adresse doit rester
+unique. La session courante est renouvelée et les autres sessions sont révoquées ;
+les droits et les simulations restent rattachés au même compte.
+La page `/admin` et le menu du profil donnent accès à ce formulaire.
+
 Le rôle `admin` est contrôlé en base sur chaque appel API, indépendamment du rôle
 affiché dans le navigateur. Les comptes existants restent des utilisateurs et
 conservent leurs simulations et leur mot de passe après migration.
@@ -486,6 +519,7 @@ un compteur remis à zéro périodiquement laisserait passer deux fois le plafon
 | --- | --- | --- |
 | Connexions par adresse | 20 / 5 min | beaucoup de comptes depuis un poste |
 | Connexions par compte | 8 / 15 min | un compte depuis beaucoup d'adresses |
+| Modifications d’identifiants par compte | 8 / 15 min | les essais du mot de passe actuel |
 | Demandes d’accès par adresse | 5 / heure | les demandes en masse |
 
 Au-delà, l'API répond `429` avec un en-tête `Retry-After`. Une connexion
@@ -507,15 +541,24 @@ contournerait le plafond.
 ### Endpoints
 
 ```http
-POST /api/v1/auth/signup    { name, email, password }  → 201 { access_token, expires_in, account }
+POST /api/v1/auth/signup                              → 403 (inscription publique fermée)
 POST /api/v1/auth/login     { email, password }        → 200 { access_token, expires_in, account }
-GET  /api/v1/auth/me        Authorization: Bearer …    → 200 { id, name, email }
+GET  /api/v1/auth/me        Authorization: Bearer …    → 200 { id, name, email, role }
+PATCH /api/v1/auth/me       { name, email, current_password, new_password? }
+                           Authorization: Bearer …    → 200 { access_token, expires_in, account } (admin)
 ```
 
 Il n'y a pas de route de déconnexion : un JWT est autoporteur, se déconnecter
-revient à jeter le jeton côté navigateur. Une révocation immédiate demanderait
-une liste de jetons invalidés côté API — inutile tant qu'une session dure douze
-heures.
+revient à jeter le jeton côté navigateur. Chaque compte porte une version de
+session (`token_version`), vérifiée sur chaque appel authentifié. Modifier ses
+identifiants ou réinitialiser un mot de passe augmente cette version et invalide
+les anciens jetons. La migration initialise les comptes existants à zéro :
+leurs sessions restent valables jusqu’à une modification ou leur expiration.
+
+Les pages, cartes, menus et accordéons partagent des transitions courtes. Les
+animations d’entrée au défilement utilisent les API natives du navigateur, sans
+dépendance supplémentaire. La préférence `prefers-reduced-motion` est respectée,
+y compris pour les animations JavaScript et les ancres de navigation.
 
 ### Configuration
 

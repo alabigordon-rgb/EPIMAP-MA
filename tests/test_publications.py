@@ -20,7 +20,7 @@ ARTICLE = {
 
 @pytest.fixture(autouse=True)
 def publications_d_origine():
-    """La base sert à toute la suite : seules les trois publications de départ y restent."""
+    """La base sert à toute la suite : seules les publications de départ y restent."""
     with SessionLocal() as session:
         avant = set(session.scalars(select(Publication.id)))
     yield
@@ -33,10 +33,11 @@ def test_the_homepage_publications_are_public_most_recent_first(client: TestClie
     reponse = client.get("/api/v1/publications")
     assert reponse.status_code == 200
     titres = [p["title"] for p in reponse.json()]
-    assert titres[:3] == [
+    assert titres[:4] == [
         "Dynamique virale et réponse immunitaire retardée",
         "Matrices de contacts de la population marocaine",
         "Modélisation épidémique et distanciation physique",
+        "Risque de contracter la COVID-19 selon le lieu d'activité",
     ]
 
 
