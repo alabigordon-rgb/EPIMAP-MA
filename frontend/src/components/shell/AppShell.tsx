@@ -1,18 +1,12 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import {
-  AlertTriangle,
-  Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Play,
-  RefreshCw,
-  X,
-} from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { AlertTriangle, Play, RefreshCw } from 'lucide-react'
 import { useSimulation } from '../../state/useSimulation'
 import MenuCompte from './MenuCompte'
 import MenuLateral from './MenuLateral'
 import Marque from '../Marque'
+import ContenuAnime from '../motion/ContenuAnime'
+import IconeMenu from './IconeMenu'
 
 interface AppShellProps {
   titre: string
@@ -80,7 +74,7 @@ function lireReplie(): boolean {
   return window.matchMedia?.('(max-width: 1279.98px)').matches ?? false
 }
 
-const bouton = 'rounded-md p-2 text-encre-2 transition-colors hover:bg-fond hover:text-encre'
+const bouton = 'shell-bouton rounded-md p-2 text-encre-2 hover:bg-fond hover:text-encre'
 
 export default function AppShell({
   titre,
@@ -92,6 +86,22 @@ export default function AppShell({
   const [replie, setReplie] = useState(lireReplie)
   /** Sur petit écran : le menu, caché par défaut, s'ouvre par-dessus la page. */
   const [ouvert, setOuvert] = useState(false)
+  const boutonMobile = useRef<HTMLButtonElement>(null)
+  const { pathname } = useLocation()
+  const [grandEcran, setGrandEcran] = useState(
+    () => window.matchMedia?.('(min-width: 1024px)').matches ?? true,
+  )
+
+  useEffect(() => {
+    const media = window.matchMedia?.('(min-width: 1024px)')
+    const adapter = () => setGrandEcran(media?.matches ?? true)
+    media?.addEventListener?.('change', adapter)
+    return () => media?.removeEventListener?.('change', adapter)
+  }, [])
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [pathname])
 
   useEffect(() => {
     document.title = `${titre} — m2covid`
@@ -100,7 +110,10 @@ export default function AppShell({
   useEffect(() => {
     if (!ouvert) return
     const fermer = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOuvert(false)
+      if (e.key === 'Escape') {
+        setOuvert(false)
+        boutonMobile.current?.focus()
+      }
     }
     window.addEventListener('keydown', fermer)
     return () => window.removeEventListener('keydown', fermer)
@@ -122,10 +135,11 @@ export default function AppShell({
       <div className="sticky top-0 z-40">
         <div className="filet-site h-1 w-full" />
 
-        <header className="border-b border-trait bg-surface/90 backdrop-blur-md">
+        <header className="shell-barre border-b border-trait bg-surface/90 backdrop-blur-md">
           <div className="flex h-14 items-center justify-between gap-2 px-3 sm:gap-3 sm:px-4">
-            <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
+            <div className="shell-entree flex min-w-0 items-center gap-1.5 sm:gap-2.5">
               <button
+                ref={boutonMobile}
                 type="button"
                 onClick={() => setOuvert(!ouvert)}
                 aria-expanded={ouvert}
@@ -133,7 +147,7 @@ export default function AppShell({
                 aria-label={ouvert ? 'Fermer le menu' : 'Ouvrir le menu'}
                 className={`${bouton} lg:hidden`}
               >
-                {ouvert ? <X size={20} /> : <Menu size={20} />}
+                <IconeMenu ouvert={ouvert} />
               </button>
               <button
                 type="button"
@@ -144,19 +158,19 @@ export default function AppShell({
                 title={replie ? 'Déplier le menu' : 'Replier le menu'}
                 className={`${bouton} hidden lg:inline-flex`}
               >
-                {replie ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
+                <IconeMenu ouvert={!replie} lateral />
               </button>
               <Link
                 to="/"
                 aria-label="m2covid — Accueil"
-                className="flex shrink-0 items-center gap-2.5"
+                className="shell-marque flex shrink-0 items-center gap-2.5"
               >
                 <Marque compacte />
               </Link>
             </div>
 
             {/* Action principale, puis le compte : le profil ferme la barre. */}
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+            <div className="shell-entree shell-actions flex shrink-0 items-center gap-1.5 sm:gap-3">
               {actions}
 
               {!masquerNouvelleSimulation && (
@@ -181,25 +195,26 @@ export default function AppShell({
       </div>
 
       <div className="flex">
-        {ouvert && (
-          <div
-            aria-hidden
-            onClick={() => setOuvert(false)}
-            className="fixed inset-x-0 top-[60px] bottom-0 z-20 bg-encre/30 lg:hidden"
-          />
-        )}
-        {/* Fermé sur petit écran, le menu est invisible et non seulement décalé :
-            ses liens ne doivent pas rester atteignables au clavier. */}
+        <div
+          aria-hidden
+          onClick={() => setOuvert(false)}
+          className={`voile-menu fixed inset-x-0 top-[60px] bottom-0 z-20 bg-encre/30 lg:hidden ${ouvert ? 'voile-ouvert' : ''}`}
+        />
+        {/* Inerte dès la fermeture ; l’invisibilité attend la fin du glissement. */}
         <aside
           id="menu-lateral"
-          className={`fixed top-[60px] bottom-0 left-0 z-30 w-64 shrink-0 [scrollbar-width:thin] overflow-y-auto border-r border-trait bg-surface px-3 py-5 transition-transform lg:sticky lg:bottom-auto lg:z-auto lg:h-[calc(100vh-60px)] lg:translate-x-0 lg:transition-[width] ${
-            ouvert ? 'translate-x-0' : '-translate-x-full max-lg:invisible'
+          data-replie={replie}
+          inert={!grandEcran && !ouvert}
+          className={`menu-lateral-anime fixed top-[60px] bottom-0 left-0 z-30 w-64 shrink-0 [scrollbar-width:thin] overflow-y-auto border-r border-trait bg-surface px-3 py-5 lg:sticky lg:bottom-auto lg:z-auto lg:h-[calc(100vh-60px)] lg:translate-x-0 ${
+            ouvert ? 'menu-ouvert translate-x-0' : '-translate-x-full'
           } ${replie ? 'lg:w-16 lg:px-2' : ''}`}
         >
           <MenuLateral replie={replie} onNaviguer={() => setOuvert(false)} />
         </aside>
 
-        <main className="min-w-0 flex-1">{children}</main>
+        <main className="min-w-0 flex-1">
+          <ContenuAnime>{children}</ContenuAnime>
+        </main>
       </div>
     </div>
   )

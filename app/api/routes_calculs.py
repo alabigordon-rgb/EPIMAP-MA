@@ -22,6 +22,7 @@ from app.schemas import (
     NetworkSimulationRequest,
     ViralDynamicsRequest,
 )
+from app.services.aerien_adapter import resultats_aeriens
 
 router = APIRouter(prefix="/api/v1", tags=["calculs"])
 
@@ -112,3 +113,13 @@ def lancer_dynamique_virale(
     deux à trois secondes aux valeurs de l'article.
     """
     return deposer(executer_dynamique_virale, payload, user, file)
+
+
+@router.get("/airborne-transmission/results")
+def resultats_transmission_aerienne():
+    """Les figures 4 et 6 de Kanté et al. (2023), tirées des sorties de leur simulateur.
+
+    Pas de dépôt en file : le simulateur n'est pas intégré, ces résultats sont
+    fixes. Publics, comme les matrices de contacts.
+    """
+    return resultats_aeriens()

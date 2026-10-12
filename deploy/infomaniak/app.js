@@ -1,167 +1,151 @@
-/**
- * Relais Node vers l'API Python.
- *
- * Infomaniak sait démarrer un site Node, pas un site Python. Ce fichier est
- * donc le point d'entrée déclaré dans le manager : il lance uvicorn comme
- * processus fils et lui transmet toutes les requêtes.
- *
- * La communication passe par une **socket Unix**, pas par un port TCP : sur un
- * hébergement mutualisé les ports sont rares et parfois filtrés, alors qu'un
- * fichier de socket dans notre propre dossier ne dépend de personne.
- *
- * Aucune dépendance npm : le module `http` de Node sait relayer une requête,
- * et installer un paquet pour trente lignes serait une dette gratuite.
- */
-
+/** Relais HTTP du site Node.js Infomaniak vers une unique API Python privée. */
 'use strict';
 
 const http = require('http');
 const path = require('path');
 const fs = require('fs');
-const { spawn } = require('child_process');
+const os = require('os');
+const { spawn, spawnSync } = require('child_process');
 
 const RACINE = __dirname;
-// Le dépôt est deux niveaux au-dessus (deploy/infomaniak). Surchargeable si
-// l'arborescence déployée diffère.
-const PROJET = process.env.EPIMAP_PROJET || path.resolve(RACINE, '..', '..');
+const PROJET = path.resolve(RACINE, '..', '..');
 const PYTHON = path.join(RACINE, 'venv', 'bin', 'python');
-const SOCKET = process.env.EPIMAP_SOCKET || path.join(RACINE, 'epimap.sock');
-const PORT = process.env.PORT || 3000;
+const EXECUTER = path.join(RACINE, 'executer.py');
+const PORT = Number(process.env.PORT || 3000);
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+  throw new Error('PORT doit être un entier entre 1 et 65535.');
+}
 
+// Arrêter immédiatement une installation incomplète, sans boucle de relance.
+const controle = spawnSync(PYTHON, [EXECUTER, 'check'], {
+  cwd: PROJET,
+  stdio: 'inherit',
+  timeout: 30000,
+});
+if (controle.error || controle.status !== 0) {
+  console.error('Installation invalide. Exécuter sh deploy/infomaniak/installer.sh.',
+    controle.error ? controle.error.message : 'Consulter le message ci-dessus.');
+  process.exit(1);
+}
+
+// Un chemin sous /home/clients/<id>/sites/... dépasse facilement la limite
+// Linux de 107 octets. Le répertoire temporaire est privé et propre au relais.
+process.umask(0o077);
+const TEMPORAIRE = fs.mkdtempSync(path.join(os.tmpdir(), 'epimap-'));
+fs.chmodSync(TEMPORAIRE, 0o700);
+const SOCKET = path.join(TEMPORAIRE, 'api.sock');
+if (Buffer.byteLength(SOCKET) > 107) {
+  fs.rmdirSync(TEMPORAIRE);
+  throw new Error('TMPDIR trop long pour une socket Unix ; utiliser /tmp.');
+}
 const INDISPONIBLE = JSON.stringify({
   detail: 'Le service de calcul démarre. Réessayez dans quelques secondes.',
 });
-
 let api = null;
 let arrets = 0;
 let onFerme = false;
+let relance = null;
+let codeSortie = 0;
 
 function journal(...args) {
   console.log(new Date().toISOString(), ...args);
 }
 
-/**
- * Lit un `.env` à la racine du dépôt et le verse dans l'environnement du fils.
- *
- * Sur un mutualisé on ne contrôle pas toujours les variables d'environnement du
- * site, et sans `EPIMAP_SECRET_KEY` l'application en tire une au hasard à chaque
- * démarrage : tout le monde est déconnecté au moindre redémarrage, sans un mot.
- *
- * Les variables réellement présentes dans l'environnement gardent la priorité,
- * comme le veut l'usage : le fichier complète, il n'impose pas.
- */
-function lireEnv() {
-  const vars = {};
-  let texte;
-  try {
-    texte = fs.readFileSync(path.join(PROJET, '.env'), 'utf8');
-  } catch (err) {
-    if (err.code !== 'ENOENT') journal('.env illisible :', err.message);
-    return vars;
+function nettoyer() {
+  try { fs.unlinkSync(SOCKET); } catch (err) {
+    if (err.code !== 'ENOENT') journal('Nettoyage socket :', err.message);
   }
-  for (const ligne of texte.split('\n')) {
-    const trouve = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/.exec(ligne);
-    if (!trouve) continue; // commentaire, ligne vide, ou syntaxe inattendue
-    let valeur = trouve[2].trim();
-    if (/^(".*"|'.*')$/.test(valeur)) valeur = valeur.slice(1, -1);
-    vars[trouve[1]] = valeur;
+  try { fs.rmdirSync(TEMPORAIRE); } catch (err) {
+    if (err.code !== 'ENOENT') journal('Nettoyage temporaire :', err.message);
   }
-  return vars;
 }
+process.on('exit', nettoyer);
 
 function demarrerApi() {
   if (onFerme) return;
-
-  // Une socket laissée par un processus mort empêcherait uvicorn de se lier.
-  try {
-    fs.unlinkSync(SOCKET);
-  } catch (e) {
-    if (e.code !== 'ENOENT') journal('socket résiduelle non supprimée :', e.message);
+  try { fs.unlinkSync(SOCKET); } catch (err) {
+    if (err.code !== 'ENOENT') return fermer('socket inaccessible', 1);
   }
-
-  const fichier = lireEnv();
-  if (!(fichier.EPIMAP_SECRET_KEY || process.env.EPIMAP_SECRET_KEY)) {
-    journal(
-      'AVERTISSEMENT : EPIMAP_SECRET_KEY absente. Une clef aléatoire sera tirée ' +
-        'et toutes les sessions seront perdues à chaque redémarrage. ' +
-        'Renseigne-la dans ' + path.join(PROJET, '.env'),
-    );
-  }
-
-  api = spawn(PYTHON, ['-m', 'uvicorn', 'app.main:app', '--uds', SOCKET], {
+  const debut = Date.now();
+  api = spawn(PYTHON, [EXECUTER, 'uvicorn', 'app.main:app',
+    '--uds', SOCKET, '--workers', '1', '--loop', 'asyncio', '--http', 'h11',
+    '--proxy-headers', '--forwarded-allow-ips', '*',
+    '--timeout-graceful-shutdown', '5'], {
     cwd: PROJET,
-    // PYTHONPATH : uvicorn est lancé par son module, ce qui n'ajoute pas le
-    // répertoire de travail au chemin d'import.
-    env: Object.assign({}, fichier, process.env, {
-      PYTHONPATH: PROJET,
-      PYTHONUNBUFFERED: '1',
-    }),
     stdio: ['ignore', 'inherit', 'inherit'],
   });
-
-  api.on('exit', (code, signal) => {
+  api.on('error', (err) => journal('Impossible de lancer Python :', err.message));
+  // close est aussi émis si spawn échoue, contrairement à exit.
+  api.on('close', (code, signal) => {
     api = null;
-    if (onFerme) return;
+    if (onFerme) return process.exit(codeSortie);
+    if (Date.now() - debut > 60000) arrets = 0;
     arrets += 1;
-    // Un redémarrage immédiat et répété masquerait une erreur de configuration
-    // derrière une boucle chaude. On espace, et on abandonne au bout de dix.
-    if (arrets > 10) {
-      journal(`l'API s'est arrêtée ${arrets} fois — abandon`);
-      process.exit(1);
-    }
+    if (arrets > 10) return fermer('Trop de pannes consécutives de Python', 1);
     const attente = Math.min(30000, 1000 * 2 ** (arrets - 1));
-    journal(`API arrêtée (code ${code}, signal ${signal}) — relance dans ${attente / 1000}s`);
-    setTimeout(demarrerApi, attente);
+    journal(`API arrêtée (${code || signal}) ; relance dans ${attente / 1000}s`);
+    relance = setTimeout(demarrerApi, attente);
   });
-
-  api.on('error', (err) => journal('impossible de lancer Python :', err.message));
-  journal(`API lancée (pid ${api.pid}) sur ${SOCKET}`);
+  journal(`API lancée (pid ${api.pid})`);
 }
 
 const relais = http.createServer((requete, reponse) => {
-  const amont = http.request(
-    {
-      socketPath: SOCKET,
-      path: requete.url,
-      method: requete.method,
-      headers: requete.headers,
-    },
-    (amontRep) => {
-      reponse.writeHead(amontRep.statusCode, amontRep.headers);
-      amontRep.pipe(reponse);
-    },
-  );
-
+  const headers = { ...requete.headers };
+  // Uvicorn ne reçoit que le trafic de cette socket privée. Ne lui transmettre
+  // des en-têtes clients fiables que si le proxy Infomaniak les réécrit.
+  const confiance = process.env.EPIMAP_TRUST_PROXY === '1';
+  if (!confiance || !headers['x-forwarded-for']) {
+    headers['x-forwarded-for'] = requete.socket.remoteAddress || '127.0.0.1';
+  }
+  if (!confiance || !headers['x-forwarded-proto']) headers['x-forwarded-proto'] = 'http';
+  const amont = http.request({
+    socketPath: SOCKET,
+    path: requete.url,
+    method: requete.method,
+    headers,
+  }, (amontRep) => {
+    reponse.writeHead(amontRep.statusCode, amontRep.headers);
+    amontRep.on('error', () => reponse.destroy());
+    amontRep.pipe(reponse);
+  });
   amont.on('error', (err) => {
-    // Arrive pendant les premières secondes, le temps qu'uvicorn se lie à la
-    // socket, et pendant une relance. Un 503 avec Retry-After est la réponse
-    // juste : le service existe, il n'est pas encore prêt.
-    journal('relais impossible :', err.code || err.message);
+    if (reponse.destroyed) return;
+    journal('Relais impossible :', err.code || err.message);
     if (reponse.headersSent) return reponse.destroy();
-    reponse.writeHead(503, { 'Content-Type': 'application/json', 'Retry-After': '5' });
+    reponse.writeHead(503, {
+      'Content-Type': 'application/json', 'Retry-After': '5', 'Cache-Control': 'no-store',
+    });
     reponse.end(INDISPONIBLE);
   });
-
+  requete.on('aborted', () => amont.destroy());
+  requete.on('error', () => amont.destroy());
+  reponse.on('close', () => { if (!reponse.writableFinished) amont.destroy(); });
   requete.pipe(amont);
 });
-
-// Les sondages de l'interface sont longs quand un calcul tourne : le délai par
-// défaut de Node (deux minutes) les couperait au milieu.
-relais.requestTimeout = 0;
+relais.requestTimeout = 120000;
 relais.headersTimeout = 65000;
 
-function fermer(signal) {
+function fermer(raison, code = 0) {
+  if (onFerme) return;
   onFerme = true;
-  journal(`${signal} reçu — arrêt`);
+  codeSortie = code;
+  clearTimeout(relance);
+  journal(`${raison} : arrêt`);
   relais.close();
-  if (api) api.kill('SIGTERM');
-  // Laisse à uvicorn le temps de finir les requêtes en cours avant de rendre
-  // la main ; au-delà, on sort quand même.
-  setTimeout(() => process.exit(0), 10000).unref();
+  if (!api) return process.exit(codeSortie);
+  api.kill('SIGTERM');
+  // Les calculs dans un thread peuvent retarder la sortie Python : ne jamais
+  // laisser le fils orphelin après l'arrêt normal du relais.
+  setTimeout(() => {
+    if (api) api.kill('SIGKILL');
+    relais.closeAllConnections();
+  }, 10000).unref();
 }
-
 process.on('SIGTERM', () => fermer('SIGTERM'));
 process.on('SIGINT', () => fermer('SIGINT'));
-
-demarrerApi();
-relais.listen(PORT, () => journal(`relais à l'écoute sur le port ${PORT}`));
+relais.on('error', (err) => fermer(err.message, 1));
+// Ne lancer Python qu'une fois le port obtenu (pas d'orphelin sur EADDRINUSE).
+relais.listen(PORT, '0.0.0.0', () => {
+  journal(`Relais à l'écoute sur le port ${PORT}`);
+  demarrerApi();
+});

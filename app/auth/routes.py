@@ -1,14 +1,20 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import current_user
+from app.auth.dependencies import admin_user, current_user
 from app.auth.limiter import SlidingWindow
 from app.auth.models import AccessRequest, User
-from app.auth.schemas import AccessRequestInput, AccountResponse, LoginRequest, TokenResponse
+from app.auth.schemas import (
+    AccessRequestInput,
+    AccountResponse,
+    AccountUpdate,
+    LoginRequest,
+    TokenResponse,
+)
 from app.auth.security import (
     create_token,
     hash_password,
@@ -38,11 +44,12 @@ _BAD_CREDENTIALS = "Adresse e-mail ou mot de passe incorrect."
 _par_adresse = SlidingWindow(LOGIN_ATTEMPTS_PER_IP, LOGIN_WINDOW_SECONDS)
 _par_compte = SlidingWindow(LOGIN_ATTEMPTS_PER_ACCOUNT, ACCOUNT_WINDOW_SECONDS)
 _inscriptions = SlidingWindow(SIGNUPS_PER_IP, SIGNUP_WINDOW_SECONDS)
+_modifications = SlidingWindow(LOGIN_ATTEMPTS_PER_ACCOUNT, ACCOUNT_WINDOW_SECONDS)
 
 
 def reinitialiser_les_plafonds() -> None:
     """Remet les compteurs à zéro. Réservé aux tests."""
-    for compteur in (_par_adresse, _par_compte, _inscriptions):
+    for compteur in (_par_adresse, _par_compte, _inscriptions, _modifications):
         compteur.reinitialiser()
 
 
@@ -72,7 +79,7 @@ def _account(user: User) -> AccountResponse:
 
 
 def _issue(user: User) -> TokenResponse:
-    token, expires_in = create_token(user.id)
+    token, expires_in = create_token(user.id, user.token_version)
     return TokenResponse(access_token=token, expires_in=expires_in, account=_account(user))
 
 
@@ -120,6 +127,9 @@ def login(
     if not verify_password(user.password_hash, payload.password):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail=_BAD_CREDENTIALS)
 
+    if not user.is_active:
+        raise HTTPException(403, "Ce compte est désactivé. Contactez l'administration.")
+
     if needs_rehash(user.password_hash):
         user.password_hash = hash_password(payload.password)
         session.commit()
@@ -135,3 +145,42 @@ def login(
 def me(user: User = Depends(current_user)) -> AccountResponse:
     """Used by the interface at startup to confirm a stored token is still valid."""
     return _account(user)
+
+
+@router.patch("/me", response_model=TokenResponse)
+def update_account(
+    payload: AccountUpdate,
+    user: User = Depends(admin_user),
+    session: Session = Depends(get_session),
+) -> TokenResponse:
+    """L'administrateur modifie son propre compte après réauthentification."""
+    key = str(user.id)
+    _refuser_si_trop_de_tentatives(_modifications.verifier(key), "tentatives de modification")
+    if not verify_password(user.password_hash, payload.current_password.get_secret_value()):
+        # Une faute de saisie n'invalide pas la session JWT déjà authentifiée.
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Le mot de passe actuel est incorrect.")
+
+    values = {
+        "name": payload.name,
+        "email": payload.email,
+        "token_version": user.token_version + 1,
+    }
+    if payload.new_password is not None:
+        values["password_hash"] = hash_password(payload.new_password.get_secret_value())
+    try:
+        result = session.execute(
+            update(User)
+            .where(User.id == user.id, User.token_version == user.token_version)
+            .values(**values)
+        )
+        if result.rowcount != 1:
+            session.rollback()
+            raise HTTPException(409, "Ce compte vient d'être modifié. Rechargez la page.")
+        session.commit()
+    except IntegrityError as exc:
+        session.rollback()
+        raise HTTPException(409, "Cette adresse e-mail est déjà utilisée.") from exc
+
+    session.refresh(user)
+    _modifications.oublier(key)
+    return _issue(user)

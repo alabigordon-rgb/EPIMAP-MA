@@ -1,5 +1,5 @@
 import { requete } from './http'
-import type { Compte } from '../auth/contexte'
+import type { Compte, ModificationCompte } from '../auth/contexte'
 
 /**
  * Forme des réponses de `/api/v1/auth/*`. Le backend parle anglais, le reste de
@@ -48,4 +48,19 @@ export async function seConnecter(email: string, motDePasse: string): Promise<Se
 export async function recupererCompte(): Promise<Compte> {
   const reponse = await requete<CompteApi>('/api/v1/auth/me', { authentifie: true })
   return versCompte(reponse)
+}
+
+export async function modifierMonCompte(donnees: ModificationCompte): Promise<SessionOuverte> {
+  const reponse = await requete<JetonApi>('/api/v1/auth/me', {
+    method: 'PATCH',
+    authentifie: true,
+    headers: enTetesJson,
+    body: JSON.stringify({
+      name: donnees.nom,
+      email: donnees.email,
+      current_password: donnees.motDePasseActuel,
+      ...(donnees.nouveauMotDePasse ? { new_password: donnees.nouveauMotDePasse } : {}),
+    }),
+  })
+  return versSession(reponse)
 }

@@ -69,6 +69,35 @@ jobs:
       - name: Build
         run: npm run build
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+
+  infomaniak:
+    name: Infomaniak — archive, relais et persistance
+    needs: frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+      - run: pip install -r requirements-dev.lock
+      - run: pytest tests/test_infomaniak.py -q
+      - run: python tools/package_infomaniak.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: epimap-infomaniak
+          path: dist/epimap-infomaniak.zip
+
   image:
     name: Image Docker
     runs-on: ubuntu-latest

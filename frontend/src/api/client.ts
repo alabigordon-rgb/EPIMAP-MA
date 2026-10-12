@@ -1,4 +1,4 @@
-import type { MatriceContacts, ModelMetadata, ReferenceRegions } from './types'
+import type { MatriceContacts, ModelMetadata, ReferenceRegions, ResultatsAeriens } from './types'
 import { requete } from './http'
 
 export { ApiError } from './http'
@@ -18,4 +18,8 @@ export function chargerMatriceContacts(
 /** Les 12 régions et leurs sources. Public, comme les matrices de contacts. */
 export function chargerRegions(): Promise<ReferenceRegions> {
   return requete<ReferenceRegions>('/api/v1/regional/regions')
+}
+
+export function chargerResultatsAeriens(): Promise<ResultatsAeriens> {
+  return requete<ResultatsAeriens>('/api/v1/airborne-transmission/results')
 }

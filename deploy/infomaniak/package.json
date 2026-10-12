@@ -1,0 +1,13 @@
+{
+  "name": "epimap-infomaniak",
+  "private": true,
+  "version": "0.2.0",
+  "description": "Point d'entrée Node.js du simulateur EPIMAP·MA",
+  "scripts": {
+    "start": "node app.js",
+    "build": "sh installer.sh"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

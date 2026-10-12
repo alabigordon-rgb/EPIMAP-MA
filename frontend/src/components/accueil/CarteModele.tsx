@@ -16,7 +16,7 @@ export default function CarteModele({ modele, numero }: { modele: ModeleAccueil;
         <span className="font-mono text-xs text-encre-3">0{numero}</span>
         {!modele.option ? (
           <span className="rounded-full bg-or-pale px-2.5 py-0.5 text-[11px] font-medium text-encre-2">
-            À venir
+            {modele.resultatsFixes ? 'Résultats publiés' : 'À venir'}
           </span>
         ) : (
           <span className="inline-flex items-center gap-1.5 text-[11px] text-accent">
@@ -34,9 +34,9 @@ export default function CarteModele({ modele, numero }: { modele: ModeleAccueil;
       <IllustrationModele modele={modele.id} />
       <p className="mt-4 flex-1 text-[14px] leading-relaxed text-encre-2">{modele.description}</p>
       <p
-        className={`mt-4 rounded-lg p-3 text-[12.5px] leading-relaxed ${modele.option ? 'bg-accent-pale/70 text-accent' : 'bg-fond text-encre-2'}`}
+        className={`mt-4 rounded-lg p-3 text-[12.5px] leading-relaxed ${modele.option || modele.resultatsFixes ? 'bg-accent-pale/70 text-accent' : 'bg-fond text-encre-2'}`}
       >
-        <strong>{modele.option ? 'Résultats : ' : 'À venir : '}</strong>
+        <strong>{modele.option || modele.resultatsFixes ? 'Résultats : ' : 'À venir : '}</strong>
         {modele.sorties}
       </p>
       <div className="mt-4 grid gap-2">

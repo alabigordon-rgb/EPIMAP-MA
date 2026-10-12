@@ -59,3 +59,32 @@ No regional age pyramid exists in the supplied package. The metapopulation
 therefore gives each region the national age composition. This is an operational
 assumption, reported as a warning on every regional run, and it should be
 replaced when regional pyramids become available.
+
+5. transmission_aerienne/
+-------------------------
+Outputs of the multiscale airborne-transmission simulator of Kanté D.S.I.,
+Jebrane A., Bouchnita A., Hakim A. (2023), Estimating the Risk of Contracting
+COVID-19 in Different Settings Using a Multiscale Transmission Dynamics Model,
+Mathematics 11(1), 254, https://doi.org/10.3390/math11010254. Copied unchanged
+from the supplied folders Fig1/ and Fig2/, with the scripts risk.py and
+port_mask.py that plot them.
+
+The simulator itself (MATLAB, about two hours of computation for ten simulated
+minutes) is not part of the platform: these files are its outputs for the
+scenarios of the paper (100 pedestrians on 50 m x 50 m for 10 min, three of
+them infectious).
+
+Matrix1_<place>.mat (16 x 16): rows are repeated simulations, columns the 16
+age groups; values are the accumulated inhaled virus C_acc (copies). Their
+column means reproduce Figure 4A-E and the most exposed age groups reported in
+section 3.1.2. A column of zeros is an age group absent from the place. The
+school matrix only has values up to 25-29 years, while the paper's Figure 4C
+also shows older adults (about 0.9 % of the school population each).
+
+Cacc_M<k>.mat (15 or 16 simulations x 112): C_acc per simulation and
+individual for the mask scenarios of Figure 6. M5 has no masks; M6-M8, M2-M4
+and M9-M11 are N95 / surgical / cloth masks worn by 25 %, 50 % and 75 % of the
+population. The mapping is not written in the files: it is the one under which
+the computed reductions match Table 3 and Figure 6 (45 %, 32 % and 8 % at
+50 %). port_mask.py only plots the 25 % group; the platform shows all three,
+as Figure 6 does.

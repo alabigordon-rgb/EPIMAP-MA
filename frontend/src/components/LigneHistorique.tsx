@@ -37,7 +37,7 @@ export default function LigneHistorique({
   onSupprimer?: (id: number) => void
 }) {
   return (
-    <li className="flex items-center transition-colors hover:bg-fond">
+    <li data-animer className="flex items-center transition-colors hover:bg-fond">
       <Link
         to={`/resultats/${e.id}`}
         className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2 py-3 pl-4 sm:gap-4"
